@@ -61,6 +61,12 @@
             <div class="section-head">
                 <h1 id="h-siswa" class="section-title">Siswa bimbingan</h1>
             </div>
+            <ul class="ringkas" id="ringkas" aria-label="Ringkasan" hidden>
+                <li><strong data-r="total">0</strong><span>Siswa</span></li>
+                <li><strong data-r="sudah">0</strong><span>Sudah dikunjungi</span></li>
+                <li><strong data-r="belum">0</strong><span>Belum dikunjungi</span></li>
+                <li class="ringkas--perhatian"><strong data-r="perhatian">0</strong><span>Perlu perhatian</span></li>
+            </ul>
             <p class="form-error" id="galat" role="alert" hidden></p>
             <div class="notice" id="kosong" role="status" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
@@ -89,6 +95,7 @@
 
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl-monitor.js"></script>
     <script src="/assets/js/pkl-kepala.js"></script>
     <script src="/assets/js/pkl-pembimbing.js"></script>
 </body>

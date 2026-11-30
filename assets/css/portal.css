@@ -779,3 +779,19 @@ a.app--dev .app__foot { color: #9A6A12; }
 .isi-laporan__tabel { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .isi-laporan__tabel th, .isi-laporan__tabel td { padding: 6px 8px; border: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .isi-laporan__tabel th { background: var(--brand-tint); text-transform: capitalize; }
+
+
+/* ==========================================================================
+   Monitoring kunjungan PKL: ringkasan, penanda perhatian, pilihan 4 opsi, isian teks
+   ========================================================================== */
+.ringkas { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 0 0 16px; padding: 0; list-style: none; }
+.ringkas li { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow); }
+.ringkas strong { display: block; font-size: 1.5rem; line-height: 1.2; color: var(--brand); }
+.ringkas span { display: block; font-size: .8rem; color: var(--text-2); }
+.ringkas .ringkas--perhatian strong { color: #C62828; }
+.tag--perhatian { background: #FDECEC; border-color: #F2B8B8; color: #C62828; }
+.seg--4 { grid-template-columns: repeat(4, 1fr); }
+.seg--4 .seg__opt span { padding: 0 4px; font-size: .8rem; text-align: center; }
+.field__input--polos { padding-left: 14px; }
+.field__input--teks { min-height: 96px; padding: 12px 14px; resize: vertical; }
+.card__desc + .card__desc { margin-top: 2px; }

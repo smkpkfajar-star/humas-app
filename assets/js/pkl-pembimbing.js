@@ -1,8 +1,9 @@
 /* ==========================================================================
-   Daftar siswa bimbingan (/PKL/pembimbing/).
+   Daftar siswa bimbingan (/PKL/pembimbing/) dengan ringkasan kunjungan.
    Hanya pembimbing/admin; data dibatasi RLS. Semua teks dari database
    dimasukkan lewat textContent, tidak pernah innerHTML.
-   Butuh: supabase-js, supabase-config.js, pkl-auth.js, pkl-data.js, pkl-kepala.js
+   Butuh: supabase-js, supabase-config.js, pkl-auth.js, pkl-data.js,
+          pkl-monitor.js, pkl-kepala.js
    ========================================================================== */
 (function () {
   'use strict';
@@ -10,13 +11,7 @@
   var daftar = document.getElementById('daftar');
   var kosong = document.getElementById('kosong');
   var galat = document.getElementById('galat');
-
-  var STATUS = {
-    draf:         { teks: 'Belum dikirim',        ok: false },
-    dikirim:      { teks: 'Menunggu diperiksa',   ok: false },
-    perlu_revisi: { teks: 'Perlu revisi',         ok: false },
-    disetujui:    { teks: 'Disetujui',            ok: true }
-  };
+  var ringkas = document.getElementById('ringkas');
   var SVG = 'http://www.w3.org/2000/svg';
 
   function el(tag, kelas, teks) {
@@ -26,47 +21,60 @@
     return e;
   }
 
-  function ikonDokumen() {
+  function ikonSiswa() {
     var s = document.createElementNS(SVG, 'svg');
-    s.setAttribute('viewBox', '0 0 24 24');
-    s.setAttribute('fill', 'none');
-    s.setAttribute('stroke', 'currentColor');
-    s.setAttribute('stroke-width', '2');
-    s.setAttribute('stroke-linecap', 'round');
-    s.setAttribute('stroke-linejoin', 'round');
-    s.setAttribute('aria-hidden', 'true');
-    ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6M16 13H8M16 17H8'].forEach(function (d) {
-      var p = document.createElementNS(SVG, 'path');
-      p.setAttribute('d', d);
-      s.appendChild(p);
-    });
+    ['viewBox:0 0 24 24', 'fill:none', 'stroke:currentColor', 'stroke-width:2', 'stroke-linecap:round', 'stroke-linejoin:round', 'aria-hidden:true']
+      .forEach(function (a) { var p = a.split(':'); s.setAttribute(p[0], p[1]); });
+    var c = document.createElementNS(SVG, 'circle');
+    c.setAttribute('cx', '12'); c.setAttribute('cy', '7'); c.setAttribute('r', '4');
+    var p = document.createElementNS(SVG, 'path');
+    p.setAttribute('d', 'M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1');
+    s.appendChild(c); s.appendChild(p);
     return s;
   }
 
   function tanggal(iso) {
     if (!iso) return '';
-    try { return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; }
+    try { return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; }
   }
 
   function kartu(item) {
-    var ada = !!item.laporan;
-    var st = ada ? (STATUS[item.laporan.status] || STATUS.draf) : { teks: 'Belum mengirim laporan', ok: false };
-    var k = el(ada ? 'a' : 'div', 'card' + (ada ? '' : ' card--off'));
-    if (ada) k.href = '/PKL/pembimbing/laporan/?id=' + encodeURIComponent(item.laporan.id);
+    var s = item.siswa;
+    var terakhir = PKLMonitor.terbaru(item.kunjungan);
+    var alasan = PKLMonitor.perluPerhatian(terakhir);
+    var k = el('a', 'card');
+    k.href = '/PKL/pembimbing/siswa/?id=' + encodeURIComponent(s.id);
 
     var ikon = el('span', 'card__icon');
-    ikon.appendChild(ikonDokumen());
+    ikon.appendChild(ikonSiswa());
     var badan = el('span', 'card__body');
-    badan.appendChild(el('span', 'card__name', item.siswa.nama));
-    var rincian = [item.siswa.nomor_induk, item.siswa.prodi].filter(Boolean).join(' · ');
-    if (ada && item.laporan.dikirim_pada) rincian += (rincian ? ' · ' : '') + 'dikirim ' + tanggal(item.laporan.dikirim_pada);
-    badan.appendChild(el('span', 'card__desc', rincian));
+    badan.appendChild(el('span', 'card__name', s.nama));
+    badan.appendChild(el('span', 'card__desc', [s.nis, s.kelas, s.prodi].filter(Boolean).join(' · ')));
+    if (s.tempat_nama) badan.appendChild(el('span', 'card__desc', 'PKL di ' + s.tempat_nama));
+
     var tags = el('span', 'card__tags');
-    tags.appendChild(el('span', 'tag' + (st.ok ? ' tag--ok' : ''), st.teks));
+    if (terakhir) {
+      tags.appendChild(el('span', 'tag' + (alasan.length ? '' : ' tag--ok'),
+        item.kunjungan.length + ' kunjungan · terakhir ' + tanggal(terakhir.tanggal)));
+    } else {
+      tags.appendChild(el('span', 'tag', 'Belum pernah dikunjungi'));
+    }
+    if (alasan.length) {
+      var t = el('span', 'tag tag--perhatian', 'Perlu perhatian');
+      t.title = alasan.join('; ');
+      tags.appendChild(t);
+    }
     badan.appendChild(tags);
     k.appendChild(ikon);
     k.appendChild(badan);
     return k;
+  }
+
+  /* Perlu perhatian dulu, lalu yang belum dikunjungi, lalu sisanya; urutan nama dipertahankan. */
+  function bobot(item) {
+    var terakhir = PKLMonitor.terbaru(item.kunjungan);
+    if (PKLMonitor.perluPerhatian(terakhir).length) return 0;
+    return terakhir ? 2 : 1;
   }
 
   function tampilGalat(pesan) {
@@ -82,9 +90,17 @@
   function muat() {
     galat.hidden = true;
     PKLData.daftarSiswaBimbingan().then(function (hasil) {
-      daftar.textContent = '';
+      var r = PKLMonitor.ringkasDaftar(hasil);
+      Object.keys(r).forEach(function (k) {
+        var e = ringkas.querySelector('[data-r="' + k + '"]');
+        if (e) e.textContent = String(r[k]);
+      });
+      ringkas.hidden = hasil.length === 0;
       kosong.hidden = hasil.length > 0;
-      hasil.forEach(function (item) { daftar.appendChild(kartu(item)); });
+      daftar.textContent = '';
+      hasil.map(function (it, i) { return { it: it, i: i }; })
+        .sort(function (a, b) { return bobot(a.it) - bobot(b.it) || a.i - b.i; })
+        .forEach(function (x) { daftar.appendChild(kartu(x.it)); });
     }).catch(function () {
       tampilGalat('Daftar siswa belum bisa dimuat. Periksa koneksi Anda.');
     });
