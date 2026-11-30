@@ -50,11 +50,12 @@ JUDUL_MURID = {
     'buku jurnal': 'buku_jurnal', 'tgl ambil jurnal': 'tgl_ambil_jurnal', 'status pkl': 'status_pkl',
     'tgl mulai pkl': 'tgl_mulai_pkl', 'penyerahan resmi': 'penyerahan_resmi',
     'tgl penyerahan': 'tgl_penyerahan', 'mou': 'mou', 'ba': 'ba', 'bpjs': 'bpjs',
-    'kendala / catatan': 'kendala', 'tindak lanjut': 'tindak_lanjut',
+    'kendala / catatan': 'kendala', 'tindak lanjut': 'tindak_lanjut', 'bpjs (panitia)': 'bpjs',
 }
 JUDUL_KEJADIAN = {
     'tanggal': 'tanggal', 'nama murid': 'nama', 'kelas': 'kelas', 'kejadian': 'kejadian',
-    'tindakan': 'tindakan', 'butuh bantuan': 'butuh_bantuan', 'status': 'status',
+    'tindakan': 'tindakan', 'tindakan yang sudah dilakukan': 'tindakan', 'butuh bantuan': 'butuh_bantuan',
+    'perlu bantuan panitia?': 'butuh_bantuan', 'status': 'status',
     'tanggapan panitia': 'tanggapan_panitia',
 }
 TEKS_BEBAS = ('kendala', 'tindak_lanjut', 'kejadian', 'tindakan', 'tanggapan_panitia')
@@ -131,7 +132,7 @@ def _cari_kepala(ws, judul):
     for no, baris in enumerate(ws.iter_rows(min_row=1, max_row=30, values_only=True), start=1):
         peta = {}
         for i, sel in enumerate(baris):
-            k = _spasi(_teks(sel)).lower()
+            k = _spasi(_teks(sel).replace('▼', '')).lower()
             if k in judul:
                 peta[i] = judul[k]
         if 'nama' in peta.values() and len(peta) >= 3:
@@ -270,6 +271,20 @@ def _baca_master(ws_siswa, ws_bagi):
     return {'murid': murid, 'kejadian': [], 'tempat': tempat, 'peringatan': peringatan}
 
 
+def tambah_info_tempat(data, master):
+    """Isi alamat/kontak/pendamping tempat di `data` dari data master (nama tempat dicocokkan tanpa
+    memperhatikan huruf besar/kecil dan spasi). -> daftar nama tempat yang tidak ditemukan di master."""
+    dari_master = {_kunci_nama(t): v for t, v in master.get('tempat', {}).items()}
+    tak_cocok = []
+    for t in sorted({m['tempat'] for m in data['murid'] if m['tempat']}):
+        info = dari_master.get(_kunci_nama(t))
+        if info:
+            data.setdefault('tempat', {})[t] = dict(info)
+        else:
+            tak_cocok.append(t)
+    return tak_cocok
+
+
 def buang_tanpa_guru(data):
     """-> (data baru tanpa murid yang belum punya guru, daftar nomor barisnya)."""
     dilewati = [m['baris'] for m in data['murid'] if not m['guru']]
@@ -315,8 +330,15 @@ def validasi_lembar(data):
             galat.append('kejadian baris %d: tanggal "%s" bukan tanggal sah (pakai dd/mm/yyyy)' % (no, k['tanggal']))
         if k['status'] and k['status'] not in OPSI_KEJADIAN_STATUS:
             galat.append('kejadian baris %d: status "%s" harus %s' % (no, k['status'], ' atau '.join(OPSI_KEJADIAN_STATUS)))
-        if (k['nama'].lower(), k['kelas'].lower()) not in kunci_murid:
-            galat.append('kejadian baris %d: murid (nama + kelas) tidak ada di lembar murid' % no)
+        if k['kelas']:
+            if (k['nama'].lower(), k['kelas'].lower()) not in kunci_murid:
+                galat.append('kejadian baris %d: murid (nama + kelas) tidak ada di lembar murid' % no)
+        else:
+            sama = sum(1 for nama, _ in kunci_murid if nama == k['nama'].lower())
+            if sama == 0:
+                galat.append('kejadian baris %d: murid tidak ada di lembar murid' % no)
+            elif sama > 1:
+                galat.append('kejadian baris %d: ada lebih dari satu murid bernama itu; isi kolom Kelas' % no)
     kosong = sum(1 for m in data['murid'] if not m['status_pkl'])
     if 0 < kosong < len(data['murid']):
         peringatan.append('%d murid belum punya status PKL (dibiarkan kosong)' % kosong)
@@ -451,7 +473,7 @@ insert into public.log_kejadian (tanggal, siswa_id, pembimbing_id, kejadian, tin
 select k.tanggal::date, s.id, s.pembimbing_id, k.kejadian, k.tindakan, k.butuh_bantuan = 't', k.status,
        k.tanggapan_panitia
 from _kejadian k
-join public.siswa s on s.nama = k.nama and s.kelas = k.kelas
+join public.siswa s on s.nama = k.nama and (k.kelas = '' or s.kelas = k.kelas)
 where not exists (select 1 from public.log_kejadian l
                   where l.siswa_id = s.id and l.tanggal = k.tanggal::date and l.kejadian = k.kejadian);
 
@@ -479,6 +501,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='Buat SQL impor awal dari lembar kontrol PKL')
     ap.add_argument('berkas', help='lembar kontrol (.xlsx)')
     ap.add_argument('--panitia', default='', help='"Nama Satu=user.satu;Nama Dua=user.dua" (akun panitia/admin)')
+    ap.add_argument('--info-tempat', default='', help='berkas master (.xlsx) sebagai sumber alamat/kontak tempat PKL')
     ap.add_argument('--lewati-tanpa-guru', action='store_true',
                     help='lewati murid yang belum punya guru (dilaporkan per nomor baris) alih-alih berhenti')
     ap.add_argument('--keluar', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hasil'),
@@ -491,6 +514,14 @@ def main(argv=None):
     except (ValueError, OSError) as e:
         print('GAGAL:', e)
         return 1
+    if arg.info_tempat:
+        try:
+            tak_cocok = tambah_info_tempat(data, baca_lembar(arg.info_tempat))
+        except (ValueError, OSError) as e:
+            print('GAGAL membaca --info-tempat:', e)
+            return 1
+        if tak_cocok:
+            print('Tempat tanpa alamat/kontak (tidak ada di master): %d (%s)' % (len(tak_cocok), '; '.join(tak_cocok)))
     if arg.lewati_tanpa_guru:
         data, dilewati = buang_tanpa_guru(data)
         if dilewati:
@@ -522,7 +553,8 @@ def main(argv=None):
     tempat = {m['tempat'] for m in data['murid']}
     print('OK: %d murid, %d guru, %d panitia, %d tempat PKL, %d kejadian.' % (
         len(data['murid']), len(guru), len(panitia), len(tempat), len(data['kejadian'])))
-    print('Kolom kontrol (jurnal, status, MoU, BA, BPJS, ...) dibiarkan kosong untuk diisi guru/panitia di aplikasi.')
+    terisi = sum(1 for m in data['murid'] if any(m[k] for k in KOLOM_PILIHAN + ('kendala', 'tindak_lanjut')))
+    print('Kolom kontrol terisi pada %d murid; sisanya kosong untuk diisi guru/panitia di aplikasi.' % terisi)
     print('SQL          :', os.path.join(arg.keluar, 'impor-lembar.sql'))
     print('Daftar sandi :', os.path.join(arg.keluar, 'daftar-sandi.csv'))
     print('Hapus kedua berkas itu setelah SQL dijalankan dan sandi dibagikan.')

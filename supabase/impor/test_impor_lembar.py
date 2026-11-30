@@ -326,5 +326,89 @@ class BacaMaster(unittest.TestCase):
         self.assertIn('insert into public.tempat_pkl (nama, alamat, kontak, pendamping)', sql)
 
 
+# ---------------------------------------------------------------- format lembar ASLI (judul berpenanda)
+KEPALA_ASLI = ['No', 'Kelas', 'Nama Murid', 'Tempat PKL', 'Guru Pembimbing', 'Buku Jurnal ▼', 'Tgl Ambil Jurnal',
+               'Status PKL ▼', 'Tgl Mulai PKL', 'Penyerahan Resmi ▼', 'Tgl Penyerahan', 'MoU ▼', 'BA ▼',
+               'BPJS (panitia)', 'Kendala / Catatan', 'Tindak Lanjut', 'Diperbarui', 'Peringatan (otomatis)']
+KEPALA_KEJ_ASLI = ['Tanggal', 'Nama Murid', 'Tempat PKL', 'Guru Pembimbing', 'Kejadian',
+                   'Tindakan yang sudah dilakukan', 'Perlu bantuan panitia? ▼', 'Status ▼']
+
+
+def baris_asli(nama='Murid Satu', kelas='XII RPL 1', tempat='PT Maju', guru='Siti Suryani, S.S.', bpjs='Terdaftar'):
+    return [1, kelas, nama, tempat, guru, None, None, None, None, None, None, None, None, bpjs, None, None, None,
+            '#REF!']
+
+
+def buat_asli(baris, kejadian=None):
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = 'Status_Murid'
+    ws.append(['STATUS MURID PKL · PENERJUNAN'])
+    ws.append(['Kolom kuning diisi guru'])
+    ws.append([])
+    ws.append(KEPALA_ASLI)
+    for b in baris:
+        ws.append(b)
+    r = wb.create_sheet('Rekap')
+    r.append(['REKAP'])
+    r.append([])
+    r.append(['Per Guru Pembimbing', 'Jumlah murid'])
+    k = wb.create_sheet('Log Kejadian')
+    k.append(['LOG KEJADIAN PENTING'])
+    k.append([])
+    k.append(KEPALA_KEJ_ASLI)
+    for b in (kejadian or []):
+        k.append(b)
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, 'asli.xlsx')
+    wb.save(p)
+    return p
+
+
+class BacaAsli(unittest.TestCase):
+    def test_judul_berpenanda_dan_kolom_panitia_terbaca(self):
+        d = L.baca_lembar(buat_asli([baris_asli(bpjs='Belum terdaftar')]))
+        m = d['murid'][0]
+        self.assertEqual((m['nama'], m['kelas'], m['tempat'], m['bpjs']),
+                         ('Murid Satu', 'XII RPL 1', 'PT Maju', 'Belum terdaftar'))
+        self.assertEqual(m['baris'], 5)
+        self.assertEqual(L.validasi_lembar(d)[0], [])
+
+    def test_kejadian_tanpa_kolom_kelas(self):
+        d = L.baca_lembar(buat_asli([baris_asli()], kejadian=[
+            [datetime.datetime(2026, 11, 23), 'Murid Satu', 'PT Maju', 'Siti Suryani, S.S.', 'Bengkel tutup',
+             'Lapor panitia', 'Ya', 'Proses']]))
+        k = d['kejadian'][0]
+        self.assertEqual((k['tanggal'], k['nama'], k['kelas'], k['tindakan'], k['butuh_bantuan'], k['status']),
+                         ('2026-11-23', 'Murid Satu', '', 'Lapor panitia', True, 'Proses'))
+        self.assertEqual(L.validasi_lembar(d)[0], [])
+
+    def test_kejadian_nama_ambigu_atau_tak_dikenal_galat(self):
+        kej = [[datetime.datetime(2026, 11, 23), 'Murid Satu', '', '', 'X', '', 'Tidak', 'Proses']]
+        ambigu = L.baca_lembar(buat_asli([baris_asli(), baris_asli(kelas='XII TKR')], kejadian=kej))
+        self.assertTrue(any('lebih dari satu' in g for g in L.validasi_lembar(ambigu)[0]))
+        asing = L.baca_lembar(buat_asli([baris_asli(nama='Lain')], kejadian=kej))
+        self.assertTrue(any('tidak ada' in g for g in L.validasi_lembar(asing)[0]))
+
+    def test_sql_kejadian_tanpa_kelas_dicocokkan_dengan_nama(self):
+        d = L.baca_lembar(buat_asli([baris_asli()], kejadian=[
+            [datetime.datetime(2026, 11, 23), 'Murid Satu', '', '', 'X', '', 'Tidak', 'Proses']]))
+        sql = L.buat_sql(d, L.buat_akun(['Siti Suryani, S.S.'], {}))
+        self.assertIn("k.kelas = ''", sql)
+
+
+class InfoTempatDariMaster(unittest.TestCase):
+    def test_info_dipinjam_dari_master_dengan_nama_cocok(self):
+        asli = L.baca_lembar(buat_asli([baris_asli(tempat='PT  Maju'), baris_asli(nama='Dua', tempat='CV Lain')]))
+        master = L.baca_lembar(buat_master([ds('Murid Satu')], [pp('Guru A', 'Murid Satu')]))
+        tak_cocok = L.tambah_info_tempat(asli, master)
+        self.assertEqual(asli['tempat']['PT Maju']['kontak'], '0811')
+        self.assertEqual(asli['tempat']['PT Maju']['pendamping'], 'Bu Ani (HRD)')
+        self.assertEqual(tak_cocok, ['CV Lain'])
+        sql = L.buat_sql(asli, L.buat_akun(['Siti Suryani, S.S.'], {}))
+        self.assertIn("'0811'", sql)
+
+
 if __name__ == '__main__':
     unittest.main()
