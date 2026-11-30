@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .vercel
+
+# Hasil impor akun (memuat kata sandi)
+supabase/impor/hasil/

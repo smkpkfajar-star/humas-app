@@ -79,3 +79,21 @@ database (`supabase/schema.sql`), bukan di halaman.
   `bimbingan` (`siswa_id`, `pembimbing_id`).
 
 **Uji logika**: `node --test tests/*.test.js`
+
+## Impor massal akun siswa & pembimbing (dari Excel)
+
+1. Buat templat: `python supabase/impor/impor_akun.py --templat` (menghasilkan
+   `supabase/impor/templat-akun.xlsx`; kolom dan aturan ada di sheet *Petunjuk*).
+   Isi satu baris per akun: `peran` (siswa/pembimbing), `nomor_induk` (NIS/NIP, dipakai
+   untuk masuk), `nama`, `prodi`, `pembimbing` (nomor induk pembimbing, untuk siswa), `sandi`
+   (kosong = dibuatkan acak). Format kolom `nomor_induk` sebagai Teks.
+2. Buat SQL: `python supabase/impor/impor_akun.py data-akun.xlsx`. Bila ada kesalahan
+   data, skrip menyebut nomor barisnya dan tidak membuat apa pun.
+3. Buka `supabase/impor/hasil/impor-akun.sql`, tempel di Supabase **SQL Editor**, **Run**.
+   Aman diulang: akun yang sudah ada dilewati (sandinya tidak diubah).
+4. Bagikan ID dan kata sandi dari `supabase/impor/hasil/daftar-sandi.csv`, lalu **hapus
+   kedua berkas hasil** (keduanya memuat kata sandi; folder `hasil/` tidak ikut git).
+
+Disarankan mencoba dulu dengan 2-3 baris sebelum mengimpor semua.
+
+**Uji skrip**: `python -m unittest discover -s supabase/impor`
