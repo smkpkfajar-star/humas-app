@@ -36,7 +36,8 @@
   }
 
   function tujuanPeran(peran) {
-    return peran === 'siswa' ? '/PKL/laporan_PKL/' : '/PKL/pembimbing/';
+    if (peran === 'siswa') return '/PKL/laporan_PKL/';
+    return peran === 'admin' ? '/PKL/admin/' : '/PKL/pembimbing/';
   }
 
   /* ---------- Bagian yang butuh Supabase (hanya jalan di browser) ---------- */

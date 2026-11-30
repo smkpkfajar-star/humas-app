@@ -23,7 +23,7 @@ test('tujuanAman menolak situs lain, //, javascript:, dan folder lain', () => {
 test('tujuanPeran memetakan peran ke halaman', () => {
   assert.equal(A.tujuanPeran('siswa'), '/PKL/laporan_PKL/');
   assert.equal(A.tujuanPeran('pembimbing'), '/PKL/pembimbing/');
-  assert.equal(A.tujuanPeran('admin'), '/PKL/pembimbing/');
+  assert.equal(A.tujuanPeran('admin'), '/PKL/admin/');
 });
 
 test('bolehMasuk hanya untuk pembimbing dan admin', () => {

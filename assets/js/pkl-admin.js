@@ -200,33 +200,48 @@
     return d;
   }
 
-  function gambarTabs() {
-    var w = $('tabs');
-    w.textContent = '';
-    tabs.forEach(function (t) {
-      var b = el('button', 'tab' + (t.id === aktif ? ' tab--aktif' : ''), t.judul);
-      b.type = 'button';
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', t.id === aktif ? 'true' : 'false');
-      if (t.kolom) b.appendChild(el('span', 'tab__n', String(data[t.id].length)));
-      b.addEventListener('click', function () { aktif = t.id; $('f-cari').value = ''; gambarTabs(); gambar(); });
-      w.appendChild(b);
-    });
+  var KETERANGAN = {
+    ringkasan: 'Hanya untuk melihat dan mengunduh data. Mengubah data tetap lewat halaman pembimbing atau SQL Editor.',
+    profil: 'Semua akun yang bisa masuk. Kata sandi tidak ditampilkan.',
+    siswa: 'Data murid beserta pembimbing, tempat PKL, dan status kontrolnya.',
+    tempat: 'Daftar tempat PKL dengan kontak dan jumlah murid.',
+    kunjungan: 'Catatan kunjungan pembimbing ke tempat PKL.',
+    kejadian: 'Log kejadian dari pembimbing beserta tanggapan panitia.',
+    laporan: 'Laporan siswa (alur lama) beserta statusnya.'
+  };
+
+  function dariHash() {
+    var h = String(root.location.hash || '').replace('#', '');
+    return tabs.some(function (t) { return t.id === h; }) ? h : 'ringkasan';
+  }
+
+  function pasangLencana() {
+    if (!root.PKLKepala || !root.PKLKepala.lencana) return;
+    tabs.forEach(function (t) { if (t.kolom) root.PKLKepala.lencana(t.id, data[t.id].length); });
   }
 
   function gambarRingkas() {
-    var u = $('ringkas');
-    u.textContent = '';
-    ringkasAdmin(data).forEach(function (x) {
-      var li = el('li', x[2] && x[1] > 0 ? 'ringkas--perhatian' : '');
-      li.appendChild(el('strong', null, String(x[1])));
-      li.appendChild(el('span', null, x[0]));
-      u.appendChild(li);
+    var w = $('ringkas');
+    w.textContent = '';
+    var angka = ringkasAdmin(data);
+    [['Data layanan', false], ['Perlu ditindaklanjuti', true]].forEach(function (g) {
+      var baris = angka.filter(function (x) { return !!x[2] === g[1]; });
+      w.appendChild(el('h2', 'ringkas-judul', g[0]));
+      var u = el('ul', 'ringkas ringkas--besar');
+      baris.forEach(function (x) {
+        var li = el('li', x[2] && x[1] > 0 ? 'ringkas--perhatian' : '');
+        li.appendChild(el('strong', null, String(x[1])));
+        li.appendChild(el('span', null, x[0]));
+        u.appendChild(li);
+      });
+      w.appendChild(u);
     });
   }
 
   function gambar() {
     var tab = tabs.filter(function (t) { return t.id === aktif; })[0];
+    $('h-admin').textContent = tab.judul;
+    $('admin-sub').textContent = KETERANGAN[aktif] || '';
     $('ringkas').hidden = aktif !== 'ringkasan';
     $('tabel-area').hidden = aktif === 'ringkasan';
     if (aktif === 'ringkasan') { gambarRingkas(); return; }
@@ -281,9 +296,9 @@
     muatSemua().then(function (d) {
       data = d;
       konteks = buatKonteks(d);
-      $('tabs').hidden = false;
       $('panel').hidden = false;
-      gambarTabs();
+      aktif = dariHash();
+      pasangLencana();
       gambar();
     }).catch(function () {
       tampilGalat('Data belum bisa dimuat. Periksa koneksi Anda.');
@@ -293,6 +308,12 @@
   api.mulai = function () {
     $('f-cari').addEventListener('input', gambar);
     $('unduh').addEventListener('click', unduh);
+    root.addEventListener('hashchange', function () {
+      if (!data) return;
+      aktif = dariHash();
+      $('f-cari').value = '';
+      gambar();
+    });
     root.PKLAuth.wajibPeran('admin').then(function (profil) {
       root.PKLKepala.pasang(profil);
       muat();

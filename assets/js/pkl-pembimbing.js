@@ -158,6 +158,11 @@
   $('f-cari').addEventListener('input', gambar);
   $('f-status').addEventListener('change', gambar);
 
+  /* ?filter=perhatian | belum  (dari menu samping) */
+  var FILTER_MENU = { perhatian: '__perhatian', belum: '__belum_dikunjungi' };
+  var awal = FILTER_MENU[new URLSearchParams(location.search).get('filter')];
+  if (awal) $('f-status').value = awal;
+
   PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
     PKLKepala.pasang(profil);
     muat();

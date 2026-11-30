@@ -106,7 +106,7 @@
       '</div>';
     // Nama dari database dimasukkan sebagai teks, bukan HTML.
     el.querySelector('.sukses__teks strong').textContent = profil.nama || profil.nomor_induk || '';
-    el.querySelector('.sukses__peran').textContent = profil.peran === 'siswa' ? 'Siswa' : 'Pembimbing';
+    el.querySelector('.sukses__peran').textContent = profil.peran === 'siswa' ? 'Siswa' : profil.peran === 'admin' ? 'Super Admin' : 'Pembimbing';
     el.style.setProperty('--jeda', JEDA_LANJUT + 'ms');
     document.body.appendChild(el);
 
