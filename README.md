@@ -58,27 +58,33 @@ Kumpulan layanan Humas dalam satu situs statis (tanpa build), dideploy di Vercel
 2. Hapus `'/ki/'` dari `BELUM_RILIS` di `assets/js/rilis.js`.
 3. Ubah `status: 'segera'` menjadi `status: 'aktif'` di daftar `APPS` pada `index.html`.
 
-## Login pembimbing PKL (Supabase)
+## Monitoring siswa PKL oleh pembimbing (Supabase)
 
-Siswa mengirim laporan dari alat laporan; pembimbing masuk di `/PKL/masuk/`, melihat
-siswa bimbingannya di `/PKL/pembimbing/`, dan memeriksa laporan. Keamanan ada di RLS
-database (`supabase/schema.sql`), bukan di halaman.
+Hanya **pembimbing** yang punya akun. Siswa adalah data (tabel `siswa`) yang ditugaskan sekolah
+kepada satu pembimbing dan satu tempat PKL, tetap dari awal sampai akhir. Pembimbing masuk di
+`/PKL/masuk/`, melihat siswanya di `/PKL/pembimbing/`, dan mencatat kunjungan di
+`/PKL/pembimbing/siswa/?id=...` (kehadiran, sikap 1-4, kesesuaian tugas 1-4, catatan, tindak
+lanjut). Keamanan ada di RLS database, bukan di halaman.
 
 **Pengaturan sekali di Supabase**
-1. Buat proyek di supabase.com.
-2. Authentication → Providers → Email → matikan **Allow new users to sign up**.
-3. SQL Editor → jalankan `supabase/schema.sql`, lalu `supabase/tests/rls-test.sql`
-   (semua baris harus `PASS`, tidak boleh ada `FAIL`).
-4. Project Settings → API → salin **Project URL** dan **anon public key** ke
-   `assets/js/supabase-config.js`. Jangan pernah memasukkan `service_role key`.
+1. Buat proyek; Authentication -> Providers -> Email: aktif, **Allow new users to sign up = OFF**,
+   **Confirm email = OFF**.
+2. SQL Editor -> jalankan berurutan: `supabase/schema.sql`, lalu `supabase/migrasi-monitoring.sql`.
+3. Isi `assets/js/supabase-config.js` dengan Project URL dan anon public key (publik). Jangan pernah
+   memakai `service_role key`.
+4. Akun dan siswa dibuat lewat impor Excel (bagian di bawah), bukan manual.
 
-**Menambah akun** (lewat dashboard, Authentication → Users → Add user)
-- Email: `<NIS atau NIP>@pkl.humas.local` (huruf kecil, spasi diganti `-`), isi kata sandi.
-- Lalu tambahkan baris di tabel `profil` (`id` = id pengguna Auth, `nama`, `peran`
-  = `siswa` / `pembimbing`, `prodi`, `nomor_induk`) dan, untuk siswa, satu baris di
-  `bimbingan` (`siswa_id`, `pembimbing_id`).
+**Aturan penting**
+- Pembimbing hanya membaca siswanya sendiri dan tidak bisa mengubah penugasan atau tempat PKL;
+  perubahan penugasan dilakukan admin lewat dashboard Supabase.
+- Kunjungan tidak bisa dihapus (diperbaiki lewat Ubah), dan tanggalnya tidak boleh di masa depan.
+- "Perlu perhatian" dihitung dari kunjungan terbaru: sikap atau kesesuaian <= 2, tidak hadir, atau ada
+  tindak lanjut.
+- Fitur laporan siswa (tombol "Kirim ke Pembimbing", halaman periksa laporan, tabel `laporan`,
+  `catatan`, `bimbingan`) **disimpan tetapi disembunyikan**; aktifkan lagi bila siswa diberi akun.
 
-**Uji logika**: `node --test tests/*.test.js`
+**Uji**: `node --test tests/*.test.js` (logika), `node supabase/tests/uji-api-monitoring.mjs`
+(RLS nyata; butuh akun dummy dan `supabase/data-contoh-uji.sql`).
 
 ## Impor massal akun siswa & pembimbing (dari Excel)
 

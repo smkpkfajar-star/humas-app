@@ -1068,13 +1068,15 @@
                 <svg aria-hidden="true"><use href="#i-file"/></svg>
                 Pratinjau &amp; Simpan PDF
               </button>
+              <!-- DISIMPAN (kirim laporan siswa, diaktifkan lagi bila siswa diberi akun):
               <button type="button" class="btn btn--secondary btn--lg" data-action="kirim-pembimbing">
                 <svg aria-hidden="true"><use href="#i-arrow-right"/></svg>
                 Kirim ke Pembimbing
               </button>
+              -->
               <p class="generate-panel__meta">Nama file: <strong data-out="file_name">Laporan_PKL_[Nama]_[Kelas].docx</strong></p>
               <div class="inline-status" data-generate-status role="status" aria-live="polite" hidden></div>
-              <div class="inline-status" data-kirim-status role="status" aria-live="polite" hidden></div>
+              <!-- DISIMPAN: <div class="inline-status" data-kirim-status role="status" aria-live="polite" hidden></div> -->
 
               <div class="template-picker" data-template-picker hidden>
                 <div class="callout callout--warn">
@@ -1146,11 +1148,13 @@
   <script src="js/wizard/image-slots.js"></script>
   <script src="js/wizard/pdf-preview.js"></script>
   <script src="js/wizard/generate-panel.js"></script>
+  <!-- DISIMPAN: kirim laporan siswa (butuh akun siswa); aktifkan lagi bersama tombolnya
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="/assets/js/supabase-config.js"></script>
   <script src="/assets/js/pkl-auth.js"></script>
   <script src="/assets/js/pkl-data.js"></script>
   <script src="js/wizard/kirim-panel.js"></script>
+  -->
   <script src="js/wizard/auto-rows.js"></script>
   <script src="js/wizard/holiday-mark.js"></script>
   <script src="js/wizard/word-count.js"></script>
