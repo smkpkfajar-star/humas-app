@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Siswa Bimbingan — Layanan PKL</title>
+    <meta name="description" content="Daftar siswa bimbingan dan laporan PKL untuk pembimbing SMK Tamansiswa Jetis.">
+    <meta name="theme-color" content="#1E6B4B">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/pkl-auth.js"></script>
+    <script src="/assets/js/pkl-data.js"></script>
+</head>
+
+<body>
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan PKL</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <div class="user-chip" id="user-chip" hidden>
+                <span class="user-chip__avatar" data-user-initial aria-hidden="true">?</span>
+                <span class="user-chip__text">
+                    <span class="user-chip__name" data-user-name>—</span>
+                    <span class="user-chip__role" data-user-role>—</span>
+                </span>
+                <button type="button" class="btn-out" data-action="keluar" aria-label="Keluar dari Layanan PKL">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+            <a class="top__back" href="/PKL/" aria-label="Kembali ke Layanan PKL">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <span>Layanan PKL</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <ol class="crumbs" aria-label="Lokasi halaman">
+            <li><a href="/">Beranda</a></li>
+            <li><a href="/PKL/">Layanan PKL</a></li>
+            <li aria-current="page">Siswa bimbingan</li>
+        </ol>
+
+        <section class="section" aria-labelledby="h-siswa">
+            <div class="section-head">
+                <h1 id="h-siswa" class="section-title">Siswa bimbingan</h1>
+            </div>
+            <p class="form-error" id="galat" role="alert" hidden></p>
+            <div class="notice" id="kosong" role="status" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+                <div>
+                    <strong>Belum ada siswa bimbingan</strong>
+                    <p>Hubungi Humas bila seharusnya sudah ada siswa yang ditugaskan kepada Anda.</p>
+                </div>
+            </div>
+            <div class="grid" id="daftar" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl-kepala.js"></script>
+    <script src="/assets/js/pkl-pembimbing.js"></script>
+</body>
+
+</html>
