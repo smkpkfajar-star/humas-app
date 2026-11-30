@@ -198,3 +198,40 @@ test('slotKunjungan: tanpa kunjungan kosong; tanpa jenis dianggap monitoring', (
   assert.deepEqual(M.slotKunjungan(null), { penerjunan: null, monitoring: [], penarikan: null });
   assert.equal(M.slotKunjungan([{ id: 'x', tanggal: '2026-12-01' }]).monitoring.length, 1);
 });
+
+/* ---------- tugas per tempat (beranda guru) ---------- */
+const mur = (id, kunj) => ({ murid: { id, tempat_id: 't' }, tempat: { id: 't', nama: 'T' }, kunjungan: kunj || [] });
+const grupDari = (items, nama, terakhir) => ({ kunci: nama, tempat: { id: nama, nama }, items, terakhir: terakhir || '' });
+
+test('statusTempat: tempat baru berikutnya penerjunan', () => {
+  M.aturPeriode({ mulai: '2026-11-23', selesai: '2027-05-23', maks: 10 });
+  const st = M.statusTempat(grupDari([mur('a'), mur('b')], 'X'));
+  assert.deepEqual([st.berikutnya, st.selesai, st.semuaDiterjunkan, st.jumlah], ['penerjunan', false, false, 2]);
+  assert.equal(M.labelBerikutnya(st), 'Penerjunan');
+});
+test('statusTempat: setelah penerjunan berikutnya monitoring dengan nomornya', () => {
+  const a = mur('a', [kj('penerjunan', '2026-11-23'), kj('monitoring', '2026-12-05', 'm1')]);
+  const b = mur('b', [kj('penerjunan', '2026-11-23'), kj('monitoring', '2026-12-05', 'm2')]);
+  const st = M.statusTempat(grupDari([a, b], 'X', '2026-12-05'));
+  assert.deepEqual([st.berikutnya, st.nomor, st.semuaDiterjunkan], ['monitoring', 2, true]);
+  assert.equal(M.labelBerikutnya(st), 'Monitoring ke-2');
+});
+test('statusTempat: selesai bila semua murid sudah ditarik atau kuota penuh', () => {
+  const tarik = mur('a', [kj('penerjunan', '2026-11-23'), kj('penarikan', '2027-05-01')]);
+  const st = M.statusTempat(grupDari([tarik], 'X'));
+  assert.equal(st.selesai, true);
+  assert.equal(M.labelBerikutnya(st), 'Selesai');
+});
+test('statusTempat: murid belum ditarik membuat tempat belum selesai', () => {
+  const tarik = mur('a', [kj('penerjunan', '2026-11-23'), kj('penarikan', '2027-05-01')]);
+  const belum = mur('b', [kj('penerjunan', '2026-11-23')]);
+  assert.equal(M.statusTempat(grupDari([tarik, belum], 'X')).selesai, false);
+});
+test('urutkanTugas: belum diterjunkan dulu, lalu paling lama tak dikunjungi, selesai di akhir', () => {
+  const sudahBeres = grupDari([mur('a', [kj('penerjunan', '2026-11-23'), kj('penarikan', '2027-05-01')])], 'Beres', '2027-05-01');
+  const lama = grupDari([mur('b', [kj('penerjunan', '2026-11-23')])], 'Lama', '2026-11-23');
+  const baru = grupDari([mur('c', [kj('penerjunan', '2026-11-23'), kj('monitoring', '2026-12-20', 'z')])], 'Baru', '2026-12-20');
+  const belum = grupDari([mur('d')], 'Belum', '');
+  const urut = M.urutkanTugas([sudahBeres, baru, lama, belum]).map((g) => g.kunci);
+  assert.deepEqual(urut, ['Belum', 'Lama', 'Baru', 'Beres']);
+});

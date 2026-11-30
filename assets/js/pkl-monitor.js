@@ -129,6 +129,52 @@
     return ada.indexOf('penarikan') !== -1 ? 'penarikan' : '';
   }
 
+  /**
+   * Ringkasan tugas satu tempat PKL (g dari kelompokTempat): kunjungan berikutnya, apakah sudah beres.
+   * berikutnya: jenis yang paling banyak dibutuhkan murid di tempat itu; nomor: urutan monitoring (bila berikutnya monitoring).
+   */
+  function statusTempat(g) {
+    var hitung = { penerjunan: 0, monitoring: 0, penarikan: 0 };
+    var nomor = {};
+    var semuaDiterjunkan = true, beres = true;
+    (g.items || []).forEach(function (it) {
+      var q = kuota(it.kunjungan);
+      var j = jenisAwal(it.kunjungan);
+      if (!q.penerjunan) semuaDiterjunkan = false;
+      if (!(q.penarikan || q.penuh)) beres = false;
+      if (j) {
+        hitung[j]++;
+        if (j === 'monitoring') nomor[q.monitoring + 1] = (nomor[q.monitoring + 1] || 0) + 1;
+      }
+    });
+    var berikutnya = '';
+    ['penerjunan', 'monitoring', 'penarikan'].forEach(function (j) { if (hitung[j] > (berikutnya ? hitung[berikutnya] : 0)) berikutnya = j; });
+    var n = 0;
+    Object.keys(nomor).forEach(function (k) { if (!n || nomor[k] > nomor[n]) n = Number(k); });
+    return {
+      berikutnya: beres ? '' : berikutnya, nomor: berikutnya === 'monitoring' ? n : 0,
+      selesai: beres, semuaDiterjunkan: semuaDiterjunkan, terakhir: g.terakhir || '', jumlah: (g.items || []).length
+    };
+  }
+
+  function labelBerikutnya(st) {
+    if (!st || !st.berikutnya) return 'Selesai';
+    if (st.berikutnya === 'monitoring') return 'Monitoring ke-' + st.nomor;
+    return labelJenis(st.berikutnya);
+  }
+
+  /** Urutan tugas: yang belum beres dulu; yang belum diterjunkan didahulukan; lalu yang paling lama tidak dikunjungi. */
+  function urutkanTugas(grup) {
+    var nama = function (g) { return String((g.tempat && g.tempat.nama) || '').toLowerCase(); };
+    var kunci = function (g) { return { g: g, st: statusTempat(g) }; };
+    return (grup || []).map(kunci).sort(function (a, b) {
+      if (a.st.selesai !== b.st.selesai) return a.st.selesai ? 1 : -1;
+      if (a.st.semuaDiterjunkan !== b.st.semuaDiterjunkan) return a.st.semuaDiterjunkan ? 1 : -1;
+      if (a.st.terakhir !== b.st.terakhir) return a.st.terakhir < b.st.terakhir ? -1 : 1;
+      return nama(a.g) < nama(b.g) ? -1 : (nama(a.g) > nama(b.g) ? 1 : 0);
+    }).map(function (x) { return x.g; });
+  }
+
   /** Susunan kolom tabel kunjungan: penerjunan, monitoring (urut tanggal), penarikan. */
   function slotKunjungan(kunjungan) {
     var urut = (kunjungan || []).slice().sort(function (a, b) { return a.tanggal < b.tanggal ? -1 : (a.tanggal > b.tanggal ? 1 : 0); });
@@ -235,7 +281,7 @@
 
   return {
     JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, kuota: kuota,
-    slotKunjungan: slotKunjungan, alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
+    statusTempat: statusTempat, labelBerikutnya: labelBerikutnya, urutkanTugas: urutkanTugas, slotKunjungan: slotKunjungan, alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
     kelompokTempat: kelompokTempat, SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
     labelSkala: labelSkala, labelKehadiran: labelKehadiran, perluPerhatian: perluPerhatian,
     terbaru: terbaru, ringkasDaftar: ringkasDaftar, validasiKunjungan: validasiKunjungan

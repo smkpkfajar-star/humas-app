@@ -156,3 +156,31 @@ test('pesanGalat meneruskan pesan kuota dari database', () => {
   assert.match(A.pesanGalat({ code: '23514', message: 'Kuota monitoring penuh (8 dari 8); sisanya untuk penerjunan dan penarikan' }), /Kuota monitoring penuh/);
   assert.match(A.pesanGalat({ code: '23514', message: 'Tanggal kunjungan harus dalam masa PKL (23-11-2026 sampai 23-05-2027)' }), /masa PKL/);
 });
+
+test('progresPembimbing: hanya pembimbing bermurid, yang paling tertinggal lebih dulu', () => {
+  const d = {
+    periode: { maks_kunjungan: 10 },
+    profil: [
+      { id: 'g1', nama: 'Bu Ani', peran: 'pembimbing' }, { id: 'g2', nama: 'Pak Budi', peran: 'pembimbing' },
+      { id: 'g3', nama: 'Tanpa Murid', peran: 'pembimbing' }, { id: 'a', nama: 'Admin', peran: 'admin' }
+    ],
+    siswa: [
+      { id: 's1', pembimbing_id: 'g1' }, { id: 's2', pembimbing_id: 'g1' },
+      { id: 's3', pembimbing_id: 'g2' }
+    ],
+    kunjungan: [
+      { siswa_id: 's1', jenis: 'penerjunan', tanggal: '2026-11-23' }, { siswa_id: 's1', jenis: 'monitoring', tanggal: '2026-12-10' },
+      { siswa_id: 's3', jenis: 'penerjunan', tanggal: '2026-11-24' }, { siswa_id: 's3', jenis: 'penarikan', tanggal: '2027-05-01' }
+    ]
+  };
+  const r = A.progresPembimbing(d);
+  assert.deepEqual(r.map((b) => b.nama), ['Bu Ani', 'Pak Budi']);
+  const ani = r[0];
+  assert.deepEqual([ani.murid, ani.diterjunkan, ani.ditarik, ani.belum, ani.kunjungan, ani.kapasitas, ani.terakhir], [2, 1, 0, 1, 2, 20, '2026-12-10']);
+  const budi = r[1];
+  assert.deepEqual([budi.diterjunkan, budi.ditarik, budi.belum], [1, 1, 0]);
+});
+test('progresPembimbing: tanpa tabel periode memakai batas 10', () => {
+  const d = { periode: null, profil: [{ id: 'g', nama: 'X', peran: 'pembimbing' }], siswa: [{ id: 's', pembimbing_id: 'g' }], kunjungan: [] };
+  assert.equal(A.progresPembimbing(d)[0].kapasitas, 10);
+});

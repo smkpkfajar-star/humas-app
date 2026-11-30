@@ -48,9 +48,8 @@
   function menuPembimbing() {
     return [
       { judul: 'Bimbingan saya', item: [
-        { id: 'murid', label: 'Tabel kunjungan', ikon: 'murid', href: '/PKL/pembimbing/' },
-        { id: 'perhatian', label: 'Perlu perhatian', ikon: 'kejadian', href: '/PKL/pembimbing/?filter=perhatian' },
-        { id: 'belum', label: 'Belum dikunjungi', ikon: 'mata', href: '/PKL/pembimbing/?filter=belum' }
+        { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' },
+        { id: 'tabel', label: 'Tabel kunjungan', ikon: 'kunjungan', href: '/PKL/pembimbing/tabel/' }
       ] }
     ];
   }
@@ -62,11 +61,9 @@
       var h = String(lok.hash || '').replace('#', '');
       return h || 'ringkasan';
     }
-    if (path.indexOf('/PKL/pembimbing/') === 0 || path === '/PKL/pembimbing') {
-      var f = new URLSearchParams(lok.search || '').get('filter');
-      if (path.replace(/\/+$/, '') === '/PKL/pembimbing') return f === 'perhatian' ? 'perhatian' : f === 'belum' ? 'belum' : 'murid';
-      return peran === 'admin' ? '' : 'murid';
-    }
+    if (path.indexOf('/PKL/pembimbing/tabel') === 0) return 'tabel';
+    if (path.replace(/\/+$/, '') === '/PKL/pembimbing') return 'beranda';
+    if (path.indexOf('/PKL/pembimbing/') === 0) return peran === 'admin' ? '' : 'tabel';
     return '';
   }
 

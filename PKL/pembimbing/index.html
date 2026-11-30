@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Tabel Kunjungan — Layanan PKL</title>
-    <meta name="description" content="Daftar siswa bimbingan dan laporan PKL untuk pembimbing SMK Tamansiswa Jetis.">
+    <title>Beranda Pembimbing — Layanan PKL</title>
+    <meta name="description" content="Tugas kunjungan PKL untuk pembimbing SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
@@ -51,44 +51,43 @@
     </header>
 
     <main class="wrap">
+        <p class="form-error" id="galat" role="alert" hidden></p>
+        <p class="kabar" id="kabar" role="status" hidden></p>
 
-        <section class="section" aria-labelledby="h-siswa">
-            <div class="section-head">
-                <h1 id="h-siswa" class="section-title">Tabel kunjungan</h1>
+        <section class="beranda" aria-labelledby="h-sapa">
+            <header class="beranda__kepala">
+                <p class="beranda__tanggal" id="tanggal-hari"></p>
+                <h1 id="h-sapa" class="section-title">Halo</h1>
+                <p class="admin-sub" id="ringkas-teks">Memuat tugas Anda…</p>
+            </header>
+
+            <div class="beranda__progres" id="progres" hidden>
+                <div class="beranda__progres-atas">
+                    <strong id="progres-judul"></strong>
+                    <span id="progres-angka"></span>
+                </div>
+                <div class="kuota__bar" aria-hidden="true"><span class="kuota__isi" id="progres-isi"></span></div>
             </div>
-            <ul class="ringkas" id="ringkas" aria-label="Ringkasan" hidden>
-                <li><strong data-r="total">0</strong><span>Murid</span></li>
-                <li><strong data-r="sudah_mulai">0</strong><span>Sudah mulai PKL</span></li>
-                <li><strong data-r="menyusul">0</strong><span>Menyusul / tempat baru</span></li>
-                <li><strong data-r="belum_dikunjungi">0</strong><span>Belum dikunjungi</span></li>
-                <li class="ringkas--perhatian"><strong data-r="perhatian">0</strong><span>Perlu perhatian</span></li>
-            </ul>
-            <p class="form-error" id="galat" role="alert" hidden></p>
-            <p class="kabar" id="kabar" role="status" hidden></p>
+
+            <a class="beranda__perhatian" id="perhatian" href="/PKL/pembimbing/tabel/?filter=perhatian" hidden></a>
+
             <div class="notice" id="kosong" role="status" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                 <div>
                     <strong>Belum ada murid bimbingan</strong>
                     <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
                 </div>
             </div>
-            <div class="saring" id="saring" hidden>
-                <div class="field">
-                    <label class="field__label" for="f-cari">Cari murid, kelas, atau tempat PKL</label>
-                    <div class="field__control">
-                        <input class="field__input field__input--polos" id="f-cari" type="search" autocomplete="off" placeholder="Ketik nama, kelas, atau tempat">
-                    </div>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="f-status">Tampilkan</label>
-                    <div class="field__control">
-                        <select class="field__input field__input--polos" id="f-status"></select>
-                    </div>
-                </div>
-            </div>
-            <p class="section-note" id="tidak-hasil" role="status" hidden>Tidak ada murid yang cocok dengan pencarian atau filter.</p>
-            <div id="daftar" aria-live="polite"></div>
-            <div class="halaman-wadah" id="halaman" hidden></div>
+
+            <h2 class="beranda__judul" id="judul-tugas" hidden>Perlu dikunjungi</h2>
+            <div class="tugas-daftar" id="tugas" aria-live="polite"></div>
+
+            <details class="beres" id="beres" hidden>
+                <summary id="beres-judul"></summary>
+                <div class="tugas-daftar" id="beres-daftar"></div>
+            </details>
+
+            <p class="beranda__tautan"><a class="link-btn" href="/PKL/pembimbing/tabel/">Lihat tabel kunjungan lengkap</a></p>
         </section>
     </main>
 
@@ -109,10 +108,10 @@
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/pkl-monitor.js"></script>
-    <script src="/assets/js/pkl-halaman.js"></script>
     <script src="/assets/js/pkl-kontrol.js"></script>
+    <script src="/assets/js/pkl-catat.js"></script>
     <script src="/assets/js/pkl-kepala.js"></script>
-    <script src="/assets/js/pkl-pembimbing.js"></script>
+    <script src="/assets/js/pkl-beranda.js"></script>
 </body>
 
 </html>

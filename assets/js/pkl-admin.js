@@ -45,6 +45,39 @@
     return kunci.every(function (k) { return gabung.indexOf(k) !== -1; });
   }
 
+  /**
+   * Progres kunjungan per pembimbing (hanya yang punya murid), yang paling tertinggal lebih dulu.
+   * -> [{ id, nama, murid, diterjunkan, ditarik, belum, terakhir, kunjungan, kapasitas }]
+   */
+  function progresPembimbing(d) {
+    var maks = (d.periode && d.periode.maks_kunjungan) || 10;
+    var perMurid = {};
+    d.kunjungan.forEach(function (k) { (perMurid[k.siswa_id] = perMurid[k.siswa_id] || []).push(k); });
+    var baris = {};
+    d.profil.filter(function (p) { return p.peran === 'pembimbing'; }).forEach(function (p) {
+      baris[p.id] = { id: p.id, nama: p.nama, murid: 0, diterjunkan: 0, ditarik: 0, belum: 0, terakhir: '', kunjungan: 0, kapasitas: 0 };
+    });
+    d.siswa.forEach(function (m) {
+      var b = baris[m.pembimbing_id];
+      if (!b) return;
+      var ks = perMurid[m.id] || [];
+      b.murid++;
+      b.kapasitas += maks;
+      b.kunjungan += ks.length;
+      if (!ks.length) b.belum++;
+      if (ks.some(function (k) { return k.jenis === 'penerjunan'; })) b.diterjunkan++;
+      if (ks.some(function (k) { return k.jenis === 'penarikan'; })) b.ditarik++;
+      ks.forEach(function (k) { if (String(k.tanggal) > b.terakhir) b.terakhir = String(k.tanggal); });
+    });
+    return Object.keys(baris).map(function (k) { return baris[k]; }).filter(function (b) { return b.murid > 0; })
+      .sort(function (a, b) {
+        if (a.belum !== b.belum) return b.belum - a.belum;
+        var pa = a.diterjunkan / a.murid, pb = b.diterjunkan / b.murid;
+        if (pa !== pb) return pa - pb;
+        return String(a.nama).localeCompare(String(b.nama));
+      });
+  }
+
   /** Jumlah murid berbeda yang punya kunjungan berjenis tertentu. */
   function jmlMurid(kunjungan, jenis) {
     var s = {};
@@ -333,7 +366,7 @@
   }
 
   var api = {
-    kelasLencana: kelasLencana,
+    kelasLencana: kelasLencana, progresPembimbing: progresPembimbing,
     selCsv: selCsv, barisCsv: barisCsv, cocok: cocok, ringkasAdmin: ringkasAdmin,
     definisiTab: definisiTab, buatKonteks: buatKonteks, barisTab: barisTab,
     definisiForm: definisiForm, periksaForm: periksaForm, pesanGalat: pesanGalat, sandiAcak: sandiAcak,
@@ -800,6 +833,47 @@
       });
       w.appendChild(u);
     });
+    gambarProgres(w);
+  }
+
+  function gambarProgres(w) {
+    var baris = progresPembimbing(data);
+    if (!baris.length) return;
+    w.appendChild(el('h2', 'ringkas-judul', 'Progres kunjungan per pembimbing'));
+    var bungkus = el('div', 'tabel-bungkus');
+    bungkus.tabIndex = 0;
+    bungkus.setAttribute('role', 'region');
+    bungkus.setAttribute('aria-label', 'Progres kunjungan per pembimbing');
+    var t = el('table', 'tabel');
+    var kep = el('thead');
+    var tr = el('tr');
+    ['Pembimbing', 'Murid', 'Diterjunkan', 'Ditarik', 'Belum dikunjungi', 'Terakhir'].forEach(function (j) {
+      var th = el('th', null, j);
+      th.scope = 'col';
+      tr.appendChild(th);
+    });
+    kep.appendChild(tr);
+    t.appendChild(kep);
+    var badan = el('tbody');
+    baris.forEach(function (b) {
+      var r = el('tr');
+      r.appendChild(el('td', null, b.nama));
+      r.appendChild(el('td', null, String(b.murid)));
+      var tTerjun = el('td');
+      tTerjun.appendChild(el('span', 'lencana lencana--' + (b.diterjunkan === b.murid ? 'ok' : 'warn'), b.diterjunkan + ' dari ' + b.murid));
+      r.appendChild(tTerjun);
+      var tTarik = el('td');
+      tTarik.appendChild(el('span', 'lencana lencana--' + (b.ditarik === b.murid ? 'ok' : 'netral'), b.ditarik + ' dari ' + b.murid));
+      r.appendChild(tTarik);
+      var tBelum = el('td');
+      tBelum.appendChild(el('span', 'lencana lencana--' + (b.belum ? 'bahaya' : 'ok'), b.belum ? b.belum + ' murid' : 'Tidak ada'));
+      r.appendChild(tBelum);
+      r.appendChild(el('td', null, b.terakhir ? tgl(b.terakhir) : '—'));
+      badan.appendChild(r);
+    });
+    t.appendChild(badan);
+    bungkus.appendChild(t);
+    w.appendChild(bungkus);
   }
 
   /* ---------- Pengaturan masa PKL & batas kunjungan ---------- */

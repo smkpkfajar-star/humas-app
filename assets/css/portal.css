@@ -1259,3 +1259,64 @@ form.dlg__isi .dlg__kaki { margin: var(--sp-2) calc(var(--sp-5) * -1) calc(var(-
   .aksi-baris .btn-primary { margin-left: 0; }
   .aksi-baris .tombol { width: 100%; }
 }
+
+/* ==========================================================================
+   Beranda pembimbing: sapaan, progres, kartu tugas per tempat PKL
+   ========================================================================== */
+.dlg__sub { margin: 2px 0 0; font-size: .85rem; color: var(--text-2); }
+
+.beranda { max-width: 880px; }
+.beranda__kepala { margin-bottom: var(--sp-5); }
+.beranda__tanggal { margin: 0 0 var(--sp-1); font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--brand); }
+.beranda__kepala .admin-sub { margin-bottom: 0; }
+
+.beranda__progres { margin-bottom: var(--sp-4); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--brand-border); border-radius: 16px; background: var(--brand-tint); }
+.beranda__progres-atas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
+.beranda__progres-atas span { font-size: .85rem; color: var(--text-2); }
+.beranda__progres .kuota__bar { margin: var(--sp-3) 0 0; }
+
+.beranda__perhatian { display: block; margin-bottom: var(--sp-5); padding: var(--sp-3) var(--sp-4); border: 1px solid #F2B8B8; border-radius: 12px; background: #FDECEC; color: #B42318; font-size: .9rem; font-weight: 600; text-decoration: none; }
+.beranda__perhatian:hover { background: #FBDCDC; }
+.beranda__perhatian:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+.beranda__judul { margin: var(--sp-5) 0 var(--sp-3); font-size: 1rem; letter-spacing: -.01em; }
+.beranda__semua-beres { margin: 0; padding: var(--sp-5); border: 1px dashed var(--brand-border); border-radius: 16px; text-align: center; color: var(--brand-hover); font-weight: 600; }
+.beranda__tautan { margin: var(--sp-6) 0 0; text-align: center; }
+
+.tugas-daftar { display: grid; gap: var(--sp-4); }
+.tugas { padding: var(--sp-5); border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.tugas__atas { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+.tugas__judul { min-width: 0; }
+.tugas__nama { margin: 0; font-size: 1.1rem; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.tugas__rincian { margin: var(--sp-1) 0 0; font-size: .8rem; color: var(--text-2); overflow-wrap: anywhere; }
+.tugas__jumlah { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); font-size: .78rem; font-weight: 600; color: var(--text-2); }
+.tugas__berikut { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); margin: var(--sp-4) 0 var(--sp-1); }
+.tugas__label { font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.tugas__berikut strong { font-size: 1.25rem; letter-spacing: -.01em; color: var(--brand); }
+.tugas__berikut--ok { color: var(--brand-hover); font-weight: 600; }
+.tugas__info { margin: 0; font-size: .85rem; color: var(--text-2); }
+.tugas__murid { margin: var(--sp-3) 0 0; font-size: .85rem; line-height: 1.6; color: var(--text-2); }
+.tugas__murid-link { color: inherit; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.tugas__murid-link:hover { color: var(--brand); text-decoration-color: currentColor; }
+.tugas__murid-link:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+.tugas__btn { width: 100%; margin-top: var(--sp-4); min-height: 48px; font-size: .95rem; }
+.tugas--beres { background: #FAFCFB; box-shadow: none; }
+.tugas--beres .tugas__nama { font-size: 1rem; }
+
+.beres { margin-top: var(--sp-6); }
+.beres > summary { padding: var(--sp-3) 0; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.beres > summary:hover { color: var(--brand); }
+.beres > summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+.beres[open] > summary { margin-bottom: var(--sp-3); }
+
+@media (min-width: 900px) {
+  .tugas-daftar { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .tugas { display: flex; flex-direction: column; }
+  .tugas__btn { margin-top: auto; }
+  .tugas__murid { margin-bottom: var(--sp-4); }
+  .beranda { max-width: 1040px; }
+}
+@media (max-width: 560px) {
+  .tugas { padding: var(--sp-4); }
+  .beranda__progres { padding: var(--sp-4); }
+}

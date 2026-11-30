@@ -1,0 +1,281 @@
+/* ==========================================================================
+   Formulir "Catat kunjungan" satu layar — window.PKLCatat.buka(opsi)
+   Dipakai di beranda guru dan tabel kunjungan. Satu kunjungan untuk satu tempat PKL:
+   tanggal, jenis (otomatis), murid yang dikunjungi, kehadiran, dua penilaian, catatan.
+   Kuota dan urutan diperiksa per murid sebelum menyimpan; database tetap penjaga akhir.
+   Semua teks dari database lewat textContent.
+   opsi: { grup: {tempat, items:[{murid, kunjungan}]}, peran, hariIni, onSelesai(jumlah) }
+   Butuh: pkl-monitor.js, pkl-data.js
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var urutan = 0;
+
+  function el(tag, kelas, teks) {
+    var e = document.createElement(tag);
+    if (kelas) e.className = kelas;
+    if (teks != null) e.textContent = teks;
+    return e;
+  }
+
+  function hariIniLokal() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  /** Pilihan satu-ketukan (radio bergaya segmen). -> { kotak, nilai(), pasang(n) } */
+  function segmen(nama, label, opsi, awal, kelasTambah) {
+    var kotak = el('div', 'field field--lebar');
+    var id = 'cat-' + nama;
+    kotak.appendChild(el('span', 'field__label', label));
+    var set = el('fieldset', 'seg ' + (kelasTambah || ''));
+    set.setAttribute('role', 'radiogroup');
+    set.setAttribute('aria-label', label);
+    opsi.forEach(function (o) {
+      var lab = el('label', 'seg__opt');
+      var inp = el('input');
+      inp.type = 'radio';
+      inp.name = id;
+      inp.value = String(o[0]);
+      if (String(o[0]) === String(awal)) inp.checked = true;
+      lab.appendChild(inp);
+      lab.appendChild(el('span', null, o[1]));
+      set.appendChild(lab);
+    });
+    kotak.appendChild(set);
+    var galat = el('p', 'field__error');
+    galat.hidden = true;
+    kotak.appendChild(galat);
+    return {
+      kotak: kotak, galat: galat,
+      nilai: function () { var r = set.querySelector('input:checked'); return r ? r.value : ''; },
+      fokus: function () { var r = set.querySelector('input'); if (r) r.focus(); }
+    };
+  }
+
+  function buka(o) {
+    var g = o.grup;
+    var peran = o.peran || 'pembimbing';
+    var hariIni = o.hariIni || hariIniLokal();
+    var periode = PKLMonitor.ambilPeriode();
+    var nomorDlg = ++urutan;
+    var namaTempat = (g.tempat && g.tempat.nama) || 'tempat ini';
+
+    var dlg = el('dialog', 'dlg');
+    dlg.setAttribute('aria-labelledby', 'cat-judul-' + nomorDlg);
+    var kep = el('div', 'dlg__kepala');
+    var judulWadah = el('div');
+    var h = el('h2', 'dlg__judul', 'Catat kunjungan');
+    h.id = 'cat-judul-' + nomorDlg;
+    judulWadah.appendChild(h);
+    judulWadah.appendChild(el('p', 'dlg__sub', namaTempat));
+    kep.appendChild(judulWadah);
+    dlg.appendChild(kep);
+    dlg.addEventListener('close', function () { dlg.remove(); });
+
+    var form = el('form', 'dlg__isi');
+    form.noValidate = true;
+
+    /* ----- tanggal + jenis ----- */
+    var hitungAwal = {};
+    g.items.forEach(function (it) { var j = PKLMonitor.jenisAwal(it.kunjungan); if (j) hitungAwal[j] = (hitungAwal[j] || 0) + 1; });
+    var awalJenis = Object.keys(hitungAwal).sort(function (a, b) { return hitungAwal[b] - hitungAwal[a]; })[0] || 'monitoring';
+
+    var kTgl = el('div', 'field');
+    kTgl.appendChild(el('label', 'field__label', 'Tanggal kunjungan'));
+    var tgl = el('input', 'field__input field__input--polos');
+    tgl.type = 'date';
+    tgl.id = 'cat-tgl-' + nomorDlg;
+    kTgl.firstChild.setAttribute('for', tgl.id);
+    var batas = hariIni < periode.selesai ? hariIni : periode.selesai;
+    tgl.min = periode.mulai;
+    tgl.max = batas;
+    tgl.value = hariIni < periode.mulai ? periode.mulai : batas;
+    kTgl.appendChild(tgl);
+    var eTgl = el('p', 'field__error');
+    eTgl.hidden = true;
+    kTgl.appendChild(eTgl);
+    form.appendChild(kTgl);
+
+    var kJenis = el('div', 'field');
+    var labJenis = el('label', 'field__label', 'Jenis kunjungan');
+    var jenis = el('select', 'field__input field__input--polos');
+    jenis.id = 'cat-jenis-' + nomorDlg;
+    labJenis.setAttribute('for', jenis.id);
+    PKLMonitor.JENIS.forEach(function (j) { var op = el('option', null, j.label); op.value = j.nilai; jenis.appendChild(op); });
+    jenis.value = awalJenis;
+    kJenis.appendChild(labJenis);
+    kJenis.appendChild(jenis);
+    var eJenis = el('p', 'field__bantu');
+    eJenis.textContent = 'Dipilih otomatis sesuai urutan. Ubah bila perlu.';
+    kJenis.appendChild(eJenis);
+    form.appendChild(kJenis);
+
+    /* ----- murid yang dikunjungi ----- */
+    var set = el('fieldset', 'field field--lebar tempat__pilih');
+    set.appendChild(el('legend', 'field__label', 'Murid yang dikunjungi'));
+    var cek = [], teksCek = [];
+    g.items.forEach(function (it) {
+      var baris = el('label', 'field__cek');
+      var cb = el('input');
+      cb.type = 'checkbox';
+      cb.value = it.murid.id;
+      var teks = document.createTextNode('');
+      baris.appendChild(cb);
+      baris.appendChild(teks);
+      set.appendChild(baris);
+      cek.push(cb);
+      teksCek.push(teks);
+    });
+    var semuaBtn = el('button', 'link-btn');
+    semuaBtn.type = 'button';
+    function labelSemua() {
+      var aktif = cek.filter(function (c) { return !c.disabled; });
+      semuaBtn.textContent = aktif.length && aktif.every(function (c) { return c.checked; }) ? 'Kosongkan semua' : 'Pilih semua';
+      semuaBtn.hidden = aktif.length < 2;
+    }
+    function segarkan(ulang) {
+      var j = jenis.value;
+      g.items.forEach(function (it, i) {
+        var q = PKLMonitor.kuota(it.kunjungan);
+        var alasan = j ? PKLMonitor.alasanTidakBisa(it.kunjungan, j) : '';
+        cek[i].disabled = !!alasan;
+        if (alasan) cek[i].checked = false; else if (ulang) cek[i].checked = true;
+        teksCek[i].nodeValue = ' ' + it.murid.nama + ' (' + it.murid.kelas + ') — ' + (alasan || q.terpakai + ' dari ' + q.maks + ' kunjungan');
+      });
+      labelSemua();
+    }
+    semuaBtn.addEventListener('click', function () {
+      var aktif = cek.filter(function (c) { return !c.disabled; });
+      var penuh = aktif.every(function (c) { return c.checked; });
+      aktif.forEach(function (c) { c.checked = !penuh; });
+      labelSemua();
+    });
+    cek.forEach(function (c) { c.addEventListener('change', labelSemua); });
+    jenis.addEventListener('change', function () { segarkan(true); });
+    set.appendChild(semuaBtn);
+    var ePilih = el('p', 'field__error');
+    ePilih.hidden = true;
+    set.appendChild(ePilih);
+    form.appendChild(set);
+    segarkan(true);
+
+    /* ----- kehadiran & penilaian: satu ketukan ----- */
+    var sKehadiran = segmen('kehadiran-' + nomorDlg, 'Kehadiran murid saat dikunjungi',
+      PKLMonitor.KEHADIRAN.map(function (x) { return [x.nilai, x.label]; }), 'hadir', 'seg--4');
+    form.appendChild(sKehadiran.kotak);
+    var skala = [1, 2, 3, 4].map(function (n) { return [n, n + ' · ' + PKLMonitor.SKALA[n]]; });
+    var sSikap = segmen('sikap-' + nomorDlg, 'Sikap dan disiplin murid', skala, '', 'seg--4');
+    form.appendChild(sSikap.kotak);
+    var sKes = segmen('kes-' + nomorDlg, 'Kesesuaian tugas dengan kompetensi', skala, '', 'seg--4');
+    form.appendChild(sKes.kotak);
+
+    /* ----- catatan ----- */
+    var kCat = el('div', 'field field--lebar');
+    var labCat = el('label', 'field__label', 'Catatan (boleh dikosongkan)');
+    var cat = el('textarea', 'field__input field__input--teks');
+    cat.id = 'cat-cat-' + nomorDlg;
+    labCat.setAttribute('for', cat.id);
+    cat.rows = 3;
+    cat.maxLength = PKLMonitor.MAKS_CATATAN;
+    cat.placeholder = 'Apa yang dilihat dan dibicarakan saat kunjungan';
+    kCat.appendChild(labCat);
+    kCat.appendChild(cat);
+    var eCat = el('p', 'field__error');
+    eCat.hidden = true;
+    kCat.appendChild(eCat);
+    form.appendChild(kCat);
+
+    var kTin = el('div', 'field field--lebar');
+    var labTin = el('label', 'field__label', 'Tindak lanjut (boleh dikosongkan)');
+    var tin = el('textarea', 'field__input field__input--teks');
+    tin.id = 'cat-tin-' + nomorDlg;
+    labTin.setAttribute('for', tin.id);
+    tin.rows = 2;
+    tin.maxLength = PKLMonitor.MAKS_TINDAK;
+    tin.placeholder = 'Mis. perlu dikunjungi lagi, menghubungi orang tua';
+    kTin.appendChild(labTin);
+    kTin.appendChild(tin);
+    var eTin = el('p', 'field__error');
+    eTin.hidden = true;
+    kTin.appendChild(eTin);
+    form.appendChild(kTin);
+
+    var galat = el('p', 'form-error', '');
+    galat.hidden = true;
+    galat.setAttribute('role', 'alert');
+    form.appendChild(galat);
+
+    var kaki = el('div', 'dlg__kaki');
+    var batal = el('button', 'tombol', 'Batal');
+    batal.type = 'button';
+    batal.addEventListener('click', function () { dlg.close(); });
+    var simpan = el('button', 'tombol tombol--utama', 'Simpan kunjungan');
+    simpan.type = 'submit';
+    kaki.appendChild(batal);
+    kaki.appendChild(simpan);
+    form.appendChild(kaki);
+    dlg.appendChild(form);
+
+    function tampil(p, pesan) { p.textContent = pesan || ''; p.hidden = !pesan; }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = {
+        tanggal: tgl.value, jenis: jenis.value, kehadiran: sKehadiran.nilai(), sikap: sSikap.nilai(),
+        kesesuaian: sKes.nilai(), catatan: cat.value, tindak_lanjut: tin.value
+      };
+      var v = PKLMonitor.validasiKunjungan(input, hariIni, { kunjungan: [] });
+      tampil(eTgl, v.galat.tanggal);
+      tampil(sKehadiran.galat, v.galat.kehadiran);
+      tampil(sSikap.galat, v.galat.sikap);
+      tampil(sKes.galat, v.galat.kesesuaian);
+      tampil(eCat, v.galat.catatan);
+      tampil(eTin, v.galat.tindak_lanjut);
+      var ids = cek.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      tampil(ePilih, ids.length ? '' : 'Pilih minimal satu murid.');
+      if (v.galat.jenis) { tampil(galat, v.galat.jenis); }
+      var urutFokus = [['tanggal', tgl], ['kehadiran', sKehadiran], ['sikap', sSikap], ['kesesuaian', sKes], ['catatan', cat], ['tindak_lanjut', tin]];
+      for (var i = 0; i < urutFokus.length; i++) {
+        if (v.galat[urutFokus[i][0]]) { var t = urutFokus[i][1]; (t.fokus || t.focus).call(t); return; }
+      }
+      if (!ids.length) { cek[0].focus(); return; }
+      if (v.galat.jenis) return;
+
+      /* tiap murid terpilih diperiksa terhadap kuota dan urutannya sendiri */
+      var masalah = [];
+      g.items.forEach(function (it) {
+        if (ids.indexOf(it.murid.id) === -1) return;
+        var r = PKLMonitor.validasiKunjungan(input, hariIni, { kunjungan: it.kunjungan });
+        if (r.galat.tanggal || r.galat.jenis) masalah.push(it.murid.nama + ': ' + (r.galat.jenis || r.galat.tanggal));
+      });
+      if (masalah.length) { tampil(galat, masalah.join(' · ')); return; }
+
+      tampil(galat, '');
+      simpan.disabled = true;
+      batal.disabled = true;
+      simpan.textContent = 'Menyimpan…';
+      var atasNama = null;
+      if (peran === 'admin') {
+        atasNama = {};
+        g.items.forEach(function (it) { atasNama[it.murid.id] = it.murid.pembimbing_id; });
+      }
+      PKLData.simpanKunjunganBanyak(ids, v.nilai, atasNama).then(function (n) {
+        dlg.close();
+        if (o.onSelesai) o.onSelesai(n, namaTempat, PKLMonitor.labelJenis(v.nilai.jenis));
+      }).catch(function (err) {
+        tampil(galat, (err && err.message) || 'Kunjungan belum bisa disimpan. Coba lagi.');
+        simpan.disabled = false;
+        batal.disabled = false;
+        simpan.textContent = 'Simpan kunjungan';
+      });
+    });
+
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    sSikap.fokus();
+  }
+
+  root.PKLCatat = { buka: buka };
+})(window);
