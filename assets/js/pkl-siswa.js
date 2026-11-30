@@ -173,11 +173,21 @@
     $('g-teman').hidden = !teman.length || !!ubahKunjungan;
   }
 
+  var PER_HALAMAN = 5;
+  var halRiwayat = 1;
+  var halKejadian = 1;
+
   function renderRiwayat() {
     var w = $('riwayat');
     w.textContent = '';
     $('riwayat-kosong').hidden = data.kunjungan.length > 0;
-    data.kunjungan.forEach(function (k) {
+    var pg = PKLHalaman.potong(data.kunjungan, halRiwayat, PER_HALAMAN);
+    halRiwayat = pg.info.halaman;
+    PKLHalaman.pasang($('riwayat-halaman'), {
+      total: pg.info.total, halaman: halRiwayat, ukuran: PER_HALAMAN, satuan: 'kunjungan',
+      onGanti: function (h) { halRiwayat = h; renderRiwayat(); }
+    });
+    pg.baris.forEach(function (k) {
       var b = el('div', 'isi-laporan__blok');
       b.appendChild(el('h3', 'isi-laporan__label', tanggal(k.tanggal) + ' · ' + PKLMonitor.labelKehadiran(k.kehadiran)));
       b.appendChild(el('p', 'isi-laporan__teks', 'Sikap: ' + PKLMonitor.labelSkala(k.sikap) + ' · Kesesuaian tugas: ' + PKLMonitor.labelSkala(k.kesesuaian)));
@@ -253,7 +263,13 @@
     var w = $('daftar-kejadian');
     w.textContent = '';
     $('kejadian-kosong').hidden = data.kejadian.length > 0;
-    data.kejadian.forEach(function (k) {
+    var pg = PKLHalaman.potong(data.kejadian, halKejadian, PER_HALAMAN);
+    halKejadian = pg.info.halaman;
+    PKLHalaman.pasang($('kejadian-halaman'), {
+      total: pg.info.total, halaman: halKejadian, ukuran: PER_HALAMAN, satuan: 'kejadian',
+      onGanti: function (h) { halKejadian = h; renderKejadian(); }
+    });
+    pg.baris.forEach(function (k) {
       var b = el('div', 'isi-laporan__blok');
       b.appendChild(el('h3', 'isi-laporan__label', tanggal(k.tanggal) + ' · ' + k.status + (k.butuh_bantuan ? ' · Butuh bantuan panitia' : '')));
       b.appendChild(el('p', 'isi-laporan__teks', 'Kejadian: ' + k.kejadian));

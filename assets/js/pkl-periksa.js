@@ -90,11 +90,19 @@
     });
   }
 
+  var halCatatan = 1;
+
   function renderRiwayat(catatan) {
     var daftar = $('riwayat');
     daftar.textContent = '';
     $('riwayat-kosong').hidden = catatan.length > 0;
-    catatan.forEach(function (c) {
+    var pg = PKLHalaman.potong(catatan, halCatatan, 5);
+    halCatatan = pg.info.halaman;
+    PKLHalaman.pasang($('riwayat-halaman'), {
+      total: pg.info.total, halaman: halCatatan, ukuran: 5, satuan: 'catatan',
+      onGanti: function (h) { halCatatan = h; renderRiwayat(catatan); }
+    });
+    pg.baris.forEach(function (c) {
       var li = el('li');
       var d = el('div');
       d.appendChild(el('strong', null, tanggal(c.dibuat_pada, true)));

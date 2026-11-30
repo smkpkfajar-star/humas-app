@@ -51,12 +51,6 @@
     </header>
 
     <main class="wrap">
-        <ol class="crumbs" aria-label="Lokasi halaman">
-            <li><a href="/">Beranda</a></li>
-            <li><a href="/PKL/">Layanan PKL</a></li>
-            <li><a href="/PKL/pembimbing/">Siswa bimbingan</a></li>
-            <li aria-current="page">Periksa laporan</li>
-        </ol>
 
         <p class="form-error" id="galat" role="alert" hidden></p>
 
@@ -94,12 +88,14 @@
                     </div>
                     <p class="field__error" id="e-catatan" hidden></p>
                 </div>
-                <button type="button" class="btn-out" id="btn-catatan">Simpan catatan</button>
-                <button type="button" class="btn-out" id="btn-revisi">Minta revisi</button>
+                <div class="aksi-baris">
+                <button type="button" class="tombol" id="btn-catatan">Simpan catatan</button>
+                <button type="button" class="tombol" id="btn-revisi">Minta revisi</button>
                 <button type="button" class="btn-primary" id="btn-setuju">
                     <span class="spinner" aria-hidden="true"></span>
                     <span data-text>Setujui laporan</span>
                 </button>
+                </div>
             </section>
 
             <section class="section" aria-labelledby="h-riwayat">
@@ -108,6 +104,7 @@
                 </div>
                 <ol class="steps" id="riwayat" aria-live="polite"></ol>
                 <p class="section-note" id="riwayat-kosong" hidden>Belum ada catatan.</p>
+                <div class="halaman-wadah" id="riwayat-halaman" hidden></div>
             </section>
 
             <section class="section" aria-labelledby="h-isi">
@@ -137,6 +134,7 @@
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/pkl-isi.js"></script>
+    <script src="/assets/js/pkl-halaman.js"></script>
     <script src="/assets/js/pkl-kepala.js"></script>
     <script src="/assets/js/pkl-periksa.js"></script>
 </body>

@@ -51,12 +51,6 @@
     </header>
 
     <main class="wrap">
-        <ol class="crumbs" aria-label="Lokasi halaman">
-            <li><a href="/">Beranda</a></li>
-            <li><a href="/PKL/">Layanan PKL</a></li>
-            <li><a href="/PKL/pembimbing/">Murid bimbingan</a></li>
-            <li aria-current="page">Murid</li>
-        </ol>
 
         <p class="form-error" id="galat" role="alert" hidden></p>
 
@@ -157,7 +151,7 @@
                         <span class="spinner" aria-hidden="true"></span>
                         <span data-text>Simpan kunjungan</span>
                     </button>
-                    <button type="button" class="btn-out" id="btn-batal" hidden>Batal mengubah</button>
+                    <button type="button" class="tombol" id="btn-batal" hidden>Batal mengubah</button>
                 </form>
             </section>
 
@@ -167,6 +161,7 @@
                 </div>
                 <p class="section-note" id="riwayat-kosong" hidden>Belum pernah dikunjungi.</p>
                 <div id="riwayat" aria-live="polite"></div>
+                <div class="halaman-wadah" id="riwayat-halaman" hidden></div>
             </section>
 
             <!-- ============ Kejadian penting ============ -->
@@ -207,10 +202,11 @@
                         <span class="spinner" aria-hidden="true"></span>
                         <span data-text>Simpan kejadian</span>
                     </button>
-                    <button type="button" class="btn-out" id="btn-batal-kejadian" hidden>Batal mengubah</button>
+                    <button type="button" class="tombol" id="btn-batal-kejadian" hidden>Batal mengubah</button>
                 </form>
                 <p class="section-note" id="kejadian-kosong" hidden>Belum ada kejadian tercatat.</p>
                 <div id="daftar-kejadian" aria-live="polite"></div>
+                <div class="halaman-wadah" id="kejadian-halaman" hidden></div>
             </section>
         </div>
     </main>
@@ -233,6 +229,7 @@
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/pkl-monitor.js"></script>
     <script src="/assets/js/pkl-kontrol.js"></script>
+    <script src="/assets/js/pkl-halaman.js"></script>
     <script src="/assets/js/pkl-kepala.js"></script>
     <script src="/assets/js/pkl-siswa.js"></script>
 </body>

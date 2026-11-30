@@ -1036,3 +1036,19 @@ form.dlg__isi .dlg__kaki { margin: 4px -20px -18px; }
 .dlg__rincian { display: grid; grid-template-columns: minmax(90px, 140px) 1fr; gap: 8px 14px; margin: 0; padding: 18px 20px; overflow-y: auto; }
 .dlg__rincian dt { font-size: .82rem; color: var(--text-2); }
 .dlg__rincian dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ==========================================================================
+   Halaman detail murid & periksa laporan: kartu per bagian, tombol rapi
+   ========================================================================== */
+.panel__isi #isi-halaman { display: grid; gap: 18px; max-width: 900px; }
+.panel__isi #isi-halaman > .section { padding: 22px 24px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.panel__isi #isi-halaman .section-head { margin-bottom: 12px; }
+.panel__isi #isi-halaman h2.section-title { font-size: 1.1rem; letter-spacing: -.01em; }
+.panel__isi #isi-halaman .btn-primary { width: auto; min-width: 200px; min-height: 46px; padding: 0 28px; }
+.panel__isi #isi-halaman .isi-laporan__blok { margin-bottom: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #FAFCFB; }
+.panel__isi #isi-halaman .isi-laporan__blok:last-child { margin-bottom: 0; }
+.panel__isi #isi-halaman .isi-laporan__blok .link-btn { margin-top: 8px; }
+.panel__isi #isi-halaman .steps li { border-radius: 12px; }
+.aksi-baris { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.aksi-baris .btn-primary { margin-left: auto; }
+.panel__isi > main > .form-error, .panel__isi > main > .notice { max-width: 900px; }
