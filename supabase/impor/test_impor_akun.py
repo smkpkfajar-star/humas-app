@@ -11,7 +11,7 @@ import impor_akun as I  # noqa: E402
 
 
 def siswa(**kw):
-    dasar = dict(peran='siswa', nomor_induk='2324101', nama='Budi', kelas='XII RPL 1', prodi='RPL',
+    dasar = dict(peran='siswa', username='', nis='2324101', nama='Budi', kelas='XII RPL 1', prodi='RPL',
                  pembimbing='nip-1', sandi='', tempat_nama='PT Maju', tempat_alamat='Jl. Maju 1',
                  tempat_kontak='0274-1', tempat_pendamping='Pak Ali', periode_mulai='2026-07-01',
                  periode_selesai='2026-12-31')
@@ -20,7 +20,7 @@ def siswa(**kw):
 
 
 def pembimbing(**kw):
-    dasar = dict(peran='pembimbing', nomor_induk='NIP 1', nama='Pak Guru', kelas='', prodi='RPL', pembimbing='',
+    dasar = dict(peran='pembimbing', username='NIP 1', nis='', nama='Pak Guru', kelas='', prodi='RPL', pembimbing='',
                  sandi='', tempat_nama='', tempat_alamat='', tempat_kontak='', tempat_pendamping='',
                  periode_mulai='', periode_selesai='')
     dasar.update(kw)
@@ -53,6 +53,21 @@ class Validasi(unittest.TestCase):
         self.assertGreaterEqual(len(akun[0]['sandi']), 10)
         self.assertTrue(akun[0]['sandi_dibuat'])
 
+    def test_pembimbing_wajib_punya_username(self):
+        _, galat, _ = I.validasi([pembimbing(username='')])
+        self.assertEqual(len(galat), 1)
+        self.assertIn('username', galat[0])
+
+    def test_siswa_wajib_punya_nis(self):
+        _, galat, _ = I.validasi([siswa(nis='')])
+        self.assertEqual(len(galat), 1)
+        self.assertIn('NIS', galat[0])
+
+    def test_nis_siswa_tidak_dipakai_untuk_login(self):
+        akun, _, _ = I.validasi([pembimbing(), siswa(nis='NIP 1')])
+        sql = I.buat_sql(akun)
+        self.assertEqual(sql.count('@pkl.humas.local'), 1)
+
     def test_sandi_siswa_diabaikan(self):
         akun, _, _ = I.validasi([siswa(sandi='RahasiaBanget1')])
         self.assertEqual(akun[0]['sandi'], '')
@@ -64,7 +79,7 @@ class Validasi(unittest.TestCase):
         self.assertIn('pembimbing', galat[0])
 
     def test_angka_excel_float_menjadi_teks_bersih(self):
-        akun, galat, _ = I.validasi([siswa(nomor_induk=2324101.0)])
+        akun, galat, _ = I.validasi([siswa(nis=2324101.0)])
         self.assertEqual(galat, [])
         self.assertEqual(akun[0]['id'], '2324101')
 
@@ -75,9 +90,11 @@ class Validasi(unittest.TestCase):
     def test_nomor_ganda_ditolak(self):
         _, galat, _ = I.validasi([siswa(), siswa(nama='Ani')])
         self.assertTrue(any('ganda' in g for g in galat))
+        _, galat, _ = I.validasi([pembimbing(), pembimbing(nama='Lain')])
+        self.assertTrue(any('ganda' in g for g in galat))
 
     def test_nama_dan_nomor_wajib(self):
-        _, galat, _ = I.validasi([siswa(nama=''), siswa(nomor_induk='')])
+        _, galat, _ = I.validasi([siswa(nama=''), siswa(nis='')])
         self.assertEqual(len(galat), 2)
 
     def test_prodi_tidak_dikenal(self):
@@ -154,9 +171,9 @@ class Baca(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, 'a.csv')
             with open(p, 'w', encoding='utf-8-sig', newline='') as f:
-                f.write('Peran;Nomor Induk;Nama;Prodi;Pembimbing;Sandi\r\nsiswa;2324101;Budi;RPL;nip-1;\r\n')
+                f.write('Peran;Username;NIS;Nama;Prodi;Pembimbing;Sandi\r\nsiswa;;2324101;Budi;RPL;nip-1;\r\n')
             hasil = I.baca_baris(p)
-        self.assertEqual(hasil[0]['nomor_induk'], '2324101')
+        self.assertEqual(hasil[0]['nis'], '2324101')
         self.assertEqual(hasil[0]['pembimbing'], 'nip-1')
 
     def test_xlsx_dengan_tanggal_excel(self):
@@ -167,7 +184,7 @@ class Baca(unittest.TestCase):
             ws = wb.active
             ws.append(I.KOLOM)
             baris = {k: None for k in I.KOLOM}
-            baris.update(peran='siswa', nomor_induk=2324101, nama='Budi', pembimbing='nip-1',
+            baris.update(peran='siswa', nis=2324101, nama='Budi', pembimbing='nip-1',
                          periode_mulai=datetime.datetime(2026, 7, 1), periode_selesai=datetime.date(2026, 12, 31))
             ws.append([baris[k] for k in I.KOLOM])
             ws.append([None] * len(I.KOLOM))
@@ -195,16 +212,16 @@ class Main(unittest.TestCase):
 
     def test_galat_tidak_menulis_berkas(self):
         with tempfile.TemporaryDirectory() as d:
-            p = self._tulis(d, 'peran,nomor_induk,nama,prodi,pembimbing,sandi\nguru,1,A,,,\n')
+            p = self._tulis(d, 'peran,username,nis,nama,prodi,pembimbing,sandi\nguru,,1,A,,,\n')
             keluar = os.path.join(d, 'hasil')
             self.assertEqual(I.main([p, '--keluar', keluar]), 1)
             self.assertFalse(os.path.exists(os.path.join(keluar, 'impor-akun.sql')))
 
     def test_sukses_daftar_sandi_hanya_pembimbing(self):
         with tempfile.TemporaryDirectory() as d:
-            p = self._tulis(d, 'peran,nomor_induk,nama,prodi,pembimbing,sandi\n'
-                               'pembimbing,nip-1,Pak Guru,RPL,,\n'
-                               'siswa,2324101,Budi,RPL,nip-1,\n')
+            p = self._tulis(d, 'peran,username,nis,nama,prodi,pembimbing,sandi\n'
+                               'pembimbing,nip-1,,Pak Guru,RPL,,\n'
+                               'siswa,,2324101,Budi,RPL,nip-1,\n')
             keluar = os.path.join(d, 'hasil')
             self.assertEqual(I.main([p, '--keluar', keluar]), 0)
             self.assertTrue(os.path.exists(os.path.join(keluar, 'impor-akun.sql')))

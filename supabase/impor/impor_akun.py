@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Impor massal PKL dari Excel/CSV menjadi satu berkas SQL.
 
-  - baris `pembimbing` -> AKUN login (dibuatkan kata sandi)
-  - baris `siswa`      -> DATA di tabel `siswa` (tanpa akun), ditugaskan ke satu pembimbing
-                          beserta tempat PKL dan periode
+  - baris `pembimbing` -> AKUN login: masuk dengan `username` (nama pengguna) + kata sandi
+  - baris `siswa`      -> DATA di tabel `siswa` (tanpa akun, identitas = `nis`), ditugaskan ke satu
+                          pembimbing (kolom `pembimbing` berisi username-nya) beserta tempat PKL dan periode
 
 Pemakaian:
     python supabase/impor/impor_akun.py data-akun.xlsx
@@ -26,14 +26,13 @@ import sys
 DOMAIN = '@pkl.humas.local'
 PRODI = {'DKV', 'RPL', 'TITL', 'TSM', 'TKR'}
 PERAN = {'siswa', 'pembimbing'}
-KOLOM = ['peran', 'nomor_induk', 'nama', 'kelas', 'prodi', 'pembimbing', 'sandi',
+KOLOM = ['peran', 'username', 'nis', 'nama', 'kelas', 'prodi', 'pembimbing', 'sandi',
          'tempat_nama', 'tempat_alamat', 'tempat_kontak', 'tempat_pendamping',
          'periode_mulai', 'periode_selesai']
 KOLOM_SISWA_SAJA = ['kelas', 'pembimbing', 'tempat_nama', 'tempat_alamat', 'tempat_kontak',
                     'tempat_pendamping', 'periode_mulai', 'periode_selesai']
-WAJIB = ['peran', 'nomor_induk', 'nama']
-ALIAS = {'nis': 'nomor_induk', 'nip': 'nomor_induk', 'nis/nip': 'nomor_induk', 'nis_nip': 'nomor_induk',
-         'nomor': 'nomor_induk', 'kata_sandi': 'sandi', 'password': 'sandi',
+WAJIB = ['peran', 'nama']
+ALIAS = {'nama_pengguna': 'username', 'user': 'username', 'kata_sandi': 'sandi', 'password': 'sandi',
          'dudi': 'tempat_nama', 'tempat_pkl': 'tempat_nama', 'mulai': 'periode_mulai',
          'selesai': 'periode_selesai'}
 HURUF_SANDI = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
@@ -91,6 +90,8 @@ def baca_baris(path):
         k = _teks(h).lower().replace(' ', '_')
         kepala.append(ALIAS.get(k, k))
     hilang = [k for k in WAJIB if k not in kepala]
+    if 'username' not in kepala and 'nis' not in kepala:
+        hilang.append('username (pembimbing) dan/atau nis (siswa)')
     if hilang:
         raise ValueError('Kolom wajib tidak ada: ' + ', '.join(hilang) + '. Kolom yang dikenali: ' + ', '.join(KOLOM))
 
@@ -113,7 +114,7 @@ def validasi(baris):
     for b in baris:
         if _teks(b.get('peran')).lower() == 'pembimbing':
             try:
-                pembimbing_di_file.add(normalisasi_id(_teks(b.get('nomor_induk'))))
+                pembimbing_di_file.add(normalisasi_id(_teks(b.get('username'))))
             except ValueError:
                 pass
 
@@ -128,10 +129,12 @@ def validasi(baris):
         mulai = _teks(b.get('periode_mulai'))
         selesai = _teks(b.get('periode_selesai'))
         id_ = ''
-        try:
-            id_ = normalisasi_id(_teks(b.get('nomor_induk')))
-        except ValueError:
-            galat.append('baris %d: nomor induk (NIS/NIP) wajib diisi' % no)
+        if peran in PERAN:
+            kolom_id, nama_id = ('username', 'username (nama pengguna untuk masuk)') if peran == 'pembimbing'                 else ('nis', 'NIS')
+            try:
+                id_ = normalisasi_id(_teks(b.get(kolom_id)))
+            except ValueError:
+                galat.append('baris %d: %s wajib diisi' % (no, nama_id))
         if peran not in PERAN:
             galat.append('baris %d: peran harus "siswa" atau "pembimbing" (tertulis: "%s")' % (no, peran))
         if not nama:
@@ -139,17 +142,19 @@ def validasi(baris):
         if prodi and prodi not in PRODI:
             galat.append('baris %d: prodi "%s" tidak dikenal (pilihan: %s)' % (no, prodi, ', '.join(sorted(PRODI))))
         if id_:
-            if id_ in terlihat:
-                galat.append('baris %d: nomor induk "%s" ganda (sudah ada di baris %d)' % (no, id_, terlihat[id_]))
+            kunci = (peran, id_)
+            if kunci in terlihat:
+                galat.append('baris %d: %s "%s" ganda (sudah ada di baris %d)' % (
+                    no, 'username' if peran == 'pembimbing' else 'NIS', id_, terlihat[kunci]))
             else:
-                terlihat[id_] = no
+                terlihat[kunci] = no
 
         if peran == 'pembimbing':
             if sandi and len(sandi) < SANDI_MIN:
                 galat.append('baris %d: kata sandi minimal %d karakter' % (no, SANDI_MIN))
         elif peran == 'siswa':
             if not pem:
-                galat.append('baris %d: siswa wajib punya pembimbing (isi kolom pembimbing dengan nomor induk pembimbing)' % no)
+                galat.append('baris %d: siswa wajib punya pembimbing (isi kolom pembimbing dengan username pembimbingnya)' % no)
             d_mulai = d_selesai = None
             for nama_kolom, nilai in (('periode_mulai', mulai), ('periode_selesai', selesai)):
                 if not nilai:
@@ -276,17 +281,17 @@ def tulis_templat(path):
     ws.title = 'Akun'
     ws.append(KOLOM)
     contoh = {k: '' for k in KOLOM}
-    ws.append([dict(contoh, peran='pembimbing', nomor_induk='NIP-contoh-1', nama='Contoh Pembimbing, S.Pd.', prodi='RPL')[k] for k in KOLOM])
-    siswa_dasar = dict(contoh, peran='siswa', kelas='XII RPL 1', prodi='RPL', pembimbing='NIP-contoh-1',
+    ws.append([dict(contoh, peran='pembimbing', username='budi.santoso', nama='Contoh Pembimbing, S.Pd.', prodi='RPL')[k] for k in KOLOM])
+    siswa_dasar = dict(contoh, peran='siswa', kelas='XII RPL 1', prodi='RPL', pembimbing='budi.santoso',
                        tempat_nama='PT Contoh Teknologi', tempat_alamat='Jl. Contoh No. 1, Yogyakarta',
                        tempat_kontak='0274-000001', tempat_pendamping='Bpk. Pendamping',
                        periode_mulai='2026-07-01', periode_selesai='2026-12-31')
-    ws.append([dict(siswa_dasar, nomor_induk='2324101', nama='Contoh Siswa')[k] for k in KOLOM])
-    ws.append([dict(siswa_dasar, nomor_induk='2324102', nama='Contoh Siswa Dua')[k] for k in KOLOM])
+    ws.append([dict(siswa_dasar, nis='2324101', nama='Contoh Siswa')[k] for k in KOLOM])
+    ws.append([dict(siswa_dasar, nis='2324102', nama='Contoh Siswa Dua')[k] for k in KOLOM])
     for n, _ in enumerate(KOLOM):
         ws.column_dimensions[openpyxl.utils.get_column_letter(n + 1)].width = 24
     # Kolom nomor induk, pembimbing, dan tanggal sebagai TEKS (nol di depan & format tanggal tidak berubah).
-    for nama_kolom in ('nomor_induk', 'pembimbing', 'periode_mulai', 'periode_selesai'):
+    for nama_kolom in ('username', 'nis', 'pembimbing', 'periode_mulai', 'periode_selesai'):
         kol = KOLOM.index(nama_kolom) + 1
         for baris in ws.iter_rows(min_row=2, min_col=kol, max_col=kol):
             for sel in baris:
@@ -294,15 +299,16 @@ def tulis_templat(path):
     ket = wb.create_sheet('Petunjuk')
     for t in [
         'peran            : pembimbing (dibuatkan AKUN login) atau siswa (hanya DATA, tanpa akun)',
-        'nomor_induk      : NIP/nama pengguna pembimbing (dipakai masuk) atau NIS siswa. Tidak boleh ganda.',
+        'username         : WAJIB untuk pembimbing = nama pengguna untuk masuk (huruf/angka/titik, tanpa spasi, mis. budi.santoso). Tidak boleh ganda. Kosongkan untuk siswa.',
+        'nis              : WAJIB untuk siswa = NIS (hanya identitas, siswa tidak masuk). Tidak boleh ganda. Kosongkan untuk pembimbing.',
         'nama             : nama lengkap',
         'kelas            : kelas siswa, mis. XII RPL 1 (boleh kosong)',
         'prodi            : DKV, RPL, TITL, TSM, atau TKR (boleh kosong)',
-        'pembimbing       : WAJIB untuk siswa = nomor_induk pembimbingnya. Kosongkan untuk pembimbing.',
+        'pembimbing       : WAJIB untuk siswa = username pembimbingnya. Kosongkan untuk pembimbing.',
         'sandi            : hanya untuk pembimbing; kosongkan agar dibuatkan acak (minimal 8 karakter bila diisi)',
         'tempat_nama      : nama tempat PKL (DUDI); tempat_alamat, tempat_kontak, tempat_pendamping: opsional',
         'periode_mulai/selesai : format YYYY-MM-DD (contoh 2026-07-01), boleh kosong',
-        'Tip: format kolom nomor_induk, pembimbing, dan tanggal sebagai Teks agar tidak berubah.',
+        'Tip: format kolom username, nis, pembimbing, dan tanggal sebagai Teks agar tidak berubah.',
         'Siswa yang NIS-nya sudah ada di database dilewati: penugasan tidak ditimpa. Ubah lewat dashboard.',
     ]:
         ket.append([t])

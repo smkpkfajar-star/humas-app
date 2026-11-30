@@ -60,7 +60,7 @@ Kumpulan layanan Humas dalam satu situs statis (tanpa build), dideploy di Vercel
 
 ## Monitoring siswa PKL oleh pembimbing (Supabase)
 
-Hanya **pembimbing** yang punya akun. Siswa adalah data (tabel `siswa`) yang ditugaskan sekolah
+Hanya **pembimbing** yang punya akun dan masuk dengan **nama pengguna** (username) + kata sandi. Siswa adalah data (tabel `siswa`) yang ditugaskan sekolah
 kepada satu pembimbing dan satu tempat PKL, tetap dari awal sampai akhir. Pembimbing masuk di
 `/PKL/masuk/`, melihat siswanya di `/PKL/pembimbing/`, dan mencatat kunjungan di
 `/PKL/pembimbing/siswa/?id=...` (kehadiran, sikap 1-4, kesesuaian tugas 1-4, catatan, tindak
@@ -90,11 +90,12 @@ lanjut). Keamanan ada di RLS database, bukan di halaman.
 
 1. Buat templat: `python supabase/impor/impor_akun.py --templat` (menghasilkan
    `supabase/impor/templat-akun.xlsx`; kolom dan aturan ada di sheet *Petunjuk*).
-   Satu baris per orang: `peran` (pembimbing/siswa), `nomor_induk` (NIP/nama pengguna pembimbing, atau
-   NIS siswa), `nama`, `kelas`, `prodi`, `pembimbing` (**wajib untuk siswa**: nomor induk
-   pembimbingnya), `sandi` (hanya pembimbing; kosong = dibuatkan acak), `tempat_nama`,
-   `tempat_alamat`, `tempat_kontak`, `tempat_pendamping`, `periode_mulai`, `periode_selesai`
-   (format `YYYY-MM-DD`). Format kolom nomor dan tanggal sebagai Teks.
+   Satu baris per orang: `peran` (pembimbing/siswa), `username` (**pembimbing**: nama pengguna untuk
+   masuk, mis. `budi.santoso`), `nis` (**siswa**: hanya identitas, siswa tidak masuk), `nama`, `kelas`,
+   `prodi`, `pembimbing` (**wajib untuk siswa**: username pembimbingnya), `sandi` (hanya pembimbing;
+   kosong = dibuatkan acak), `tempat_nama`, `tempat_alamat`, `tempat_kontak`, `tempat_pendamping`,
+   `periode_mulai`, `periode_selesai` (format `YYYY-MM-DD`). Format kolom username, nis, dan tanggal
+   sebagai Teks.
 2. Buat SQL: `python supabase/impor/impor_akun.py data.xlsx`. Bila ada kesalahan data, skrip menyebut
    nomor barisnya dan tidak membuat apa pun.
 3. Tempel `supabase/impor/hasil/impor-akun.sql` di Supabase **SQL Editor**, **Run** (setelah

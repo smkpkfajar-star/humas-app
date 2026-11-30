@@ -16,10 +16,10 @@
   var HALAMAN_MASUK = '/PKL/masuk/';
   var klienTunggal = null;
 
-  /** ID (NIS/NIP/nama pengguna) → email semu untuk Supabase Auth. */
+  /** Nama pengguna (username) → email semu untuk Supabase Auth. */
   function emailDariId(id) {
     var bersih = String(id == null ? '' : id).trim().toLowerCase().replace(/\s+/g, '-');
-    if (!bersih) throw new Error('ID wajib diisi');
+    if (!bersih) throw new Error('Nama pengguna wajib diisi');
     return bersih + DOMAIN;
   }
 
@@ -67,7 +67,7 @@
     var r = await c.auth.signInWithPassword({ email: emailDariId(id), password: sandi });
     if (r.error) {
       throw new Error(r.error.status === 400 || r.error.status === 401 || /invalid/i.test(r.error.message)
-        ? 'ID atau kata sandi salah'
+        ? 'Nama pengguna atau kata sandi salah'
         : 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');
     }
     var p = await profil();

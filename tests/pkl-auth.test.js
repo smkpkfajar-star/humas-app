@@ -10,7 +10,7 @@ test('emailDariId mengganti spasi dalam dengan strip', () => {
   assert.equal(A.emailDariId('NIP Ab'), 'nip-ab@pkl.humas.local');
 });
 test('emailDariId menolak ID kosong', () => {
-  assert.throws(() => A.emailDariId('  '), /ID wajib diisi/);
+  assert.throws(() => A.emailDariId('  '), /Nama pengguna wajib diisi/);
 });
 test('tujuanAman menerima path di bawah /PKL/', () => {
   assert.equal(A.tujuanAman('/PKL/pembimbing/laporan/?id=1', '/PKL/'), '/PKL/pembimbing/laporan/?id=1');

@@ -120,7 +120,7 @@
     e.preventDefault();
     var id = fId.value.trim();
     var sandi = fSandi.value;
-    var salahId = id ? '' : 'NIS / NIP wajib diisi.';
+    var salahId = id ? '' : 'Nama pengguna wajib diisi.';
     var salahSandi = sandi ? '' : 'Kata sandi wajib diisi.';
     tampilError(fId, salahId);
     tampilError(fSandi, salahSandi);

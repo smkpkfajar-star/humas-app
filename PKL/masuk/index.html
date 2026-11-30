@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Masuk — Layanan PKL</title>
-    <meta name="description" content="Masuk ke Layanan PKL SMK Tamansiswa Jetis untuk siswa dan pembimbing.">
+    <meta name="description" content="Masuk pembimbing ke Layanan PKL SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
@@ -38,14 +38,14 @@
 
             <div class="login__intro">
                 <p class="login__tag">Praktik Kerja Lapangan</p>
-                <p class="login__headline">Laporan PKL, dari siswa sampai pembimbing.</p>
-                <p class="login__lead">Masuk untuk mengirim laporan PKL ke pembimbing, atau untuk memeriksa laporan siswa bimbingan.</p>
+                <p class="login__headline">Pantau siswa PKL, kunjungan demi kunjungan.</p>
+                <p class="login__lead">Masuk sebagai pembimbing untuk melihat siswa bimbingan, tempat PKL-nya, dan mencatat hasil kunjungan.</p>
             </div>
 
             <div class="login__stage" aria-hidden="true">
                 <img class="login__art" src="/assets/siswa/siswi-laptop.svg" alt="" width="240" height="270" data-anim="laptop">
-                    <div class="login-chip login-chip--1"><span class="login-chip__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><span><strong>Laporan PKL</strong>terkirim rapi</span></div>
-                    <div class="login-chip login-chip--2"><span class="login-chip__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></span><span><strong>Diperiksa</strong>oleh pembimbing</span></div>
+                    <div class="login-chip login-chip--1"><span class="login-chip__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><span><strong>Siswa bimbingan</strong>terdata rapi</span></div>
+                    <div class="login-chip login-chip--2"><span class="login-chip__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></span><span><strong>Kunjungan</strong>tercatat</span></div>
             </div>
 
             <p class="login__credit">Dibuat oleh Jurusan DKV, Jurusan RPL &amp; Humas · &copy; <span data-year></span></p>
@@ -55,15 +55,15 @@
         <main class="login__main">
             <section class="login__panel" aria-labelledby="t-masuk">
                 <h1 class="login__title" id="t-masuk">Masuk ke Layanan PKL</h1>
-                <p class="login__sub">Gunakan akun yang diberikan sekolah.</p>
+                <p class="login__sub">Khusus pembimbing PKL. Gunakan akun yang diberikan sekolah.</p>
 
                 <form class="login__form" id="form-masuk" novalidate>
                     <div class="field">
-                        <label class="field__label" for="f-id">NIS / NIP</label>
+                        <label class="field__label" for="f-id">Nama pengguna</label>
                         <div class="field__control">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
                             <input class="field__input" id="f-id" name="id" type="text" autocomplete="username"
-                                placeholder="Masukkan NIS atau NIP" required aria-describedby="e-id">
+                                placeholder="Masukkan nama pengguna" required aria-describedby="e-id">
                         </div>
                         <p class="field__error" id="e-id" hidden></p>
                     </div>
@@ -86,7 +86,7 @@
                         <p class="field__hint" id="caps-hint" hidden>Caps Lock sedang aktif.</p>
                     </div>
 
-                    <div class="lupa" id="lupa-info" hidden>Hubungi <strong>pembimbing</strong> atau <strong>Humas</strong> untuk mengatur ulang kata sandi.</div>
+                    <div class="lupa" id="lupa-info" hidden>Hubungi <strong>Humas</strong> untuk mengatur ulang kata sandi.</div>
 
                     <p class="form-error" id="form-error" role="alert" hidden></p>
 
@@ -97,7 +97,7 @@
                     </button>
                 </form>
 
-                <p class="login__foot">Belum punya akun? Akun dibuat oleh sekolah. Hubungi pembimbing PKL atau Humas.</p>
+                <p class="login__foot">Belum punya akun? Akun pembimbing dibuat oleh sekolah. Hubungi Humas.</p>
             </section>
 
             <p class="login__credit login__credit--main">Dibuat oleh Jurusan DKV, Jurusan RPL &amp; Humas · &copy; <span data-year></span> SMK Tamansiswa Jetis</p>
