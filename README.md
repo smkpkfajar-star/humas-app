@@ -86,20 +86,21 @@ lanjut). Keamanan ada di RLS database, bukan di halaman.
 **Uji**: `node --test tests/*.test.js` (logika), `node supabase/tests/uji-api-monitoring.mjs`
 (RLS nyata; butuh akun dummy dan `supabase/data-contoh-uji.sql`).
 
-## Impor massal akun siswa & pembimbing (dari Excel)
+## Impor massal dari Excel (pembimbing = akun, siswa = data)
 
 1. Buat templat: `python supabase/impor/impor_akun.py --templat` (menghasilkan
    `supabase/impor/templat-akun.xlsx`; kolom dan aturan ada di sheet *Petunjuk*).
-   Isi satu baris per akun: `peran` (siswa/pembimbing), `nomor_induk` (NIS/NIP, dipakai
-   untuk masuk), `nama`, `prodi`, `pembimbing` (nomor induk pembimbing, untuk siswa), `sandi`
-   (kosong = dibuatkan acak). Format kolom `nomor_induk` sebagai Teks.
-2. Buat SQL: `python supabase/impor/impor_akun.py data-akun.xlsx`. Bila ada kesalahan
-   data, skrip menyebut nomor barisnya dan tidak membuat apa pun.
-3. Buka `supabase/impor/hasil/impor-akun.sql`, tempel di Supabase **SQL Editor**, **Run**.
-   Aman diulang: akun yang sudah ada dilewati (sandinya tidak diubah).
-4. Bagikan ID dan kata sandi dari `supabase/impor/hasil/daftar-sandi.csv`, lalu **hapus
-   kedua berkas hasil** (keduanya memuat kata sandi; folder `hasil/` tidak ikut git).
+   Satu baris per orang: `peran` (pembimbing/siswa), `nomor_induk` (NIP/nama pengguna pembimbing, atau
+   NIS siswa), `nama`, `kelas`, `prodi`, `pembimbing` (**wajib untuk siswa**: nomor induk
+   pembimbingnya), `sandi` (hanya pembimbing; kosong = dibuatkan acak), `tempat_nama`,
+   `tempat_alamat`, `tempat_kontak`, `tempat_pendamping`, `periode_mulai`, `periode_selesai`
+   (format `YYYY-MM-DD`). Format kolom nomor dan tanggal sebagai Teks.
+2. Buat SQL: `python supabase/impor/impor_akun.py data.xlsx`. Bila ada kesalahan data, skrip menyebut
+   nomor barisnya dan tidak membuat apa pun.
+3. Tempel `supabase/impor/hasil/impor-akun.sql` di Supabase **SQL Editor**, **Run** (setelah
+   `schema.sql` dan `migrasi-monitoring.sql`). Aman diulang: yang sudah ada dilewati dan
+   **penugasan siswa tidak ditimpa** (ubah lewat dashboard).
+4. Bagikan ID dan kata sandi **pembimbing** dari `supabase/impor/hasil/daftar-sandi.csv`, lalu hapus
+   kedua berkas hasil (memuat kata sandi; folder `hasil/` tidak ikut git). Siswa tidak punya akun.
 
-Disarankan mencoba dulu dengan 2-3 baris sebelum mengimpor semua.
-
-**Uji skrip**: `python -m unittest discover -s supabase/impor`
+Coba dulu dengan 2-3 baris. **Uji skrip**: `python -m unittest discover -s supabase/impor`
