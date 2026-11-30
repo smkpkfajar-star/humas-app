@@ -29,42 +29,90 @@
     return siswa.map(function (s) { return { siswa: s, laporan: peta[s.id] || null }; });
   }
 
-  /* ---------- Monitoring kunjungan (siswa = data, bukan akun) ---------- */
-  var KOLOM_SISWA = 'id, nis, nama, kelas, prodi, tempat_nama, tempat_alamat, tempat_kontak, tempat_pendamping, periode_mulai, periode_selesai';
+  /* ---------- Kontrol penerjunan & monitoring (murid = data, bukan akun) ---------- */
+  var KOLOM_MURID = 'id, nama, kelas, prodi, nis, pembimbing_id, tempat_id, buku_jurnal, tgl_ambil_jurnal, status_pkl, ' +
+    'tgl_mulai_pkl, penyerahan_resmi, tgl_penyerahan, mou, ba, bpjs, kendala, tindak_lanjut, diperbarui_pada';
+  var KOLOM_TEMPAT = 'id, nama, alamat, kontak, pendamping';
   var KOLOM_KUNJUNGAN = 'id, siswa_id, pembimbing_id, tanggal, kehadiran, sikap, kesesuaian, catatan, tindak_lanjut, dibuat_pada, diubah_pada';
+  var KOLOM_KEJADIAN = 'id, tanggal, siswa_id, pembimbing_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia, dibuat_pada, diubah_pada';
 
   function urutKunjungan(q) {
     return q.order('tanggal', { ascending: false }).order('dibuat_pada', { ascending: false });
   }
 
   /** Terjemahan galat basis data menjadi pesan yang bisa dibaca pengguna. */
-  function pesanKunjungan(error) {
+  function pesanData(error, subjek) {
     var m = (error && error.message) || '';
-    if (/masa depan/i.test(m)) return 'Tanggal kunjungan tidak boleh di masa depan.';
-    if (error && (error.code === '42501' || /permission denied|row-level security/i.test(m))) {
-      return 'Anda tidak berhak menyimpan kunjungan untuk siswa ini.';
+    if (/masa depan/i.test(m)) return 'Tanggal tidak boleh di masa depan.';
+    if (error && (error.code === '42501' || /permission denied|row-level security|hanya dapat diubah panitia|diisi panitia/i.test(m))) {
+      return 'Anda tidak berhak mengubah ' + subjek + ' ini.';
     }
     if (error && error.code === '23514') return 'Isian tidak memenuhi aturan. Periksa kembali isian Anda.';
-    return 'Kunjungan belum bisa disimpan. Periksa koneksi lalu coba lagi.';
+    return 'Data belum bisa disimpan. Periksa koneksi lalu coba lagi.';
   }
 
-  /** Siswa bimbingan (urut nama) beserta kunjungannya (terbaru dulu). */
-  async function daftarSiswaBimbingan() {
-    var siswa = cek(await c().from('siswa').select(KOLOM_SISWA).order('nama'));
-    if (!siswa.length) return [];
-    var ids = siswa.map(function (s) { return s.id; });
-    var kun = cek(await urutKunjungan(c().from('kunjungan').select(KOLOM_KUNJUNGAN).in('siswa_id', ids)));
+  /** Mengelompokkan baris per siswa_id (urutan baris dipertahankan). */
+  function kelompok(baris) {
     var peta = {};
-    kun.forEach(function (k) { (peta[k.siswa_id] = peta[k.siswa_id] || []).push(k); });
-    return siswa.map(function (s) { return { siswa: s, kunjungan: peta[s.id] || [] }; });
+    baris.forEach(function (b) { (peta[b.siswa_id] = peta[b.siswa_id] || []).push(b); });
+    return peta;
   }
 
-  /** null bila siswa tidak ada atau bukan bimbingan pengguna ini. Id bukan UUID melempar Error. */
+  /**
+   * Murid yang boleh dilihat pengguna (guru: muridnya; panitia: semua), urut kelas lalu nama.
+   * Pembatasan dilakukan RLS, jadi kueri tanpa filter id.
+   */
+  async function daftarSiswaBimbingan() {
+    var murid = cek(await c().from('siswa').select(KOLOM_MURID).order('kelas').order('nama'));
+    if (!murid.length) return [];
+    var tempat = cek(await c().from('tempat_pkl').select(KOLOM_TEMPAT));
+    var kun = cek(await urutKunjungan(c().from('kunjungan').select(KOLOM_KUNJUNGAN)));
+    var kej = cek(await c().from('log_kejadian').select(KOLOM_KEJADIAN).order('tanggal', { ascending: false }));
+    var petaTempat = {};
+    tempat.forEach(function (t) { petaTempat[t.id] = t; });
+    var petaKun = kelompok(kun);
+    var petaKej = kelompok(kej);
+    return murid.map(function (m) {
+      return { murid: m, tempat: (m.tempat_id && petaTempat[m.tempat_id]) || null, kunjungan: petaKun[m.id] || [], kejadian: petaKej[m.id] || [] };
+    });
+  }
+
+  /** null bila murid tidak ada atau bukan milik pengguna ini. Id bukan UUID melempar Error. */
   async function ambilSiswa(id) {
-    var siswa = cek(await c().from('siswa').select(KOLOM_SISWA).eq('id', id).maybeSingle());
-    if (!siswa) return null;
+    var murid = cek(await c().from('siswa').select(KOLOM_MURID).eq('id', id).maybeSingle());
+    if (!murid) return null;
+    var tempat = null;
+    var teman = [];
+    if (murid.tempat_id) {
+      tempat = cek(await c().from('tempat_pkl').select(KOLOM_TEMPAT).eq('id', murid.tempat_id).maybeSingle());
+      teman = cek(await c().from('siswa').select('id, nama, kelas').eq('tempat_id', murid.tempat_id).neq('id', id).order('nama'));
+    }
     var kun = cek(await urutKunjungan(c().from('kunjungan').select(KOLOM_KUNJUNGAN).eq('siswa_id', id)));
-    return { siswa: siswa, kunjungan: kun };
+    var kej = cek(await c().from('log_kejadian').select(KOLOM_KEJADIAN).eq('siswa_id', id).order('tanggal', { ascending: false }));
+    return { murid: murid, tempat: tempat, kunjungan: kun, kejadian: kej, temanSatuTempat: teman };
+  }
+
+  /** Guru: simpan kolom kontrol (hanya kolom milik guru yang diterima server). */
+  async function simpanKontrol(siswaId, nilai) {
+    var r = await c().from('siswa').update(nilai).eq('id', siswaId).select(KOLOM_MURID);
+    if (r.error) throw new Error(pesanData(r.error, 'data murid'));
+    if (!r.data.length) throw new Error('Data murid tidak dapat diubah.');
+    return r.data[0];
+  }
+
+  /** Tambah (tanpa kejadianId) atau perbarui kejadian milik guru. */
+  async function simpanKejadian(siswaId, nilai, kejadianId) {
+    var r;
+    if (kejadianId) {
+      r = await c().from('log_kejadian').update(nilai).eq('id', kejadianId).select(KOLOM_KEJADIAN);
+      if (r.error) throw new Error(pesanData(r.error, 'kejadian'));
+      if (!r.data.length) throw new Error('Kejadian tidak dapat diubah.');
+      return r.data[0];
+    }
+    var baris = Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() });
+    r = await c().from('log_kejadian').insert(baris).select(KOLOM_KEJADIAN);
+    if (r.error) throw new Error(pesanData(r.error, 'kejadian'));
+    return r.data[0];
   }
 
   /** Tambah (tanpa kunjunganId) atau perbarui kunjungan; mengembalikan barisnya. */
@@ -72,14 +120,28 @@
     var r;
     if (kunjunganId) {
       r = await c().from('kunjungan').update(nilai).eq('id', kunjunganId).select(KOLOM_KUNJUNGAN);
-      if (r.error) throw new Error(pesanKunjungan(r.error));
+      if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
       if (!r.data.length) throw new Error('Kunjungan tidak dapat diubah.');
       return r.data[0];
     }
     var baris = Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() });
     r = await c().from('kunjungan').insert(baris).select(KOLOM_KUNJUNGAN);
-    if (r.error) throw new Error(pesanKunjungan(r.error));
+    if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
     return r.data[0];
+  }
+
+  /**
+   * Satu kunjungan dengan isi sama untuk beberapa murid (mis. satu tempat PKL).
+   * Satu insert: bila salah satu ditolak, semuanya batal. Mengembalikan jumlah baris tersimpan.
+   */
+  async function simpanKunjunganBanyak(siswaIds, nilai) {
+    var ids = (siswaIds || []).filter(function (id, i, a) { return id && a.indexOf(id) === i; });
+    if (!ids.length) throw new Error('Pilih minimal satu murid.');
+    var pembimbing = await uid();
+    var baris = ids.map(function (sid) { return Object.assign({}, nilai, { siswa_id: sid, pembimbing_id: pembimbing }); });
+    var r = await c().from('kunjungan').insert(baris).select('id');
+    if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
+    return r.data.length;
   }
 
   /** Mengembalikan null bila laporan tidak ada atau bukan bimbingan pengguna ini. */
@@ -145,7 +207,8 @@
 
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: daftarSiswaBimbinganLama,
-    ambilSiswa: ambilSiswa, simpanKunjungan: simpanKunjungan, ambilLaporan: ambilLaporan,
+    ambilSiswa: ambilSiswa, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
+    simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: ambilLaporan,
     tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
     kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya
   };
