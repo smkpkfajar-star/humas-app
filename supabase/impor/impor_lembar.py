@@ -432,7 +432,7 @@ declare
 begin
   for a in select * from _akun loop
     if exists (select 1 from auth.users where email = a.email) then
-      raise notice 'dilewati (akun sudah ada): %%', a.username;
+      raise notice 'dilewati (akun sudah ada): %', a.username;
       continue;
     end if;
     v_id := gen_random_uuid();
@@ -452,7 +452,7 @@ begin
     values (v_id, a.nama, a.peran, a.username);
     baru := baru + 1;
   end loop;
-  raise notice 'Akun baru: %%', baru;
+  raise notice 'Akun baru: %', baru;
 end $$;
 
 -- 3) Murid (data, tanpa akun); pembimbing dicari dari nomor induk
