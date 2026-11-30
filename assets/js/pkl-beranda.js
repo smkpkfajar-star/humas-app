@@ -56,6 +56,111 @@
     return w;
   }
 
+  /* ---------- Ubah data tempat PKL (guru melengkapi alamat, kontak, pendamping) ---------- */
+  function dialogTempat(g) {
+    var tempat = g.tempat;
+    var dlg = el('dialog', 'dlg');
+    dlg.setAttribute('aria-labelledby', 'dlg-tempat-judul');
+    var kep = el('div', 'dlg__kepala');
+    var wadahJudul = el('div');
+    var h = el('h2', 'dlg__judul', 'Data tempat PKL');
+    h.id = 'dlg-tempat-judul';
+    wadahJudul.appendChild(h);
+    wadahJudul.appendChild(el('p', 'dlg__sub', tempat.nama));
+    kep.appendChild(wadahJudul);
+    dlg.appendChild(kep);
+    dlg.addEventListener('close', function () { dlg.remove(); });
+
+    var form = el('form', 'dlg__isi');
+    form.noValidate = true;
+    var kontrol = {}, pesan = {};
+    function isian(kunci, label, input, bantuan) {
+      var k = el('div', 'field field--lebar');
+      var lab = el('label', 'field__label', label);
+      input.id = 'tmp-' + kunci;
+      lab.setAttribute('for', input.id);
+      k.appendChild(lab);
+      k.appendChild(input);
+      if (bantuan) k.appendChild(el('p', 'field__bantu', bantuan));
+      var e = el('p', 'field__error');
+      e.hidden = true;
+      k.appendChild(e);
+      input.setAttribute('aria-describedby', e.id = 'tmp-e-' + kunci);
+      kontrol[kunci] = input;
+      pesan[kunci] = e;
+      form.appendChild(k);
+    }
+    var alamat = el('textarea', 'field__input field__input--polos field__input--teks');
+    alamat.rows = 3;
+    alamat.maxLength = 500;
+    alamat.value = tempat.alamat || '';
+    alamat.placeholder = 'Nama jalan, desa/kelurahan, kecamatan';
+    isian('alamat', 'Alamat', alamat, 'Dipakai untuk tombol Peta.');
+    var kontak = el('input', 'field__input field__input--polos');
+    kontak.type = 'text';
+    kontak.inputMode = 'tel';
+    kontak.maxLength = 120;
+    kontak.value = tempat.kontak || '';
+    kontak.placeholder = '081234567890';
+    isian('kontak', 'Kontak (telepon/WhatsApp)', kontak, 'Dipakai untuk tombol Telepon dan WhatsApp.');
+    var pend = el('input', 'field__input field__input--polos');
+    pend.type = 'text';
+    pend.maxLength = 200;
+    pend.value = tempat.pendamping || '';
+    pend.placeholder = 'Nama pendamping/pembimbing di tempat PKL';
+    isian('pendamping', 'Pendamping di tempat', pend);
+
+    var peringatan = el('p', 'draf-info');
+    peringatan.hidden = true;
+    form.appendChild(peringatan);
+    var galat = el('p', 'form-error', '');
+    galat.hidden = true;
+    galat.setAttribute('role', 'alert');
+    form.appendChild(galat);
+
+    var kaki = el('div', 'dlg__kaki');
+    var batal = el('button', 'tombol', 'Batal');
+    batal.type = 'button';
+    batal.addEventListener('click', function () { dlg.close(); });
+    var simpan = el('button', 'tombol tombol--utama', 'Simpan');
+    simpan.type = 'submit';
+    kaki.appendChild(batal);
+    kaki.appendChild(simpan);
+    form.appendChild(kaki);
+    dlg.appendChild(form);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = PKLKontrol.validasiTempat({ alamat: alamat.value, kontak: kontak.value, pendamping: pend.value });
+      Object.keys(pesan).forEach(function (k) { pesan[k].textContent = v.galat[k] || ''; pesan[k].hidden = !v.galat[k]; });
+      if (!v.ok) return;
+      galat.hidden = true;
+      /* peringatan nomor tidak terbaca: tampil sekali, simpan tetap diizinkan pada klik berikutnya */
+      if (v.peringatan && peringatan.hidden) {
+        peringatan.textContent = v.peringatan;
+        peringatan.hidden = false;
+        return;
+      }
+      simpan.disabled = true;
+      batal.disabled = true;
+      simpan.textContent = 'Menyimpan…';
+      PKLData.simpanTempat(tempat.id, v.nilai).then(function (baru) {
+        Object.assign(tempat, baru);
+        dlg.close();
+        kabar('Data ' + tempat.nama + ' disimpan.');
+        render();
+      }).catch(function (err) {
+        galat.textContent = (err && err.message) || 'Data belum bisa disimpan. Coba lagi.';
+        galat.hidden = false;
+        simpan.disabled = false;
+        batal.disabled = false;
+        simpan.textContent = 'Simpan';
+      });
+    });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  }
+
   /* ---------- Hubungi tempat: telepon, WhatsApp, peta ---------- */
   function tautanKontakTempat(g) {
     var t = PKLKontrol.tautanKontak(g.tempat);
@@ -138,6 +243,22 @@
     atas.appendChild(judul);
     atas.appendChild(el('span', 'tugas__jumlah', st.jumlah + ' murid'));
     k.appendChild(atas);
+
+    /* data tempat belum lengkap: ajak guru melengkapi; bila sudah lengkap, cukup tautan kecil untuk mengubah */
+    if (!beres && g.tempat) {
+      var kurang = PKLKontrol.kelengkapanTempat(g.tempat);
+      var ubah = el('button', kurang.length ? 'tombol tombol--kecil' : 'link-btn', kurang.length ? 'Lengkapi data tempat' : 'Ubah data tempat');
+      ubah.type = 'button';
+      ubah.addEventListener('click', function () { dialogTempat(g); });
+      if (kurang.length) {
+        var baris = el('div', 'tugas__lengkapi');
+        baris.appendChild(el('span', 'tugas__lengkapi-teks', 'Belum ada: ' + kurang.join(', ') + '.'));
+        baris.appendChild(ubah);
+        k.appendChild(baris);
+      } else {
+        k.appendChild(ubah);
+      }
+    }
 
     if (beres) {
       k.appendChild(el('p', 'tugas__selesai', '✓ Semua murid sudah ditarik'));

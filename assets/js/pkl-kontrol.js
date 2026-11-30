@@ -169,6 +169,31 @@
     };
   }
 
+  var MAKS_TEMPAT = { alamat: 500, kontak: 120, pendamping: 200 };
+
+  /** Data tempat PKL yang masih kosong -> daftar label (alamat, kontak, pendamping). */
+  function kelengkapanTempat(tempat) {
+    var t = tempat || {};
+    var belum = [];
+    if (!isi(t.alamat)) belum.push('alamat');
+    if (!isi(t.kontak)) belum.push('kontak');
+    if (!isi(t.pendamping)) belum.push('pendamping');
+    return belum;
+  }
+
+  /** Memeriksa isian ubah data tempat. Kosong menjadi null. Nomor kontak tidak dipaksa, hanya diberi peringatan. */
+  function validasiTempat(input) {
+    var i = input || {};
+    var galat = {}, nilai = {};
+    Object.keys(MAKS_TEMPAT).forEach(function (k) {
+      var v = isi(i[k]);
+      if (v.length > MAKS_TEMPAT[k]) galat[k] = k.charAt(0).toUpperCase() + k.slice(1) + ' maksimal ' + MAKS_TEMPAT[k] + ' karakter.';
+      nilai[k] = v || null;
+    });
+    var peringatan = nilai.kontak && !nomorTelepon(nilai.kontak) ? 'Nomor tidak terbaca. Tulis dengan angka, misalnya 081234567890, agar tombol Telepon dan WhatsApp bisa dipakai.' : '';
+    return { ok: Object.keys(galat).length === 0, galat: galat, nilai: nilai, peringatan: peringatan };
+  }
+
   /** Tanggapan panitia yang belum dibaca guru. items: [{murid, kejadian:[{id, tanggapan_panitia, diubah_pada}]}]; dilihat: {idKejadian: diubah_pada}. */
   function tanggapanBaru(items, dilihat) {
     var tanda = dilihat || {};
@@ -204,7 +229,7 @@
   }
 
   return {
-    nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
+    kelengkapanTempat: kelengkapanTempat, validasiTempat: validasiTempat, nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
     aturPeriode: aturPeriode, OPSI: OPSI, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
     peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol,
     validasiKejadian: validasiKejadian, cari: cari, tanggalSah: tanggalSah

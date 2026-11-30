@@ -160,6 +160,14 @@
     return r.data[0];
   }
 
+  /** Guru melengkapi data tempat PKL (alamat, kontak, pendamping) tempat muridnya. */
+  async function simpanTempat(id, nilai) {
+    var r = await c().from('tempat_pkl').update(nilai).eq('id', id).select(KOLOM_TEMPAT);
+    if (r.error) throw new Error(pesanData(r.error, 'data tempat'));
+    if (!r.data.length) throw new Error('Data tempat tidak dapat diubah. Pastikan migrasi-tempat-guru.sql sudah dijalankan.');
+    return r.data[0];
+  }
+
   /** Tambah (tanpa kejadianId) atau perbarui kejadian milik guru. */
   async function simpanKejadian(siswaId, nilai, kejadianId) {
     var r;
@@ -268,7 +276,7 @@
 
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: daftarSiswaBimbinganLama,
-    muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
+    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
     simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: ambilLaporan,
     tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
     kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya

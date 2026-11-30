@@ -1581,3 +1581,8 @@ body.rel-mini .panel { --rel-w: 72px; }
 .skel-kartu__pil { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 @media (max-width: 560px) { .skel-kartu { padding: var(--sp-4); } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* Beranda: ajakan melengkapi data tempat PKL */
+.tugas__lengkapi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px dashed #F2D49B; border-radius: 12px; background: #FFFBF2; }
+.tugas__lengkapi-teks { font-size: .85rem; color: #8A5A00; }
+.tugas > .link-btn { align-self: flex-start; }

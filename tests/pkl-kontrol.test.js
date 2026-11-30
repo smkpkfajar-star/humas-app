@@ -167,3 +167,28 @@ test('kontrolBelumLengkap: daftar kolom yang masih kosong', () => {
   assert.deepEqual(K.kontrolBelumLengkap({ status_pkl: 'x', buku_jurnal: 'Sudah', mou: 'Draf ditinggal di DUDI', ba: 'Belum' }), ['MoU', 'BA']);
   assert.deepEqual(K.kontrolBelumLengkap({ status_pkl: 'x', buku_jurnal: 'Sudah', mou: 'Ikut MoU teman satu tempat', ba: 'Sudah' }), []);
 });
+
+/* ---------- guru melengkapi data tempat PKL ---------- */
+test('kelengkapanTempat: daftar isian yang masih kosong', () => {
+  assert.deepEqual(K.kelengkapanTempat({}), ['alamat', 'kontak', 'pendamping']);
+  assert.deepEqual(K.kelengkapanTempat({ alamat: 'Jl. A', kontak: '  ', pendamping: 'Pak B' }), ['kontak']);
+  assert.deepEqual(K.kelengkapanTempat({ alamat: 'Jl. A', kontak: '0812', pendamping: 'Pak B' }), []);
+  assert.deepEqual(K.kelengkapanTempat(null), ['alamat', 'kontak', 'pendamping']);
+});
+test('validasiTempat: dipangkas, kosong menjadi null, batas panjang diperiksa', () => {
+  const v = K.validasiTempat({ alamat: '  Jl. Kenanga 1  ', kontak: '081234567890', pendamping: '' });
+  assert.equal(v.ok, true);
+  assert.deepEqual(v.nilai, { alamat: 'Jl. Kenanga 1', kontak: '081234567890', pendamping: null });
+  assert.equal(v.peringatan, '');
+  const panjang = K.validasiTempat({ alamat: 'x'.repeat(501), kontak: '', pendamping: 'y'.repeat(201) });
+  assert.equal(panjang.ok, false);
+  assert.match(panjang.galat.alamat, /maksimal 500/);
+  assert.match(panjang.galat.pendamping, /maksimal 200/);
+});
+test('validasiTempat: kontak yang bukan nomor hanya diberi peringatan, tidak ditolak', () => {
+  const v = K.validasiTempat({ alamat: '', kontak: 'lewat kantor saja', pendamping: '' });
+  assert.equal(v.ok, true);
+  assert.match(v.peringatan, /Nomor tidak terbaca/);
+  assert.equal(K.validasiTempat({ kontak: '0274 123456' }).peringatan, '');
+  assert.equal(K.validasiTempat({}).peringatan, '');
+});
