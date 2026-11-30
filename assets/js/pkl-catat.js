@@ -166,9 +166,9 @@
       PKLMonitor.KEHADIRAN.map(function (x) { return [x.nilai, x.label]; }), 'hadir', 'seg--4');
     form.appendChild(sKehadiran.kotak);
     var skala = [1, 2, 3, 4].map(function (n) { return [n, n + ' · ' + PKLMonitor.SKALA[n]]; });
-    var sSikap = segmen('sikap-' + nomorDlg, 'Sikap dan disiplin murid', skala, '', 'seg--4');
+    var sSikap = segmen('sikap-' + nomorDlg, 'Sikap dan disiplin murid', skala, 3, 'seg--4');
     form.appendChild(sSikap.kotak);
-    var sKes = segmen('kes-' + nomorDlg, 'Kesesuaian tugas dengan kompetensi', skala, '', 'seg--4');
+    var sKes = segmen('kes-' + nomorDlg, 'Kesesuaian tugas dengan kompetensi', skala, 3, 'seg--4');
     form.appendChild(sKes.kotak);
 
     /* ----- catatan ----- */
@@ -274,7 +274,6 @@
 
     document.body.appendChild(dlg);
     dlg.showModal();
-    sSikap.fokus();
   }
 
   root.PKLCatat = { buka: buka };

@@ -160,6 +160,12 @@
   /* ---------- Kuota kunjungan & jenis (penerjunan / monitoring / penarikan) ---------- */
   function langkah(label, status) { return el('span', 'langkah langkah--' + status, label); }
 
+  /* Nilai awal penilaian: 3 · Baik (guru tinggal mengubah bila berbeda). */
+  function nilaiAwalPenilaian() {
+    if (!nilaiRadio('sikap')) setRadio('sikap', 3);
+    if (!nilaiRadio('kesesuaian')) setRadio('kesesuaian', 3);
+  }
+
   function pilihJenisAwal() {
     var j = PKLMonitor.jenisAwal(data.kunjungan);
     if (j) setRadio('jenis', j);
@@ -258,6 +264,7 @@
     $('btn-batal').hidden = true;
     $('h-form').textContent = 'Catat kunjungan';
     sibuk($('btn-simpan'), false, 'Simpan kunjungan');
+    nilaiAwalPenilaian();
     if (data) { pilihJenisAwal(); renderKuota(); renderTeman(); }
   }
   function mulaiUbahKunjungan(k) {
@@ -387,6 +394,7 @@
       renderRiwayat();
       renderKejadian();
       if (!ubahKunjungan && !nilaiRadio('jenis')) pilihJenisAwal();
+      if (!ubahKunjungan) nilaiAwalPenilaian();
       renderKuota();
       renderTeman();
     });
