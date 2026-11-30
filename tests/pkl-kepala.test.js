@@ -7,9 +7,9 @@ const semuaId = (menu) => menu.flatMap((g) => g.item.map((i) => i.id));
 
 test('menu admin memuat semua data layanan, menu pembimbing tidak', () => {
   const admin = semuaId(K.menuAdmin());
-  for (const id of ['ringkasan', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'laporan']) assert.ok(admin.includes(id), id);
+  for (const id of ['ringkasan', 'plot', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'laporan']) assert.ok(admin.includes(id), id);
   const pb = semuaId(K.menuPembimbing());
-  assert.deepEqual(pb.filter((i) => ['profil', 'tempat', 'laporan', 'ringkasan'].includes(i)), []);
+  assert.deepEqual(pb.filter((i) => ['profil', 'tempat', 'laporan', 'ringkasan', 'plot'].includes(i)), []);
 });
 test('setiap item menu punya id unik, label, dan tautan di bawah /PKL/', () => {
   for (const menu of [K.menuAdmin(), K.menuPembimbing()]) {

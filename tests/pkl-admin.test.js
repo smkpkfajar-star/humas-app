@@ -51,3 +51,72 @@ test('barisTab mengisi nama pembimbing dan tempat dari konteks', () => {
   assert.equal(baris[0][4], 'CV Maju');
   assert.equal(baris[0][5], '');
 });
+
+/* ---------- formulir tambah/ubah ---------- */
+const kosongData = { profil: [], siswa: [], tempat: [], kunjungan: [], kejadian: [], laporan: [] };
+const ambil = (id, d = kosongData) => A.definisiForm(id, d).fields;
+
+test('periksaForm: isian wajib kosong ditolak, opsional kosong menjadi null', () => {
+  const r = A.periksaForm(ambil('tempat'), { nama: '  ', alamat: '' }, 'buat');
+  assert.match(r.galat.nama, /wajib/);
+  assert.equal(r.data.alamat, null);
+});
+test('periksaForm: teks dipangkas dan dibatasi panjangnya', () => {
+  const ok = A.periksaForm(ambil('tempat'), { nama: '  CV Maju  ' }, 'buat');
+  assert.equal(ok.data.nama, 'CV Maju');
+  const panjang = A.periksaForm(ambil('tempat'), { nama: 'x'.repeat(201) }, 'buat');
+  assert.match(panjang.galat.nama, /maksimal 200/);
+});
+test('periksaForm: kolom teks bebas yang NOT NULL dikosongkan menjadi string kosong', () => {
+  const f = ambil('kunjungan', { ...kosongData, siswa: [{ id: 's1', nama: 'A', kelas: 'X' }] });
+  const r = A.periksaForm(f, { tanggal: '2026-10-02', siswa_id: 's1', kehadiran: 'hadir', sikap: '3', kesesuaian: '4', catatan: '' }, 'buat');
+  assert.equal(r.data.catatan, '');
+  assert.equal(r.data.tindak_lanjut, '');
+});
+test('periksaForm: angka 1-4 dan tanggal sah', () => {
+  const f = ambil('kunjungan', { ...kosongData, siswa: [{ id: 's1', nama: 'A', kelas: 'X' }] });
+  const salah = A.periksaForm(f, { tanggal: '2026-02-30', siswa_id: 's1', kehadiran: 'hadir', sikap: '5', kesesuaian: 'a' }, 'buat');
+  assert.match(salah.galat.tanggal, /tanggal yang sah/);
+  assert.match(salah.galat.sikap, /1 sampai 4/);
+  assert.match(salah.galat.kesesuaian, /1 sampai 4/);
+  const benar = A.periksaForm(f, { tanggal: '2026-10-02', siswa_id: 's1', kehadiran: 'hadir', sikap: '4', kesesuaian: '1' }, 'buat');
+  assert.deepEqual(benar.galat, {});
+  assert.equal(benar.data.sikap, 4);
+});
+test('periksaForm: pilihan di luar daftar ditolak', () => {
+  const f = ambil('kejadian', { ...kosongData, siswa: [{ id: 's1', nama: 'A', kelas: 'X' }] });
+  const r = A.periksaForm(f, { tanggal: '2026-10-05', siswa_id: 'bukan-murid', kejadian: 'x', status: 'Proses' }, 'buat');
+  assert.match(r.galat.siswa_id, /pilihan tidak dikenal/);
+});
+test('periksaForm: mode ubah melewati isian hanya-buat', () => {
+  const r = A.periksaForm(ambil('profil'), { nama: 'Bu Ani' }, 'ubah');
+  assert.deepEqual(r.galat, {});
+  assert.deepEqual(Object.keys(r.data).sort(), ['nama', 'prodi']);
+});
+test('periksaForm: akun baru butuh nama pengguna sah dan sandi minimal 8', () => {
+  const buruk = A.periksaForm(ambil('profil'), { nomor_induk: 'Budi Santoso', nama: 'B', peran: 'pembimbing', sandi: 'pendek' }, 'buat');
+  assert.ok(buruk.galat.nomor_induk);
+  assert.match(buruk.galat.sandi, /minimal 8/);
+  const baik = A.periksaForm(ambil('profil'), { nomor_induk: 'Budi.S', nama: 'Budi', peran: 'admin', sandi: 'abcdefgh' }, 'buat');
+  assert.deepEqual(baik.galat, {});
+  assert.equal(baik.data.nomor_induk, 'budi.s');
+});
+test('definisiForm: pembimbing murid hanya berisi akun pembimbing, tanpa admin', () => {
+  const d = { ...kosongData, profil: [{ id: 'g1', nama: 'Bu Ani', peran: 'pembimbing' }, { id: 'a1', nama: 'Super', peran: 'admin' }] };
+  const f = A.definisiForm('siswa', d).fields.find((x) => x.k === 'pembimbing_id');
+  assert.deepEqual(f.opsi, [['g1', 'Bu Ani']]);
+});
+test('definisiForm: tab tanpa formulir (laporan) mengembalikan null', () => {
+  assert.equal(A.definisiForm('laporan', kosongData), null);
+});
+test('pesanGalat menerjemahkan galat umum', () => {
+  assert.match(A.pesanGalat({ code: '42501', message: 'x' }), /migrasi-admin\.sql/);
+  assert.match(A.pesanGalat({ code: '23505', message: 'duplicate key value' }), /sudah ada/);
+  assert.match(A.pesanGalat({ code: 'P0001', message: 'Could not find the function public.admin_buat_akun' }), /migrasi-admin\.sql/);
+  assert.equal(A.pesanGalat({ code: '23503', message: 'Pembimbing ini masih membimbing 3 murid. Pindahkan dulu.' }), 'Pembimbing ini masih membimbing 3 murid. Pindahkan dulu.');
+  assert.match(A.pesanGalat({ message: 'Tanggal kejadian tidak boleh di masa depan' }), /masa depan/);
+  assert.match(A.pesanGalat(new Error('lain')), /belum bisa disimpan/);
+});
+test('sandiAcak: panjang tepat dan tanpa huruf mirip', () => {
+  for (let i = 0; i < 50; i++) assert.match(A.sandiAcak(12), /^[A-HJ-NP-Zabcdefghijkmnopqrstuvwxyz2-9]{12}$/);
+});

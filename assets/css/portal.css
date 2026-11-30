@@ -889,3 +889,52 @@ select.field__input { appearance: auto; padding-right: 10px; }
 .ringkas--besar li { padding: 16px 18px; border-left: 4px solid var(--brand-border); }
 .ringkas--besar strong { font-size: 1.9rem; }
 .ringkas--besar .ringkas--perhatian { border-left-color: #E57373; background: #FFFBFB; }
+
+/* ==========================================================================
+   Panel admin: tombol, dialog formulir, kabar, plot pembimbing
+   ========================================================================== */
+.tombol { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; transition: background 140ms var(--ease), border-color 140ms var(--ease); }
+.tombol:hover:not(:disabled) { border-color: var(--brand-border); background: var(--brand-tint); }
+.tombol:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.tombol:disabled { opacity: .55; cursor: not-allowed; }
+.tombol--utama { border-color: var(--brand); background: var(--brand); color: #fff; }
+.tombol--utama:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
+.tombol--bahaya { border-color: #C62828; background: #C62828; color: #fff; }
+.tombol--bahaya:hover:not(:disabled) { background: #A71F1F; border-color: #A71F1F; }
+.tombol--kecil { min-height: 32px; padding: 0 10px; font-size: .8rem; }
+.tombol--bahaya-teks { color: #C62828; }
+.tombol--bahaya-teks:hover:not(:disabled) { background: #FDECEC; border-color: #F2B8B8; }
+.tabel__aksi { white-space: nowrap; }
+.tabel__aksi .tombol + .tombol { margin-left: 6px; }
+.tabel th.tabel__cek, .tabel td.tabel__cek { width: 44px; text-align: center; }
+.tabel__dipilih { background: var(--brand-tint); }
+.tabel input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--brand); cursor: pointer; }
+
+.kabar { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); font-size: .9rem; font-weight: 600; }
+.kabar--ok { background: var(--brand-tint); border: 1px solid var(--brand-border); color: var(--brand-hover); }
+.kabar--galat { background: #FDECEC; border: 1px solid #F2B8B8; color: #C62828; }
+
+.saring--plot { grid-template-columns: 1.4fr 1fr 1fr auto; align-items: end; }
+.saring__aksi--plot { flex-wrap: wrap; }
+@media (max-width: 899px) { .saring--plot { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .saring--plot { grid-template-columns: 1fr; } }
+
+.dlg { width: min(580px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: 0 24px 64px rgba(15, 30, 22, .35); }
+.dlg::backdrop { background: rgba(15, 30, 22, .55); }
+.dlg[open] { display: flex; flex-direction: column; }
+.dlg__kepala { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.dlg__judul { margin: 0; font-size: 1.05rem; }
+.dlg__tutup { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.dlg__tutup:hover { background: var(--bg); }
+.dlg__tutup:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.dlg__isi { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; padding: 18px 20px; overflow-y: auto; }
+.dlg__isi > .form-error, .dlg__isi > .dlg__teks, .dlg__isi .field--lebar { grid-column: 1 / -1; }
+.dlg__teks { margin: 0; line-height: 1.5; }
+.dlg__kaki { display: flex; justify-content: flex-end; gap: 10px; grid-column: 1 / -1; padding: 14px 20px; border-top: 1px solid var(--border); }
+form.dlg__isi .dlg__kaki { margin: 4px -20px -18px; }
+.field__baris { display: flex; gap: 8px; }
+.field__baris .field__input { flex: 1; min-width: 0; }
+.field__bantu { margin: 0; font-size: .78rem; color: var(--text-2); }
+.field__cek { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.field__cek input { width: 18px; height: 18px; accent-color: var(--brand); }
+@media (max-width: 560px) { .dlg__isi { grid-template-columns: 1fr; } }

@@ -1,10 +1,12 @@
 /* ==========================================================================
-   Panel admin (/PKL/admin/): melihat dan mengunduh seluruh data layanan PKL.
-   Hanya baca. Siapa boleh melihat apa dijaga RLS (admin membaca semua tabel);
-   penjaga halaman di sini hanya kenyamanan. Semua teks dari database lewat
-   textContent. Bagian murni (barisCsv, cocok, ringkasAdmin) juga bisa dimuat Node
+   Panel Super Admin (/PKL/admin/): lihat, tambah, ubah, hapus semua data PKL,
+   kelola akun pembimbing, dan plot murid ke pembimbing.
+   Siapa boleh menulis apa dijaga RLS + fungsi admin_* di database
+   (supabase/migrasi-admin.sql); penjaga halaman di sini hanya kenyamanan.
+   Semua teks dari database lewat textContent. Bagian murni (barisCsv, cocok,
+   ringkasAdmin, periksaForm, pesanGalat, definisiForm) juga bisa dimuat Node
    untuk diuji (tests/pkl-admin.test.js).
-   Butuh (di browser): supabase-js, supabase-config.js, pkl-auth.js, pkl-kepala.js
+   Butuh (di browser): supabase-js, supabase-config.js, pkl-auth.js, pkl-kontrol.js, pkl-kepala.js
    ========================================================================== */
 (function (root, factory) {
   var api = factory(root);
@@ -17,6 +19,8 @@
   'use strict';
 
   var HALAMAN = 1000; /* batas baris per permintaan Supabase */
+  var PRODI = ['TKR', 'TSM', 'DKV', 'RPL', 'TITL'];
+  var HURUF_SANDI = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 
   /* ---------- Bagian murni ---------- */
 
@@ -70,6 +74,7 @@
     var nama = function (peta, id) { return (id && peta[id] && peta[id].nama) || ''; };
     return [
       { id: 'ringkasan', judul: 'Ringkasan' },
+      { id: 'plot', judul: 'Plot pembimbing' },
       { id: 'profil', judul: 'Akun', kolom: [
         ['Nama', function (r) { return r.nama; }],
         ['Peran', function (r) { return r.peran; }],
@@ -151,25 +156,178 @@
     });
   }
 
+  /* ---------- Formulir tambah/ubah (definisi murni) ---------- */
+  function opsiKontrol(nama) {
+    var k = root.PKLKontrol && root.PKLKontrol.OPSI;
+    return ((k && k[nama]) || []).map(function (o) { return [o, o]; });
+  }
+
+  function pilihanPembimbing(d) {
+    return d.profil.filter(function (p) { return p.peran === 'pembimbing'; })
+      .sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama)); })
+      .map(function (p) { return [p.id, p.nama]; });
+  }
+
+  /**
+   * Definisi isian per tab. Setiap isian: k (kolom), label, tipe (teks|area|pilih|tanggal|angka|cek|sandi),
+   * wajib, maks, opsi [[nilai,label]], hanyaBuat (tak bisa diubah), kosong (nilai bila dikosongkan; bawaan null).
+   */
+  function definisiForm(id, d) {
+    var murid = d.siswa.slice().sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama)); })
+      .map(function (s) { return [s.id, s.nama + ' (' + s.kelas + ')']; });
+    var tempat = d.tempat.slice().sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama)); })
+      .map(function (t) { return [t.id, t.nama]; });
+    var yn = [['Sudah', 'Sudah'], ['Belum', 'Belum']];
+    var f = {
+      profil: { kata: 'akun', fields: [
+        { k: 'nomor_induk', label: 'Nama pengguna', tipe: 'teks', wajib: true, maks: 41, hanyaBuat: true, bantuan: 'Huruf kecil, angka, titik, strip. Dipakai untuk login dan tidak bisa diubah.' },
+        { k: 'nama', label: 'Nama lengkap', tipe: 'teks', wajib: true, maks: 120 },
+        { k: 'peran', label: 'Peran', tipe: 'pilih', wajib: true, hanyaBuat: true, opsi: [['pembimbing', 'Pembimbing'], ['admin', 'Super Admin']] },
+        { k: 'prodi', label: 'Prodi (opsional)', tipe: 'pilih', opsi: PRODI.map(function (p) { return [p, p]; }) },
+        { k: 'sandi', label: 'Kata sandi', tipe: 'sandi', wajib: true, hanyaBuat: true, min: 8, bantuan: 'Minimal 8 karakter. Catat dan berikan ke pemiliknya.' }
+      ] },
+      siswa: { kata: 'murid', fields: [
+        { k: 'nama', label: 'Nama murid', tipe: 'teks', wajib: true, maks: 120 },
+        { k: 'kelas', label: 'Kelas', tipe: 'teks', wajib: true, maks: 30, bantuan: 'Contoh: XII RPL 1' },
+        { k: 'prodi', label: 'Prodi', tipe: 'pilih', opsi: PRODI.map(function (p) { return [p, p]; }) },
+        { k: 'pembimbing_id', label: 'Pembimbing', tipe: 'pilih', wajib: true, opsi: pilihanPembimbing(d) },
+        { k: 'tempat_id', label: 'Tempat PKL', tipe: 'pilih', opsi: tempat },
+        { k: 'status_pkl', label: 'Status PKL', tipe: 'pilih', opsi: opsiKontrol('status_pkl') },
+        { k: 'tgl_mulai_pkl', label: 'Tanggal mulai PKL', tipe: 'tanggal' },
+        { k: 'buku_jurnal', label: 'Buku jurnal', tipe: 'pilih', opsi: yn },
+        { k: 'tgl_ambil_jurnal', label: 'Tanggal ambil jurnal', tipe: 'tanggal' },
+        { k: 'penyerahan_resmi', label: 'Penyerahan resmi', tipe: 'pilih', opsi: yn },
+        { k: 'tgl_penyerahan', label: 'Tanggal penyerahan', tipe: 'tanggal' },
+        { k: 'mou', label: 'MoU', tipe: 'pilih', opsi: opsiKontrol('mou') },
+        { k: 'ba', label: 'BA', tipe: 'pilih', opsi: yn },
+        { k: 'bpjs', label: 'BPJS', tipe: 'pilih', opsi: opsiKontrol('bpjs') },
+        { k: 'kendala', label: 'Kendala / catatan', tipe: 'area', maks: 2000 },
+        { k: 'tindak_lanjut', label: 'Tindak lanjut', tipe: 'area', maks: 2000 }
+      ] },
+      tempat: { kata: 'tempat PKL', fields: [
+        { k: 'nama', label: 'Nama tempat', tipe: 'teks', wajib: true, maks: 200 },
+        { k: 'alamat', label: 'Alamat', tipe: 'area', maks: 500 },
+        { k: 'kontak', label: 'Kontak', tipe: 'teks', maks: 120 },
+        { k: 'pendamping', label: 'Pendamping di tempat', tipe: 'teks', maks: 200 }
+      ] },
+      kunjungan: { kata: 'kunjungan', fields: [
+        { k: 'tanggal', label: 'Tanggal', tipe: 'tanggal', wajib: true },
+        { k: 'siswa_id', label: 'Murid', tipe: 'pilih', wajib: true, hanyaBuat: true, opsi: murid, bantuan: 'Pembimbing kunjungan mengikuti pembimbing murid.' },
+        { k: 'kehadiran', label: 'Kehadiran', tipe: 'pilih', wajib: true, opsi: [['hadir', 'Hadir'], ['izin', 'Izin'], ['sakit', 'Sakit'], ['alpha', 'Alpha']] },
+        { k: 'sikap', label: 'Sikap (1-4)', tipe: 'angka', wajib: true, min: 1, max: 4 },
+        { k: 'kesesuaian', label: 'Kesesuaian (1-4)', tipe: 'angka', wajib: true, min: 1, max: 4 },
+        { k: 'catatan', label: 'Catatan', tipe: 'area', maks: 4000, kosong: '' },
+        { k: 'tindak_lanjut', label: 'Tindak lanjut', tipe: 'area', maks: 2000, kosong: '' }
+      ] },
+      kejadian: { kata: 'kejadian', fields: [
+        { k: 'tanggal', label: 'Tanggal', tipe: 'tanggal', wajib: true },
+        { k: 'siswa_id', label: 'Murid', tipe: 'pilih', wajib: true, hanyaBuat: true, opsi: murid, bantuan: 'Penulis kejadian mengikuti pembimbing murid.' },
+        { k: 'kejadian', label: 'Kejadian', tipe: 'area', wajib: true, maks: 4000 },
+        { k: 'tindakan', label: 'Tindakan yang dilakukan', tipe: 'area', maks: 4000, kosong: '' },
+        { k: 'butuh_bantuan', label: 'Butuh bantuan panitia', tipe: 'cek' },
+        { k: 'status', label: 'Status', tipe: 'pilih', wajib: true, opsi: [['Proses', 'Proses'], ['Selesai', 'Selesai']] },
+        { k: 'tanggapan_panitia', label: 'Tanggapan panitia', tipe: 'area', maks: 4000, kosong: '' }
+      ] }
+    };
+    return f[id] || null;
+  }
+
+  function tanggalSah(t) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
+    var d = new Date(t + 'T00:00:00Z');
+    return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === t;
+  }
+
+  /**
+   * Memeriksa dan merapikan isian. `mode`: 'buat' | 'ubah' (isian hanyaBuat dilewati saat ubah).
+   * -> { galat: {kolom: pesan}, data: {kolom: nilai} }
+   */
+  function periksaForm(fields, nilai, mode) {
+    var galat = {}, data = {};
+    fields.forEach(function (f) {
+      if (f.hanyaBuat && mode === 'ubah') return;
+      var mentah = nilai[f.k];
+      if (f.tipe === 'cek') { data[f.k] = !!mentah; return; }
+      var v = mentah == null ? '' : String(mentah).trim();
+      if (!v) {
+        if (f.wajib) galat[f.k] = f.label + ' wajib diisi.';
+        else data[f.k] = f.kosong === undefined ? null : f.kosong;
+        return;
+      }
+      if (f.maks && v.length > f.maks) { galat[f.k] = f.label + ' maksimal ' + f.maks + ' karakter.'; return; }
+      if (f.tipe === 'sandi' && v.length < (f.min || 8)) { galat[f.k] = f.label + ' minimal ' + (f.min || 8) + ' karakter.'; return; }
+      if (f.k === 'nomor_induk' && !/^[a-z0-9][a-z0-9.-]{1,40}$/.test(v.toLowerCase())) {
+        galat[f.k] = 'Nama pengguna hanya huruf kecil, angka, titik, dan strip (2-41 karakter).'; return;
+      }
+      if (f.tipe === 'tanggal' && !tanggalSah(v)) { galat[f.k] = f.label + ' bukan tanggal yang sah.'; return; }
+      if (f.tipe === 'angka') {
+        var n = Number(v);
+        if (!/^-?\d+$/.test(v) || n < f.min || n > f.max) { galat[f.k] = f.label + ' harus angka ' + f.min + ' sampai ' + f.max + '.'; return; }
+        data[f.k] = n; return;
+      }
+      if (f.tipe === 'pilih' && f.opsi && f.opsi.length && !f.opsi.some(function (o) { return o[0] === v; })) { galat[f.k] = f.label + ': pilihan tidak dikenal.'; return; }
+      data[f.k] = f.k === 'nomor_induk' ? v.toLowerCase() : v;
+    });
+    return { galat: galat, data: data };
+  }
+
+  /** Galat Supabase/Postgres -> pesan yang bisa dibaca pengguna. */
+  function pesanGalat(e) {
+    var m = String((e && e.message) || '');
+    var kode = e && e.code;
+    if (/Hanya admin|row-level security|permission denied/i.test(m) || kode === '42501') {
+      return 'Tidak diizinkan. Pastikan migrasi-admin.sql sudah dijalankan dan Anda masuk sebagai admin.';
+    }
+    if (/Could not find the function|schema cache/i.test(m)) return 'Fungsi admin belum ada di database. Jalankan supabase/migrasi-admin.sql di SQL Editor.';
+    if (kode === '23505' || /duplicate key|sudah dipakai/i.test(m)) {
+      return /sudah dipakai/i.test(m) ? m : 'Data yang sama sudah ada (nama pengguna, tempat, atau murid dengan kelas yang sama).';
+    }
+    if (kode === '23503' || /foreign key|masih membimbing|tercatat pada/i.test(m)) {
+      return /masih|tercatat|tidak ditemukan/i.test(m) ? m : 'Data ini masih dipakai data lain, jadi belum bisa dihapus.';
+    }
+    if (/masa depan/i.test(m)) return 'Tanggal tidak boleh di masa depan.';
+    if (kode === '23514' && /minimal|hanya huruf|wajib|Peran harus|tidak bisa dihapus/i.test(m)) return m;
+    if (kode === '23514') return 'Isian tidak memenuhi aturan. Periksa kembali isian Anda.';
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.';
+    return 'Data belum bisa disimpan. Periksa isian dan koneksi, lalu coba lagi.';
+  }
+
+  /** Kata sandi acak yang tidak memuat huruf mirip (l, I, O, 0, 1). */
+  function sandiAcak(panjang) {
+    var n = panjang || 12, hasil = '';
+    var c = root.crypto;
+    var buf = new Uint32Array(n);
+    if (c && c.getRandomValues) c.getRandomValues(buf); else for (var i = 0; i < n; i++) buf[i] = Math.floor(Math.random() * 4294967296);
+    for (var j = 0; j < n; j++) hasil += HURUF_SANDI.charAt(buf[j] % HURUF_SANDI.length);
+    return hasil;
+  }
+
   var api = {
     selCsv: selCsv, barisCsv: barisCsv, cocok: cocok, ringkasAdmin: ringkasAdmin,
-    definisiTab: definisiTab, buatKonteks: buatKonteks, barisTab: barisTab, mulai: function () {}
+    definisiTab: definisiTab, buatKonteks: buatKonteks, barisTab: barisTab,
+    definisiForm: definisiForm, periksaForm: periksaForm, pesanGalat: pesanGalat, sandiAcak: sandiAcak,
+    mulai: function () {}
   };
   if (typeof document === 'undefined') return api;
 
-  /* ---------- Bagian browser ---------- */
+  /* ====================================================================== */
+  /* Bagian browser                                                         */
+  /* ====================================================================== */
   var $ = function (id) { return document.getElementById(id); };
   var TABEL = { profil: 'profil', siswa: 'siswa', tempat: 'tempat_pkl', kunjungan: 'kunjungan', kejadian: 'log_kejadian', laporan: 'laporan' };
   var KOLOM_BACA = {
     profil: 'id, nama, peran, prodi, nomor_induk',
-    siswa: 'id, nama, kelas, prodi, pembimbing_id, tempat_id, status_pkl, tgl_mulai_pkl, buku_jurnal, penyerahan_resmi, mou, ba, bpjs, kendala, tindak_lanjut',
+    siswa: 'id, nama, kelas, prodi, pembimbing_id, tempat_id, status_pkl, tgl_mulai_pkl, tgl_ambil_jurnal, buku_jurnal, penyerahan_resmi, tgl_penyerahan, mou, ba, bpjs, kendala, tindak_lanjut',
     tempat: 'id, nama, alamat, kontak, pendamping',
     kunjungan: 'id, siswa_id, pembimbing_id, tanggal, kehadiran, sikap, kesesuaian, catatan, tindak_lanjut',
     kejadian: 'id, tanggal, siswa_id, pembimbing_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia',
     laporan: 'id, siswa_id, status, dikirim_pada, diperbarui_pada'
   };
   var URUT = { profil: 'nama', siswa: 'nama', tempat: 'nama', kunjungan: 'tanggal', kejadian: 'tanggal', laporan: 'diperbarui_pada' };
-  var data = null, konteks = null, tabs = definisiTab(), aktif = 'ringkasan', barisAktif = [];
+  var BISA_TAMBAH = { profil: 1, siswa: 1, tempat: 1, kunjungan: 1, kejadian: 1 };
+  var BISA_UBAH = BISA_TAMBAH;
+  var NAMA_BARIS = { profil: 'akun', siswa: 'murid', tempat: 'tempat PKL', kunjungan: 'kunjungan', kejadian: 'kejadian', laporan: 'laporan' };
+  var data = null, konteks = null, tabs = definisiTab(), aktif = 'ringkasan', barisAktif = [], terpilih = {};
 
   function el(tag, kelas, teks) {
     var e = document.createElement(tag);
@@ -177,13 +335,13 @@
     if (teks != null) e.textContent = teks;
     return e;
   }
+  function klien() { return root.PKLAuth.klien(); }
 
   /** Semua baris sebuah tabel, per halaman 1000 (batas Supabase). */
   async function bacaSemua(kunci) {
-    var klien = root.PKLAuth.klien();
     var hasil = [];
     for (var dari = 0; ; dari += HALAMAN) {
-      var r = await klien.from(TABEL[kunci]).select(KOLOM_BACA[kunci])
+      var r = await klien().from(TABEL[kunci]).select(KOLOM_BACA[kunci])
         .order(URUT[kunci], { ascending: kunci === 'profil' || kunci === 'siswa' || kunci === 'tempat' })
         .range(dari, dari + HALAMAN - 1);
       if (r.error) throw new Error(r.error.message);
@@ -201,13 +359,14 @@
   }
 
   var KETERANGAN = {
-    ringkasan: 'Hanya untuk melihat dan mengunduh data. Mengubah data tetap lewat halaman pembimbing atau SQL Editor.',
-    profil: 'Semua akun yang bisa masuk. Kata sandi tidak ditampilkan.',
+    ringkasan: 'Pantau seluruh layanan PKL. Kelola data lewat menu di samping.',
+    plot: 'Pindahkan murid ke pembimbing lain. Centang murid, pilih pembimbing tujuan, lalu pindahkan.',
+    profil: 'Akun yang bisa masuk. Tambah akun, ganti kata sandi, atau hapus. Kata sandi tidak pernah ditampilkan.',
     siswa: 'Data murid beserta pembimbing, tempat PKL, dan status kontrolnya.',
     tempat: 'Daftar tempat PKL dengan kontak dan jumlah murid.',
     kunjungan: 'Catatan kunjungan pembimbing ke tempat PKL.',
     kejadian: 'Log kejadian dari pembimbing beserta tanggapan panitia.',
-    laporan: 'Laporan siswa (alur lama) beserta statusnya.'
+    laporan: 'Laporan siswa (alur lama). Hanya bisa dihapus.'
   };
 
   function dariHash() {
@@ -218,6 +377,327 @@
   function pasangLencana() {
     if (!root.PKLKepala || !root.PKLKepala.lencana) return;
     tabs.forEach(function (t) { if (t.kolom) root.PKLKepala.lencana(t.id, data[t.id].length); });
+  }
+
+  /* ---------- Kabar singkat (berhasil / gagal) ---------- */
+  var timerKabar = null;
+  function kabar(teks, galat) {
+    var k = $('kabar');
+    k.textContent = teks;
+    k.className = 'kabar ' + (galat ? 'kabar--galat' : 'kabar--ok');
+    k.hidden = false;
+    clearTimeout(timerKabar);
+    if (!galat) timerKabar = setTimeout(function () { k.hidden = true; }, 6000);
+  }
+
+  /* ---------- Dialog ---------- */
+  function buatDialog(judul) {
+    var dlg = el('dialog', 'dlg');
+    dlg.setAttribute('aria-labelledby', 'dlg-judul');
+    var kep = el('div', 'dlg__kepala');
+    var h = el('h2', 'dlg__judul', judul);
+    h.id = 'dlg-judul';
+    kep.appendChild(h);
+    var tutup = el('button', 'dlg__tutup', '×');
+    tutup.type = 'button';
+    tutup.setAttribute('aria-label', 'Tutup');
+    tutup.addEventListener('click', function () { dlg.close(); });
+    kep.appendChild(tutup);
+    dlg.appendChild(kep);
+    dlg.addEventListener('close', function () { dlg.remove(); });
+    document.body.appendChild(dlg);
+    return dlg;
+  }
+
+  function tombol(teks, kelas, klik) {
+    var b = el('button', 'tombol ' + (kelas || ''), teks);
+    b.type = 'button';
+    if (klik) b.addEventListener('click', klik);
+    return b;
+  }
+
+  function konfirmasi(opsi) {
+    var dlg = buatDialog(opsi.judul);
+    var isi = el('div', 'dlg__isi');
+    isi.appendChild(el('p', 'dlg__teks', opsi.teks));
+    var galat = el('p', 'form-error', '');
+    galat.hidden = true;
+    galat.setAttribute('role', 'alert');
+    isi.appendChild(galat);
+    dlg.appendChild(isi);
+    var kaki = el('div', 'dlg__kaki');
+    var batal = tombol('Batal', '', function () { dlg.close(); });
+    var ya = tombol(opsi.tombol || 'Ya', opsi.bahaya ? 'tombol--bahaya' : 'tombol--utama');
+    ya.addEventListener('click', function () {
+      ya.disabled = true; batal.disabled = true;
+      galat.hidden = true;
+      opsi.onYa().then(function () { dlg.close(); }).catch(function (e) {
+        galat.textContent = pesanGalat(e);
+        galat.hidden = false;
+        ya.disabled = false; batal.disabled = false;
+      });
+    });
+    kaki.appendChild(batal); kaki.appendChild(ya);
+    dlg.appendChild(kaki);
+    dlg.showModal();
+    batal.focus();
+  }
+
+  /** Dialog formulir. opsi: judul, fields, nilai, mode, onSimpan(data) -> Promise. */
+  function formulir(opsi) {
+    var dlg = buatDialog(opsi.judul);
+    var form = el('form', 'dlg__isi');
+    form.noValidate = true;
+    var kontrol = {}, pesan = {};
+    opsi.fields.forEach(function (f) {
+      if (f.hanyaBuat && opsi.mode === 'ubah') return;
+      var kotak = el('div', 'field' + (f.tipe === 'area' || f.tipe === 'cek' ? ' field--lebar' : ''));
+      var id = 'fld-' + f.k;
+      var nilai = opsi.nilai[f.k] == null ? '' : opsi.nilai[f.k];
+      var input;
+      if (f.tipe === 'cek') {
+        var baris = el('label', 'field__cek');
+        input = el('input');
+        input.type = 'checkbox';
+        input.checked = !!opsi.nilai[f.k];
+        input.id = id;
+        baris.appendChild(input);
+        baris.appendChild(document.createTextNode(' ' + f.label));
+        kotak.appendChild(baris);
+      } else {
+        var lab = el('label', 'field__label', f.label + (f.wajib ? ' *' : ''));
+        lab.setAttribute('for', id);
+        kotak.appendChild(lab);
+        if (f.tipe === 'area') {
+          input = el('textarea', 'field__input field__input--polos field__input--teks');
+          input.value = nilai;
+        } else if (f.tipe === 'pilih') {
+          input = el('select', 'field__input field__input--polos');
+          var kosong = el('option', null, f.wajib ? '— pilih —' : '— kosong —');
+          kosong.value = '';
+          input.appendChild(kosong);
+          f.opsi.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; input.appendChild(op); });
+          input.value = nilai;
+        } else {
+          input = el('input', 'field__input field__input--polos');
+          input.type = f.tipe === 'tanggal' ? 'date' : f.tipe === 'angka' ? 'number' : 'text';
+          if (f.tipe === 'angka') { input.min = f.min; input.max = f.max; input.inputMode = 'numeric'; }
+          input.autocomplete = 'off';
+          input.value = nilai;
+        }
+        input.id = id;
+        if (f.tipe === 'sandi') {
+          var grup = el('div', 'field__baris');
+          grup.appendChild(input);
+          grup.appendChild(tombol('Acak', 'tombol--kecil', function () { input.value = sandiAcak(12); input.focus(); }));
+          kotak.appendChild(grup);
+        } else kotak.appendChild(input);
+      }
+      if (f.bantuan) kotak.appendChild(el('p', 'field__bantu', f.bantuan));
+      var p = el('p', 'field__error');
+      p.hidden = true;
+      p.id = 'gal-' + f.k;
+      input.setAttribute('aria-describedby', p.id);
+      kotak.appendChild(p);
+      kontrol[f.k] = input; pesan[f.k] = p;
+      form.appendChild(kotak);
+    });
+    var galatUmum = el('p', 'form-error', '');
+    galatUmum.hidden = true;
+    galatUmum.setAttribute('role', 'alert');
+    form.appendChild(galatUmum);
+    dlg.appendChild(form);
+
+    var kaki = el('div', 'dlg__kaki');
+    var batal = tombol('Batal', '', function () { dlg.close(); });
+    var simpan = tombol('Simpan', 'tombol--utama');
+    simpan.type = 'submit';
+    kaki.appendChild(batal); kaki.appendChild(simpan);
+    form.appendChild(kaki);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nilai = {};
+      Object.keys(kontrol).forEach(function (k) { nilai[k] = kontrol[k].type === 'checkbox' ? kontrol[k].checked : kontrol[k].value; });
+      var hasil = periksaForm(opsi.fields, nilai, opsi.mode);
+      Object.keys(pesan).forEach(function (k) {
+        pesan[k].textContent = hasil.galat[k] || '';
+        pesan[k].hidden = !hasil.galat[k];
+        kontrol[k].setAttribute('aria-invalid', hasil.galat[k] ? 'true' : 'false');
+      });
+      var pertama = Object.keys(hasil.galat)[0];
+      if (pertama) { kontrol[pertama].focus(); return; }
+      galatUmum.hidden = true;
+      simpan.disabled = true; batal.disabled = true; simpan.textContent = 'Menyimpan…';
+      opsi.onSimpan(hasil.data).then(function () { dlg.close(); }).catch(function (err) {
+        galatUmum.textContent = pesanGalat(err);
+        galatUmum.hidden = false;
+        simpan.disabled = false; batal.disabled = false; simpan.textContent = 'Simpan';
+      });
+    });
+    dlg.showModal();
+    var awal = Object.keys(kontrol)[0];
+    if (awal) kontrol[awal].focus();
+  }
+
+  /* ---------- Tulis ke database ---------- */
+  function perluBaris(r, pesanKosong) {
+    if (r.error) throw r.error;
+    if (!r.data || !r.data.length) throw new Error(pesanKosong);
+    return r.data[0];
+  }
+
+  async function simpan(id, nilai, baris) {
+    var c = klien(), r;
+    if (id === 'profil') {
+      if (!baris) {
+        r = await c.rpc('admin_buat_akun', { p_username: nilai.nomor_induk, p_nama: nilai.nama, p_peran: nilai.peran, p_sandi: nilai.sandi });
+        if (r.error) throw r.error;
+        return;
+      }
+      r = await c.from('profil').update({ nama: nilai.nama, prodi: nilai.prodi }).eq('id', baris.id).select('id');
+      perluBaris(r, 'Akun tidak dapat diubah.');
+      return;
+    }
+    var tabel = TABEL[id];
+    var isi = Object.assign({}, nilai);
+    if (id === 'kunjungan' || id === 'kejadian') {
+      if (!baris) {
+        var m = konteks.siswa[isi.siswa_id];
+        if (!m) throw new Error('Murid tidak ditemukan.');
+        isi.pembimbing_id = m.pembimbing_id;
+      } else {
+        delete isi.siswa_id;
+      }
+    }
+    if (baris) r = await c.from(tabel).update(isi).eq('id', baris.id).select('id');
+    else r = await c.from(tabel).insert(isi).select('id');
+    perluBaris(r, 'Data tidak dapat disimpan.');
+  }
+
+  async function hapus(id, baris) {
+    var c = klien(), r;
+    if (id === 'profil') {
+      r = await c.rpc('admin_hapus_akun', { p_id: baris.id });
+      if (r.error) throw r.error;
+      return;
+    }
+    r = await c.from(TABEL[id]).delete().eq('id', baris.id).select('id');
+    perluBaris(r, 'Data tidak dapat dihapus (mungkin sudah tidak ada atau tidak diizinkan).');
+  }
+
+  async function muatUlang() {
+    data = await muatSemua();
+    konteks = buatKonteks(data);
+    pasangLencana();
+    gambar();
+  }
+
+  function selesai(teks) {
+    return muatUlang().then(function () { kabar(teks, false); }).catch(function () {
+      kabar(teks + ' Tetapi daftar belum bisa dimuat ulang; muat ulang halaman.', false);
+    });
+  }
+
+  /* ---------- Aksi per tab ---------- */
+  function namaBaris(id, r) {
+    if (id === 'profil' || id === 'siswa' || id === 'tempat') return r.nama;
+    if (id === 'laporan') return 'laporan ' + ((konteks.profil[r.siswa_id] || {}).nama || '');
+    var m = konteks.siswa[r.siswa_id];
+    return (id === 'kunjungan' ? 'kunjungan ' : 'kejadian ') + (m ? m.nama : '') + ' ' + tgl(r.tanggal);
+  }
+
+  function akibatHapus(id) {
+    if (id === 'siswa') return ' Kunjungan dan kejadian murid ini ikut terhapus.';
+    if (id === 'tempat') return ' Murid yang memakai tempat ini menjadi tanpa tempat.';
+    if (id === 'profil') return ' Akun tidak bisa masuk lagi.';
+    return '';
+  }
+
+  function dialogTambah(id) {
+    var def = definisiForm(id, data);
+    var awal = id === 'kejadian' ? { status: 'Proses' } : id === 'profil' ? { peran: 'pembimbing', sandi: sandiAcak(12) } : {};
+    formulir({
+      judul: 'Tambah ' + NAMA_BARIS[id], fields: def.fields, nilai: awal, mode: 'buat',
+      onSimpan: function (nilai) { return simpan(id, nilai, null).then(function () { return selesai(NAMA_BARIS[id].charAt(0).toUpperCase() + NAMA_BARIS[id].slice(1) + ' ditambahkan.'); }); }
+    });
+  }
+
+  function dialogUbah(id, baris) {
+    var def = definisiForm(id, data);
+    var nilai = Object.assign({}, baris);
+    ['tanggal', 'tgl_mulai_pkl', 'tgl_ambil_jurnal', 'tgl_penyerahan'].forEach(function (k) { if (nilai[k]) nilai[k] = tgl(nilai[k]); });
+    formulir({
+      judul: 'Ubah ' + NAMA_BARIS[id], fields: def.fields, nilai: nilai, mode: 'ubah',
+      onSimpan: function (isi) { return simpan(id, isi, baris).then(function () { return selesai('Perubahan disimpan.'); }); }
+    });
+  }
+
+  function dialogSandi(baris) {
+    var fields = [{ k: 'sandi', label: 'Kata sandi baru', tipe: 'sandi', wajib: true, min: 8, bantuan: 'Minimal 8 karakter. Catat dan berikan ke ' + baris.nama + '.' }];
+    formulir({
+      judul: 'Ganti kata sandi: ' + baris.nama, fields: fields, nilai: { sandi: sandiAcak(12) }, mode: 'buat',
+      onSimpan: function (v) {
+        return klien().rpc('admin_ganti_sandi', { p_id: baris.id, p_sandi: v.sandi }).then(function (r) {
+          if (r.error) throw r.error;
+          kabar('Kata sandi ' + baris.nama + ' diganti.', false);
+        });
+      }
+    });
+  }
+
+  function dialogHapus(id, baris) {
+    konfirmasi({
+      judul: 'Hapus ' + NAMA_BARIS[id] + '?', bahaya: true, tombol: 'Hapus',
+      teks: 'Yakin menghapus ' + namaBaris(id, baris) + '? Tindakan ini tidak bisa dibatalkan.' + akibatHapus(id),
+      onYa: function () { return hapus(id, baris).then(function () { return selesai('Data dihapus.'); }); }
+    });
+  }
+
+  /* ---------- Gambar tabel ---------- */
+  function tabAktif() { return tabs.filter(function (t) { return t.id === aktif; })[0]; }
+
+  function gambar() {
+    var tab = tabAktif();
+    $('h-admin').textContent = tab.judul;
+    $('admin-sub').textContent = KETERANGAN[aktif] || '';
+    $('ringkas').hidden = aktif !== 'ringkasan';
+    $('tabel-area').hidden = aktif === 'ringkasan' || aktif === 'plot';
+    $('plot-area').hidden = aktif !== 'plot';
+    $('btn-tambah').hidden = !BISA_TAMBAH[aktif];
+    if (aktif === 'ringkasan') { gambarRingkas(); return; }
+    if (aktif === 'plot') { gambarPlot(); return; }
+    $('btn-tambah').textContent = '+ Tambah ' + NAMA_BARIS[aktif];
+
+    var kata = $('f-cari').value;
+    var semuaBaris = data[tab.id].map(function (r) {
+      return { r: r, teks: tab.kolom.map(function (k) { var v = k[1](r, konteks); return v == null ? '' : String(v); }) };
+    });
+    var lolos = semuaBaris.filter(function (x) { return cocok(x.teks, kata); });
+    barisAktif = lolos.map(function (x) { return x.teks; });
+
+    var t = $('tabel');
+    t.textContent = '';
+    var kep = el('thead');
+    var tr = el('tr');
+    tab.kolom.forEach(function (k) { var th = el('th', null, k[0]); th.scope = 'col'; tr.appendChild(th); });
+    var th = el('th', null, 'Aksi'); th.scope = 'col'; tr.appendChild(th);
+    kep.appendChild(tr);
+    t.appendChild(kep);
+    var badan = el('tbody');
+    lolos.forEach(function (x) {
+      var r = el('tr');
+      x.teks.forEach(function (v) { r.appendChild(el('td', null, v)); });
+      var aksi = el('td', 'tabel__aksi');
+      if (BISA_UBAH[tab.id]) aksi.appendChild(tombol('Ubah', 'tombol--kecil', function () { dialogUbah(tab.id, x.r); }));
+      if (tab.id === 'profil') aksi.appendChild(tombol('Sandi', 'tombol--kecil', function () { dialogSandi(x.r); }));
+      aksi.appendChild(tombol('Hapus', 'tombol--kecil tombol--bahaya-teks', function () { dialogHapus(tab.id, x.r); }));
+      r.appendChild(aksi);
+      badan.appendChild(r);
+    });
+    t.appendChild(badan);
+    $('jumlah').textContent = lolos.length + ' dari ' + semuaBaris.length + ' baris';
+    $('tidak-hasil').hidden = lolos.length > 0 || !semuaBaris.length;
   }
 
   function gambarRingkas() {
@@ -238,36 +718,84 @@
     });
   }
 
-  function gambar() {
-    var tab = tabs.filter(function (t) { return t.id === aktif; })[0];
-    $('h-admin').textContent = tab.judul;
-    $('admin-sub').textContent = KETERANGAN[aktif] || '';
-    $('ringkas').hidden = aktif !== 'ringkasan';
-    $('tabel-area').hidden = aktif === 'ringkasan';
-    if (aktif === 'ringkasan') { gambarRingkas(); return; }
-    var semuaBaris = barisTab(tab, data[tab.id], konteks);
-    var kata = $('f-cari').value;
-    barisAktif = semuaBaris.filter(function (b) { return cocok(b, kata); });
-    var t = $('tabel');
+  /* ---------- Plot pembimbing ---------- */
+  function gambarPlot() {
+    var pb = pilihanPembimbing(data);
+    var tujuan = $('plot-tujuan'), saring = $('plot-saring');
+    var tujuanLama = tujuan.value, saringLama = saring.value;
+    [tujuan, saring].forEach(function (s) { s.textContent = ''; });
+    var o0 = el('option', null, '— pilih pembimbing tujuan —'); o0.value = ''; tujuan.appendChild(o0);
+    var s0 = el('option', null, 'Semua pembimbing'); s0.value = ''; saring.appendChild(s0);
+    pb.forEach(function (p) {
+      var o = el('option', null, p[1] + ' (' + (konteks.jmlMurid[p[0]] || 0) + ' murid)'); o.value = p[0]; tujuan.appendChild(o);
+      var s = el('option', null, p[1] + ' (' + (konteks.jmlMurid[p[0]] || 0) + ')'); s.value = p[0]; saring.appendChild(s);
+    });
+    tujuan.value = tujuanLama; saring.value = saringLama;
+
+    var kata = $('plot-cari').value, filter = saring.value;
+    var daftar = data.siswa.filter(function (s) {
+      if (filter && s.pembimbing_id !== filter) return false;
+      return cocok([s.nama, s.kelas, (konteks.profil[s.pembimbing_id] || {}).nama || '', (konteks.tempat[s.tempat_id] || {}).nama || ''], kata);
+    });
+    var t = $('plot-tabel');
     t.textContent = '';
-    var kep = el('thead');
-    var tr = el('tr');
-    tab.kolom.forEach(function (k) { var th = el('th', null, k[0]); th.scope = 'col'; tr.appendChild(th); });
-    kep.appendChild(tr);
-    t.appendChild(kep);
+    var kep = el('thead'), tr = el('tr');
+    var thc = el('th', 'tabel__cek'); thc.scope = 'col';
+    var semua = el('input'); semua.type = 'checkbox'; semua.setAttribute('aria-label', 'Pilih semua murid yang tampil');
+    semua.checked = daftar.length > 0 && daftar.every(function (s) { return terpilih[s.id]; });
+    semua.addEventListener('change', function () { daftar.forEach(function (s) { if (semua.checked) terpilih[s.id] = true; else delete terpilih[s.id]; }); gambarPlot(); });
+    thc.appendChild(semua); tr.appendChild(thc);
+    ['Murid', 'Kelas', 'Pembimbing saat ini', 'Tempat PKL'].forEach(function (j) { var th = el('th', null, j); th.scope = 'col'; tr.appendChild(th); });
+    kep.appendChild(tr); t.appendChild(kep);
     var badan = el('tbody');
-    barisAktif.forEach(function (b) {
-      var r = el('tr');
-      b.forEach(function (v) { r.appendChild(el('td', null, v)); });
+    daftar.forEach(function (s) {
+      var r = el('tr', terpilih[s.id] ? 'tabel__dipilih' : '');
+      var tdc = el('td', 'tabel__cek');
+      var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!terpilih[s.id];
+      cb.setAttribute('aria-label', 'Pilih ' + s.nama);
+      cb.addEventListener('change', function () { if (cb.checked) terpilih[s.id] = true; else delete terpilih[s.id]; gambarPlot(); });
+      tdc.appendChild(cb); r.appendChild(tdc);
+      r.appendChild(el('td', null, s.nama));
+      r.appendChild(el('td', null, s.kelas));
+      r.appendChild(el('td', null, (konteks.profil[s.pembimbing_id] || {}).nama || ''));
+      r.appendChild(el('td', null, (konteks.tempat[s.tempat_id] || {}).nama || ''));
       badan.appendChild(r);
     });
     t.appendChild(badan);
-    $('jumlah').textContent = barisAktif.length + ' dari ' + semuaBaris.length + ' baris';
-    $('tidak-hasil').hidden = barisAktif.length > 0 || !semuaBaris.length;
+
+    var n = Object.keys(terpilih).filter(function (id) { return konteks.siswa[id]; }).length;
+    $('plot-jumlah').textContent = daftar.length + ' murid tampil · ' + n + ' dipilih';
+    var btn = $('plot-pindah');
+    btn.textContent = n ? 'Pindahkan ' + n + ' murid' : 'Pindahkan';
+    btn.disabled = !n || !tujuan.value;
+    $('plot-kosong').hidden = daftar.length > 0;
+  }
+
+  function pindahkan() {
+    var ids = Object.keys(terpilih).filter(function (id) { return konteks.siswa[id]; });
+    var tujuan = $('plot-tujuan').value;
+    var p = konteks.profil[tujuan];
+    if (!ids.length || !p) return;
+    var sudah = ids.filter(function (id) { return konteks.siswa[id].pembimbing_id === tujuan; }).length;
+    var pindah = ids.filter(function (id) { return konteks.siswa[id].pembimbing_id !== tujuan; });
+    if (!pindah.length) { kabar('Semua murid yang dipilih sudah dibimbing ' + p.nama + '.', true); return; }
+    konfirmasi({
+      judul: 'Pindahkan murid?', tombol: 'Pindahkan',
+      teks: 'Pindahkan ' + pindah.length + ' murid ke bimbingan ' + p.nama + '?' + (sudah ? ' (' + sudah + ' murid yang sudah dibimbingnya dilewati.)' : '') +
+        ' Kunjungan dan kejadian lama tetap tersimpan dan terlihat oleh pembimbing baru.',
+      onYa: function () {
+        return klien().from('siswa').update({ pembimbing_id: tujuan }).in('id', pindah).select('id').then(function (r) {
+          if (r.error) throw r.error;
+          if (!r.data || r.data.length !== pindah.length) throw new Error('Sebagian murid tidak berhasil dipindahkan.');
+          terpilih = {};
+          return selesai(pindah.length + ' murid dipindahkan ke ' + p.nama + '.');
+        });
+      }
+    });
   }
 
   function unduh() {
-    var tab = tabs.filter(function (t) { return t.id === aktif; })[0];
+    var tab = tabAktif();
     if (!tab || !tab.kolom) return;
     var csv = '﻿' + barisCsv(tab.kolom.map(function (k) { return k[0]; }), barisAktif);
     var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -308,6 +836,11 @@
   api.mulai = function () {
     $('f-cari').addEventListener('input', gambar);
     $('unduh').addEventListener('click', unduh);
+    $('btn-tambah').addEventListener('click', function () { if (BISA_TAMBAH[aktif]) dialogTambah(aktif); });
+    $('plot-cari').addEventListener('input', gambarPlot);
+    $('plot-saring').addEventListener('change', gambarPlot);
+    $('plot-tujuan').addEventListener('change', gambarPlot);
+    $('plot-pindah').addEventListener('click', pindahkan);
     root.addEventListener('hashchange', function () {
       if (!data) return;
       aktif = dariHash();

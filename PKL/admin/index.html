@@ -61,9 +61,37 @@
             <p class="admin-sub" id="admin-sub">Hanya untuk melihat dan mengunduh data. Mengubah data tetap lewat halaman pembimbing atau SQL Editor.</p>
 
             <p class="form-error" id="galat" role="alert" hidden></p>
+            <p class="kabar" id="kabar" role="status" hidden></p>
 
             <div id="panel" hidden>
                 <div id="ringkas" aria-label="Ringkasan" hidden></div>
+
+                <div id="plot-area" hidden>
+                    <div class="saring saring--plot">
+                        <div class="field">
+                            <label class="field__label" for="plot-cari">Cari murid</label>
+                            <div class="field__control">
+                                <input class="field__input field__input--polos" id="plot-cari" type="search" autocomplete="off" placeholder="Nama, kelas, pembimbing, atau tempat">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="plot-saring">Tampilkan murid milik</label>
+                            <div class="field__control"><select class="field__input field__input--polos" id="plot-saring"></select></div>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="plot-tujuan">Pindahkan ke pembimbing</label>
+                            <div class="field__control"><select class="field__input field__input--polos" id="plot-tujuan"></select></div>
+                        </div>
+                        <div class="saring__aksi saring__aksi--plot">
+                            <span class="section-note" id="plot-jumlah" role="status"></span>
+                            <button type="button" class="tombol tombol--utama" id="plot-pindah" disabled>Pindahkan</button>
+                        </div>
+                    </div>
+                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel plot pembimbing">
+                        <table class="tabel" id="plot-tabel"></table>
+                    </div>
+                    <p class="section-note" id="plot-kosong" role="status" hidden>Tidak ada murid yang cocok.</p>
+                </div>
 
                 <div id="tabel-area" hidden>
                     <div class="saring saring--admin">
@@ -76,6 +104,7 @@
                         <div class="saring__aksi">
                             <span class="section-note" id="jumlah" role="status"></span>
                             <button type="button" class="link-btn" id="unduh">Unduh CSV</button>
+                            <button type="button" class="tombol tombol--utama" id="btn-tambah" hidden>+ Tambah</button>
                         </div>
                     </div>
                     <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel data">
@@ -103,6 +132,7 @@
 
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl-kontrol.js"></script>
     <script src="/assets/js/pkl-kepala.js"></script>
     <script src="/assets/js/pkl-admin.js"></script>
 </body>
