@@ -1,8 +1,6 @@
 -- ==========================================================================
 -- Migrasi: monitoring siswa PKL oleh pembimbing (tabel siswa & kunjungan)
 -- Jalankan sekali di Supabase → SQL Editor, SETELAH schema.sql. Aman diulang.
--- Setelah itu jalankan (opsional, untuk uji) supabase/data-contoh-uji.sql
--- lalu: node supabase/tests/uji-api-monitoring.mjs
 --
 -- Siswa adalah DATA (bukan akun). Hanya admin (SQL Editor / skrip impor) yang
 -- menulis tabel siswa; pembimbing hanya membaca siswanya sendiri.

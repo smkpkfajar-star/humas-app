@@ -84,7 +84,7 @@ lanjut). Keamanan ada di RLS database, bukan di halaman.
   `catatan`, `bimbingan`) **disimpan tetapi disembunyikan**; aktifkan lagi bila siswa diberi akun.
 
 **Uji**: `node --test tests/*.test.js` (logika), `node supabase/tests/uji-api-monitoring.mjs`
-(RLS nyata; butuh akun dummy dan `supabase/data-contoh-uji.sql`).
+(RLS nyata; butuh akun dan data uji buatan sendiri, berkas contohnya sudah tidak disertakan).
 
 ## Impor massal dari Excel (pembimbing = akun, siswa = data)
 
