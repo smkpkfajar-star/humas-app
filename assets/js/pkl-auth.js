@@ -1,0 +1,100 @@
+/* ==========================================================================
+   Sesi & peran untuk layanan PKL (Supabase Auth) — window.PKLAuth
+   Bagian murni (emailDariId, tujuanAman, tujuanPeran) juga bisa dimuat Node
+   untuk diuji (tests/pkl-auth.test.js). Peran dibaca dari tabel `profil`;
+   penjaga di sini hanya kenyamanan, pengaman sebenarnya adalah RLS.
+   Butuh (di browser): supabase-js, supabase-config.js.
+   ========================================================================== */
+(function (root, factory) {
+  var api = factory(root);
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.PKLAuth = api;
+})(typeof window !== 'undefined' ? window : globalThis, function (root) {
+  'use strict';
+
+  var DOMAIN = '@pkl.humas.local';
+  var HALAMAN_MASUK = '/PKL/masuk/';
+  var klienTunggal = null;
+
+  /** ID (NIS/NIP/nama pengguna) → email semu untuk Supabase Auth. */
+  function emailDariId(id) {
+    var bersih = String(id == null ? '' : id).trim().toLowerCase().replace(/\s+/g, '-');
+    if (!bersih) throw new Error('ID wajib diisi');
+    return bersih + DOMAIN;
+  }
+
+  /** Hanya path di bawah /PKL/ yang boleh dituju; selain itu pakai `bawaan`. */
+  function tujuanAman(url, bawaan) {
+    var ok = typeof url === 'string' && url.indexOf('/PKL/') === 0 &&
+      url.indexOf('\\') === -1 && !/[\u0000-\u001f]/.test(url);
+    return ok ? url : bawaan;
+  }
+
+  function tujuanPeran(peran) {
+    return peran === 'siswa' ? '/PKL/laporan_PKL/' : '/PKL/pembimbing/';
+  }
+
+  /* ---------- Bagian yang butuh Supabase (hanya jalan di browser) ---------- */
+  function klien() {
+    if (klienTunggal) return klienTunggal;
+    var cfg = root.PKL_SUPABASE;
+    if (!root.supabase || !cfg || !cfg.url || !cfg.anonKey) {
+      throw new Error('Supabase belum dikonfigurasi');
+    }
+    klienTunggal = root.supabase.createClient(cfg.url, cfg.anonKey);
+    return klienTunggal;
+  }
+
+  /** Profil akun yang sedang masuk, atau null bila belum masuk / belum terdaftar. */
+  async function profil() {
+    var c = klien();
+    var s = await c.auth.getSession();
+    var sesi = s.data && s.data.session;
+    if (!sesi) return null;
+    var r = await c.from('profil').select('id, nama, peran, prodi, nomor_induk')
+      .eq('id', sesi.user.id).maybeSingle();
+    if (r.error) throw r.error;
+    return r.data;
+  }
+
+  async function masuk(id, sandi) {
+    var c = klien();
+    var r = await c.auth.signInWithPassword({ email: emailDariId(id), password: sandi });
+    if (r.error) {
+      throw new Error(r.error.status === 400 || r.error.status === 401 || /invalid/i.test(r.error.message)
+        ? 'ID atau kata sandi salah'
+        : 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');
+    }
+    var p = await profil();
+    if (!p) {
+      await c.auth.signOut();
+      throw new Error('Akun belum terdaftar di sistem PKL. Hubungi Humas.');
+    }
+    return p;
+  }
+
+  async function keluar() {
+    await klien().auth.signOut();
+  }
+
+  /**
+   * Penjaga halaman. Tanpa sesi → halaman masuk (dengan ?lanjut=); sesi dengan peran
+   * lain → halaman peran itu sendiri. Dalam kedua kasus promise tidak pernah selesai.
+   */
+  async function wajibPeran(peran) {
+    var boleh = [].concat(peran);
+    var p = null;
+    var habis = false;
+    try { p = await profil(); } catch (e) { habis = true; }
+    if (p && boleh.indexOf(p.peran) !== -1) return p;
+    var sini = root.location.pathname + root.location.search;
+    if (p) root.location.replace(tujuanPeran(p.peran));
+    else root.location.replace(HALAMAN_MASUK + '?lanjut=' + encodeURIComponent(sini) + (habis ? '&sesi=habis' : ''));
+    return new Promise(function () {});
+  }
+
+  return {
+    emailDariId: emailDariId, tujuanAman: tujuanAman, tujuanPeran: tujuanPeran,
+    klien: klien, profil: profil, masuk: masuk, keluar: keluar, wajibPeran: wajibPeran
+  };
+});
