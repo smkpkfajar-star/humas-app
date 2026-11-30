@@ -98,8 +98,37 @@
     };
   }
 
+  /**
+   * Mengelompokkan murid per tempat PKL. items: [{ murid, tempat, kunjungan }].
+   * -> [{ kunci, tempat, items, sudah, belum, terakhir }]; tempat yang masih punya murid belum
+   * dikunjungi didahulukan, lalu urut nama; murid tanpa tempat di paling akhir.
+   */
+  function kelompokTempat(items) {
+    var peta = {}, urut = [];
+    (items || []).forEach(function (it) {
+      var kunci = (it.tempat && it.tempat.id) || (it.murid && it.murid.tempat_id) || '';
+      if (!peta[kunci]) {
+        peta[kunci] = { kunci: kunci, tempat: it.tempat || null, items: [], sudah: 0, belum: 0, terakhir: '' };
+        urut.push(peta[kunci]);
+      }
+      var g = peta[kunci];
+      g.items.push(it);
+      var t = terbaru(it.kunjungan);
+      if (t) {
+        g.sudah++;
+        if (t.tanggal > g.terakhir) g.terakhir = t.tanggal;
+      } else g.belum++;
+    });
+    var nama = function (g) { return String((g.tempat && g.tempat.nama) || '').toLowerCase(); };
+    return urut.sort(function (a, b) {
+      if (!a.kunci !== !b.kunci) return a.kunci ? -1 : 1;
+      if (!a.belum !== !b.belum) return a.belum ? -1 : 1;
+      return nama(a) < nama(b) ? -1 : nama(a) > nama(b) ? 1 : 0;
+    });
+  }
+
   return {
-    SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
+    kelompokTempat: kelompokTempat, SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
     labelSkala: labelSkala, labelKehadiran: labelKehadiran, perluPerhatian: perluPerhatian,
     terbaru: terbaru, ringkasDaftar: ringkasDaftar, validasiKunjungan: validasiKunjungan
   };

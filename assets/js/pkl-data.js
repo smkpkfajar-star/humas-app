@@ -134,11 +134,12 @@
    * Satu kunjungan dengan isi sama untuk beberapa murid (mis. satu tempat PKL).
    * Satu insert: bila salah satu ditolak, semuanya batal. Mengembalikan jumlah baris tersimpan.
    */
-  async function simpanKunjunganBanyak(siswaIds, nilai) {
+  async function simpanKunjunganBanyak(siswaIds, nilai, pembimbingPerSiswa) {
     var ids = (siswaIds || []).filter(function (id, i, a) { return id && a.indexOf(id) === i; });
     if (!ids.length) throw new Error('Pilih minimal satu murid.');
-    var pembimbing = await uid();
-    var baris = ids.map(function (sid) { return Object.assign({}, nilai, { siswa_id: sid, pembimbing_id: pembimbing }); });
+    var peta = pembimbingPerSiswa || null; /* admin: tiap kunjungan atas nama pembimbing murid itu */
+    var pembimbing = peta ? null : await uid();
+    var baris = ids.map(function (sid) { return Object.assign({}, nilai, { siswa_id: sid, pembimbing_id: peta ? peta[sid] : pembimbing }); });
     var r = await c().from('kunjungan').insert(baris).select('id');
     if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
     return r.data.length;

@@ -938,3 +938,33 @@ form.dlg__isi .dlg__kaki { margin: 4px -20px -18px; }
 .field__cek { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
 .field__cek input { width: 18px; height: 18px; accent-color: var(--brand); }
 @media (max-width: 560px) { .dlg__isi { grid-template-columns: 1fr; } }
+
+/* ==========================================================================
+   Daftar murid per tempat PKL: blok tempat, progres kunjungan, status per murid
+   ========================================================================== */
+.saring--tiga { grid-template-columns: 2fr 1fr 1fr; }
+@media (max-width: 899px) { .saring--tiga { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .saring--tiga { grid-template-columns: 1fr; } }
+
+.tempat-daftar { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.tempat { padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.tempat__kepala { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tempat__judul { min-width: 0; }
+.tempat__nama { margin: 0; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+.tempat__rincian { margin: 2px 0 0; font-size: .8rem; color: var(--text-2); overflow-wrap: anywhere; }
+.tempat__kepala .tombol { flex: none; }
+.tempat__progres { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; }
+.tempat__bar { flex: none; width: 90px; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.tempat__isi { display: block; height: 100%; border-radius: 999px; background: var(--brand-2); }
+.tempat__ket { font-size: .8rem; color: var(--text-2); }
+.tempat__daftar { margin: 0; padding: 0; list-style: none; }
+.tempat__murid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 9px 0; border-top: 1px solid var(--border); }
+.tempat__nama-murid { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.tempat__nama-murid:hover .tempat__nm { color: var(--brand); text-decoration: underline; }
+.tempat__nama-murid:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+.tempat__nm { font-weight: 600; overflow-wrap: anywhere; }
+.tempat__kelas { font-size: .78rem; color: var(--text-2); }
+.tag--belum { background: #FFF4E0; border-color: #F2D49B; color: #8A5A00; }
+.tempat__pilih { grid-column: 1 / -1; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+.tempat__pilih legend { padding: 0 6px; }
+.tempat__pilih .field__cek { padding: 4px 0; font-weight: 500; }

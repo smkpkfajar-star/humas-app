@@ -1,7 +1,8 @@
 /* ==========================================================================
-   Daftar murid bimbingan (/PKL/pembimbing/): ringkasan status, pencarian,
-   filter, dan lencana peringatan. Guru melihat muridnya; panitia (admin) semua.
-   Pembatasan oleh RLS. Semua teks dari database lewat textContent.
+   Daftar murid bimbingan (/PKL/pembimbing/): dikelompokkan per tempat PKL agar
+   mudah melihat dan mencatat sudah/belum dikunjungi, atau daftar per murid.
+   Ringkasan status, pencarian, filter, dan lencana peringatan. Guru melihat
+   muridnya; panitia (admin) semua. Pembatasan oleh RLS. Semua teks dari database lewat textContent.
    Butuh: supabase-js, supabase-config.js, pkl-auth.js, pkl-data.js,
           pkl-monitor.js, pkl-kontrol.js, pkl-kepala.js
    ========================================================================== */
@@ -13,6 +14,8 @@
   var SVG = 'http://www.w3.org/2000/svg';
   var BPJS_BELUM = ['Belum terdaftar', 'Belum - proses Dukcapil'];
   var semua = [];
+  var peranSaya = 'pembimbing';
+  var timerKabar = null;
 
   function el(tag, kelas, teks) {
     var e = document.createElement(tag);
@@ -84,6 +87,239 @@
     return item.kunjungan.length ? 2 : 1;
   }
 
+  function kabar(teks, galat) {
+    var k = $('kabar');
+    k.textContent = teks;
+    k.className = 'kabar ' + (galat ? 'kabar--galat' : 'kabar--ok');
+    k.hidden = false;
+    clearTimeout(timerKabar);
+    if (!galat) timerKabar = setTimeout(function () { k.hidden = true; }, 6000);
+  }
+
+  function tanggalPendek(iso) {
+    if (!iso) return '';
+    try { return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); } catch (e) { return iso; }
+  }
+
+  /* ---------- Tampilan per tempat PKL ---------- */
+  function barisMurid(item) {
+    var m = item.murid;
+    var terakhir = PKLMonitor.terbaru(item.kunjungan);
+    var li = el('li', 'tempat__murid');
+    var tautan = el('a', 'tempat__nama-murid');
+    tautan.href = '/PKL/pembimbing/siswa/?id=' + encodeURIComponent(m.id);
+    tautan.appendChild(el('span', 'tempat__nm', m.nama));
+    tautan.appendChild(el('span', 'tempat__kelas', m.kelas));
+    li.appendChild(tautan);
+    li.appendChild(el('span', 'tag ' + (terakhir ? 'tag--ok' : 'tag--belum'),
+      terakhir ? 'Sudah dikunjungi · ' + tanggalPendek(terakhir.tanggal) : 'Belum dikunjungi'));
+    var alasan = peringatan(item);
+    if (alasan.length) {
+      var p = el('span', 'tag tag--perhatian', 'Perlu perhatian');
+      p.title = alasan.join('; ');
+      li.appendChild(p);
+    }
+    return li;
+  }
+
+  function blokTempat(g) {
+    var ada = !!g.kunci;
+    var nama = ada ? ((g.tempat && g.tempat.nama) || 'Tempat PKL') : 'Belum punya tempat PKL';
+    var s = el('section', 'tempat');
+    var kep = el('div', 'tempat__kepala');
+    var judul = el('div', 'tempat__judul');
+    judul.appendChild(el('h2', 'tempat__nama', nama));
+    var rincian = ada && g.tempat
+      ? [g.tempat.alamat, g.tempat.pendamping && 'Pendamping: ' + g.tempat.pendamping, g.tempat.kontak].filter(Boolean).join(' · ')
+      : 'Isi tempat PKL murid ini lewat panitia.';
+    if (rincian) judul.appendChild(el('p', 'tempat__rincian', rincian));
+    kep.appendChild(judul);
+    if (ada) {
+      var catat = el('button', 'tombol tombol--utama tombol--kecil', 'Catat kunjungan');
+      catat.type = 'button';
+      catat.addEventListener('click', function () { dialogKunjungan(g); });
+      kep.appendChild(catat);
+    }
+    s.appendChild(kep);
+
+    var jml = g.items.length;
+    var progres = el('div', 'tempat__progres');
+    var bar = el('span', 'tempat__bar');
+    bar.setAttribute('aria-hidden', 'true');
+    var isi = el('span', 'tempat__isi');
+    isi.style.width = Math.round((g.sudah / jml) * 100) + '%';
+    bar.appendChild(isi);
+    progres.appendChild(bar);
+    progres.appendChild(el('span', 'tempat__ket', g.sudah + ' dari ' + jml + ' murid sudah dikunjungi' + (g.terakhir ? ' · terakhir ' + tanggalPendek(g.terakhir) : '')));
+    s.appendChild(progres);
+
+    var ul = el('ul', 'tempat__daftar');
+    g.items.forEach(function (it) { ul.appendChild(barisMurid(it)); });
+    s.appendChild(ul);
+    return s;
+  }
+
+  /* ---------- Dialog catat kunjungan untuk satu tempat ---------- */
+  function pilihan(nilaiLabel, awal) {
+    var s = el('select', 'field__input field__input--polos');
+    var k = el('option', null, '— pilih —');
+    k.value = '';
+    s.appendChild(k);
+    nilaiLabel.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; s.appendChild(op); });
+    if (awal) s.value = awal;
+    return s;
+  }
+
+  function dialogKunjungan(g) {
+    var dlg = el('dialog', 'dlg');
+    dlg.setAttribute('aria-labelledby', 'dlg-kunj');
+    var kep = el('div', 'dlg__kepala');
+    var h = el('h2', 'dlg__judul', 'Catat kunjungan: ' + ((g.tempat && g.tempat.nama) || ''));
+    h.id = 'dlg-kunj';
+    kep.appendChild(h);
+    var tutup = el('button', 'dlg__tutup', '×');
+    tutup.type = 'button';
+    tutup.setAttribute('aria-label', 'Tutup');
+    tutup.addEventListener('click', function () { dlg.close(); });
+    kep.appendChild(tutup);
+    dlg.appendChild(kep);
+    dlg.addEventListener('close', function () { dlg.remove(); });
+
+    var form = el('form', 'dlg__isi');
+    form.noValidate = true;
+    var kontrol = {}, pesan = {};
+    function kotak(kunci, label, input, lebar) {
+      var k = el('div', 'field' + (lebar ? ' field--lebar' : ''));
+      var lab = el('label', 'field__label', label);
+      input.id = 'kj-' + kunci;
+      lab.setAttribute('for', input.id);
+      k.appendChild(lab);
+      k.appendChild(input);
+      var e = el('p', 'field__error');
+      e.hidden = true;
+      e.id = 'kj-e-' + kunci;
+      input.setAttribute('aria-describedby', e.id);
+      k.appendChild(e);
+      kontrol[kunci] = input;
+      pesan[kunci] = e;
+      form.appendChild(k);
+    }
+
+    var tgl = el('input', 'field__input field__input--polos');
+    tgl.type = 'date';
+    tgl.value = hariIni();
+    tgl.max = hariIni();
+    kotak('tanggal', 'Tanggal kunjungan', tgl);
+    kotak('kehadiran', 'Kehadiran murid saat dikunjungi',
+      pilihan(PKLMonitor.KEHADIRAN.map(function (x) { return [x.nilai, x.label]; }), 'hadir'));
+    var skala = Object.keys(PKLMonitor.SKALA).map(function (n) { return [n, n + ' — ' + PKLMonitor.SKALA[n]]; });
+    kotak('sikap', 'Sikap dan disiplin murid', pilihan(skala));
+    kotak('kesesuaian', 'Kesesuaian tugas dengan kompetensi', pilihan(skala));
+    var cat = el('textarea', 'field__input field__input--teks');
+    cat.rows = 3;
+    cat.maxLength = PKLMonitor.MAKS_CATATAN;
+    cat.placeholder = 'Apa yang dilihat dan dibicarakan saat kunjungan';
+    kotak('catatan', 'Catatan kunjungan', cat, true);
+    var tin = el('textarea', 'field__input field__input--teks');
+    tin.rows = 2;
+    tin.maxLength = PKLMonitor.MAKS_TINDAK;
+    tin.placeholder = 'Kosongkan bila tidak ada';
+    kotak('tindak_lanjut', 'Tindak lanjut', tin, true);
+
+    /* murid yang ikut dicatat: yang belum dikunjungi dicentang lebih dulu */
+    var set = el('fieldset', 'field field--lebar tempat__pilih');
+    set.appendChild(el('legend', 'field__label', 'Murid yang dikunjungi'));
+    var cek = [];
+    g.items.forEach(function (it) {
+      var sudah = PKLMonitor.terbaru(it.kunjungan);
+      var baris = el('label', 'field__cek');
+      var cb = el('input');
+      cb.type = 'checkbox';
+      cb.checked = g.belum === 0 || !sudah;
+      cb.value = it.murid.id;
+      baris.appendChild(cb);
+      baris.appendChild(document.createTextNode(' ' + it.murid.nama + ' (' + it.murid.kelas + ')' + (sudah ? ' — sudah dikunjungi' : '')));
+      set.appendChild(baris);
+      cek.push(cb);
+    });
+    var semuaBtn = el('button', 'link-btn');
+    semuaBtn.type = 'button';
+    function labelSemua() { semuaBtn.textContent = cek.every(function (c) { return c.checked; }) ? 'Kosongkan semua' : 'Pilih semua'; }
+    semuaBtn.addEventListener('click', function () {
+      var penuh = cek.every(function (c) { return c.checked; });
+      cek.forEach(function (c) { c.checked = !penuh; });
+      labelSemua();
+    });
+    cek.forEach(function (c) { c.addEventListener('change', labelSemua); });
+    labelSemua();
+    set.appendChild(semuaBtn);
+    var ePilih = el('p', 'field__error');
+    ePilih.hidden = true;
+    set.appendChild(ePilih);
+    form.appendChild(set);
+
+    var galat = el('p', 'form-error', '');
+    galat.hidden = true;
+    galat.setAttribute('role', 'alert');
+    form.appendChild(galat);
+
+    var kaki = el('div', 'dlg__kaki');
+    var batal = el('button', 'tombol', 'Batal');
+    batal.type = 'button';
+    batal.addEventListener('click', function () { dlg.close(); });
+    var simpan = el('button', 'tombol tombol--utama', 'Simpan kunjungan');
+    simpan.type = 'submit';
+    kaki.appendChild(batal);
+    kaki.appendChild(simpan);
+    form.appendChild(kaki);
+    dlg.appendChild(form);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = {};
+      Object.keys(kontrol).forEach(function (k) { input[k] = kontrol[k].value; });
+      var v = PKLMonitor.validasiKunjungan(input, hariIni());
+      Object.keys(pesan).forEach(function (k) {
+        pesan[k].textContent = v.galat[k] || '';
+        pesan[k].hidden = !v.galat[k];
+        kontrol[k].setAttribute('aria-invalid', v.galat[k] ? 'true' : 'false');
+      });
+      var ids = cek.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      ePilih.textContent = ids.length ? '' : 'Pilih minimal satu murid.';
+      ePilih.hidden = ids.length > 0;
+      var pertama = Object.keys(v.galat)[0];
+      if (pertama) { kontrol[pertama].focus(); return; }
+      if (!ids.length) { cek[0].focus(); return; }
+
+      galat.hidden = true;
+      simpan.disabled = true;
+      batal.disabled = true;
+      simpan.textContent = 'Menyimpan…';
+      /* admin: kunjungan dicatat atas nama pembimbing tiap murid */
+      var atasNama = null;
+      if (peranSaya === 'admin') {
+        atasNama = {};
+        g.items.forEach(function (it) { atasNama[it.murid.id] = it.murid.pembimbing_id; });
+      }
+      PKLData.simpanKunjunganBanyak(ids, v.nilai, atasNama).then(function (n) {
+        dlg.close();
+        kabar(n + ' kunjungan dicatat untuk ' + ((g.tempat && g.tempat.nama) || 'tempat ini') + '.', false);
+        muat();
+      }).catch(function (err) {
+        galat.textContent = (err && err.message) || 'Kunjungan belum bisa disimpan. Coba lagi.';
+        galat.hidden = false;
+        simpan.disabled = false;
+        batal.disabled = false;
+        simpan.textContent = 'Simpan kunjungan';
+      });
+    });
+
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    kontrol.sikap.focus();
+  }
+
+  /* ---------- Saring & gambar ---------- */
   function lolos(item, f) {
     if (!f) return true;
     if (f === '__perhatian') return peringatan(item).length > 0;
@@ -108,9 +344,15 @@
     var f = $('f-status').value;
     var hasil = PKLKontrol.cari(semua, $('f-cari').value).filter(function (it) { return lolos(it, f); });
     daftar.textContent = '';
-    hasil.map(function (it, i) { return { it: it, i: i }; })
-      .sort(function (a, b) { return bobot(a.it) - bobot(b.it) || a.i - b.i; })
-      .forEach(function (x) { daftar.appendChild(kartu(x.it)); });
+    var perTempat = $('f-tampil').value === 'tempat';
+    daftar.className = perTempat ? 'tempat-daftar' : 'grid';
+    if (perTempat) {
+      PKLMonitor.kelompokTempat(hasil).forEach(function (g) { daftar.appendChild(blokTempat(g)); });
+    } else {
+      hasil.map(function (it, i) { return { it: it, i: i }; })
+        .sort(function (a, b) { return bobot(a.it) - bobot(b.it) || a.i - b.i; })
+        .forEach(function (x) { daftar.appendChild(kartu(x.it)); });
+    }
     $('tidak-hasil').hidden = hasil.length > 0 || !semua.length;
   }
 
@@ -157,6 +399,7 @@
   isiFilter();
   $('f-cari').addEventListener('input', gambar);
   $('f-status').addEventListener('change', gambar);
+  $('f-tampil').addEventListener('change', gambar);
 
   /* ?filter=perhatian | belum  (dari menu samping) */
   var FILTER_MENU = { perhatian: '__perhatian', belum: '__belum_dikunjungi' };
@@ -164,6 +407,7 @@
   if (awal) $('f-status').value = awal;
 
   PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
+    peranSaya = profil.peran;
     PKLKepala.pasang(profil);
     muat();
   });

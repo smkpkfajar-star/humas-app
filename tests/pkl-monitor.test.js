@@ -78,3 +78,37 @@ test('validasiKunjungan menolak teks terlalu panjang', () => {
   assert.ok(M.validasiKunjungan({ ...sah, tindak_lanjut: 'x'.repeat(2001) }, '2026-08-01').galat.tindak_lanjut);
   assert.equal(M.validasiKunjungan({ ...sah, catatan: 'x'.repeat(4000) }, '2026-08-01').ok, true);
 });
+
+/* ---------- pengelompokan per tempat PKL ---------- */
+const murid = (id, tempatId) => ({ murid: { id, tempat_id: tempatId }, tempat: tempatId ? { id: tempatId, nama: 'T-' + tempatId } : null });
+const dgn = (it, tanggal) => Object.assign({}, it, { kunjungan: tanggal ? [{ tanggal }] : [] });
+
+test('kelompokTempat mengelompokkan murid per tempat dan menghitung sudah/belum', () => {
+  const g = M.kelompokTempat([
+    dgn(murid('a', 'x'), '2026-08-01'), dgn(murid('b', 'x'), null), dgn(murid('c', 'y'), '2026-08-05')
+  ]);
+  const x = g.find((k) => k.kunci === 'x');
+  assert.equal(x.items.length, 2);
+  assert.equal(x.sudah, 1);
+  assert.equal(x.belum, 1);
+  assert.equal(x.terakhir, '2026-08-01');
+});
+test('kelompokTempat mendahulukan tempat yang masih punya murid belum dikunjungi', () => {
+  const g = M.kelompokTempat([
+    dgn(murid('a', 'aaa'), '2026-08-01'), dgn(murid('b', 'bbb'), null)
+  ]);
+  assert.deepEqual(g.map((k) => k.kunci), ['bbb', 'aaa']);
+});
+test('kelompokTempat menaruh murid tanpa tempat di paling akhir', () => {
+  const g = M.kelompokTempat([dgn(murid('a', null), null), dgn(murid('b', 'zzz'), '2026-08-01')]);
+  assert.deepEqual(g.map((k) => k.kunci), ['zzz', '']);
+});
+test('kelompokTempat: kunjungan terakhir diambil dari tanggal terbesar', () => {
+  const it = murid('a', 'x');
+  it.kunjungan = [{ tanggal: '2026-08-01' }, { tanggal: '2026-09-10' }];
+  assert.equal(M.kelompokTempat([it])[0].terakhir, '2026-09-10');
+});
+test('kelompokTempat pada daftar kosong mengembalikan []', () => {
+  assert.deepEqual(M.kelompokTempat([]), []);
+  assert.deepEqual(M.kelompokTempat(null), []);
+});
