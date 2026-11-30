@@ -18,6 +18,7 @@ dan hapus setelah dipakai. Pesan galat hanya menyebut nomor baris, tidak menyebu
 import argparse
 import csv
 import datetime
+import difflib
 import os
 import re
 import secrets
@@ -145,6 +146,8 @@ def baca_lembar(path):
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     murid, kejadian = [], []
     try:
+        if 'DATA SISWA' in wb.sheetnames and 'PEMBAGIAN PEMBIMBING' in wb.sheetnames:
+            return _baca_master(wb['DATA SISWA'], wb['PEMBAGIAN PEMBIMBING'])
         for ws in wb.worksheets:
             kepala_murid = _cari_kepala(ws, JUDUL_MURID) if not murid else None
             if kepala_murid and 'tempat' in kepala_murid[1].values():
@@ -178,12 +181,105 @@ def baca_lembar(path):
         wb.close()
     if not murid:
         raise ValueError('Lembar murid tidak ditemukan (butuh baris judul dengan "Nama Murid", "Tempat PKL", dst.)')
-    return {'murid': murid, 'kejadian': kejadian}
+    return {'murid': murid, 'kejadian': kejadian, 'tempat': {}, 'peringatan': []}
+
+
+def _kunci_nama(s):
+    return _spasi(s).lower()
+
+
+def _peta_judul(ws, _=None):
+    for baris in ws.iter_rows(min_row=1, max_row=1, values_only=True):
+        return {_spasi(_teks(c)).lower(): i for i, c in enumerate(baris) if _teks(c)}
+    return {}
+
+
+def _baca_master(ws_siswa, ws_bagi):
+    """Format MASTER penempatan: sheet DATA SISWA (murid + tempat + kontak DU/DI) dan PEMBAGIAN PEMBIMBING
+    (nama guru hanya pada baris pertama tiap blok; murid di kolom 'Nama Siswa'). Kolom kontrol dibiarkan
+    kosong (diisi guru lewat aplikasi). Kolom STATUS sheet murid berisi catatan bebas dan diabaikan."""
+    peta = _peta_judul(ws_siswa)
+    wajib = ('nama', 'kelas', 'nama du/di')
+    if any(k not in peta for k in wajib):
+        raise ValueError('Sheet DATA SISWA harus punya kolom NAMA, KELAS, dan Nama DU/DI')
+
+    def sel(baris, judul):
+        i = peta.get(judul)
+        return _spasi(_teks(baris[i])) if i is not None and i < len(baris) else ''
+
+    peringatan, murid, tempat, dilaporkan = [], [], {}, set()
+    for no, baris in enumerate(ws_siswa.iter_rows(min_row=2, values_only=True), start=2):
+        nama = sel(baris, 'nama')
+        if not nama:
+            continue
+        d = {k: '' for k in JUDUL_MURID.values()}
+        d.update(nama=nama, kelas=sel(baris, 'kelas'), tempat=sel(baris, 'nama du/di'), baris=no)
+        murid.append(d)
+        pendamping = sel(baris, 'narahubung du/di')
+        if pendamping and sel(baris, 'jabatan'):
+            pendamping += ' (%s)' % sel(baris, 'jabatan')
+        info = {'alamat': sel(baris, 'alamat'), 'kontak': sel(baris, 'kontak narahubung du/di'),
+                'pendamping': pendamping}
+        if not d['tempat']:
+            continue
+        ada = tempat.setdefault(d['tempat'], {'alamat': '', 'kontak': '', 'pendamping': ''})
+        beda = False
+        for k, v in info.items():
+            if v and not ada[k]:
+                ada[k] = v
+            elif v and ada[k] != v:
+                beda = True
+        if beda and d['tempat'] not in dilaporkan:
+            dilaporkan.add(d['tempat'])
+            peringatan.append('tempat "%s": data alamat/kontak berbeda antar murid; dipakai isian pertama yang terisi'
+                              % d['tempat'])
+
+    # Pembagian pembimbing -> guru per murid
+    pb = _peta_judul(ws_bagi)
+    ig, im = pb.get('nama guru pembimbing'), pb.get('nama siswa')
+    if ig is None or im is None:
+        raise ValueError('Sheet PEMBAGIAN PEMBIMBING harus punya kolom "Nama Guru Pembimbing" dan "Nama Siswa"')
+    oleh_nama = {}
+    for m in murid:
+        oleh_nama.setdefault(_kunci_nama(m['nama']), m)
+    sudah = {}
+    guru = ''
+    for no, baris in enumerate(ws_bagi.iter_rows(min_row=2, values_only=True), start=2):
+        g = _spasi(_teks(baris[ig])) if ig < len(baris) else ''
+        if g and not g.lower().startswith('jumlah'):
+            guru = g
+        nama = _spasi(_teks(baris[im])) if im < len(baris) else ''
+        if not nama or nama.isdigit():
+            continue
+        m = oleh_nama.get(_kunci_nama(nama))
+        if m is None:
+            sisa = [k for k, v in oleh_nama.items() if id(v) not in sudah]
+            dekat = difflib.get_close_matches(_kunci_nama(nama), sisa, n=1, cutoff=0.9)
+            if dekat:
+                m = oleh_nama[dekat[0]]
+                peringatan.append('PEMBAGIAN PEMBIMBING baris %d: nama hampir sama, dicocokkan dengan DATA SISWA baris %d'
+                                  % (no, m['baris']))
+        if m is None:
+            peringatan.append('PEMBAGIAN PEMBIMBING baris %d: murid tidak ada di DATA SISWA (diabaikan)' % no)
+            continue
+        if id(m) in sudah:
+            peringatan.append('PEMBAGIAN PEMBIMBING baris %d: murid sudah dibagi pada baris %d; dipakai yang terakhir'
+                              % (no, sudah[id(m)]))
+        sudah[id(m)] = no
+        m['guru'] = guru
+    return {'murid': murid, 'kejadian': [], 'tempat': tempat, 'peringatan': peringatan}
+
+
+def buang_tanpa_guru(data):
+    """-> (data baru tanpa murid yang belum punya guru, daftar nomor barisnya)."""
+    dilewati = [m['baris'] for m in data['murid'] if not m['guru']]
+    baru = dict(data, murid=[m for m in data['murid'] if m['guru']])
+    return baru, dilewati
 
 
 def validasi_lembar(data):
     """-> (galat, peringatan). Semua pesan memuat nomor baris dan TIDAK memuat nama murid."""
-    galat, peringatan = [], []
+    galat, peringatan = [], list(data.get('peringatan', []))
     terlihat = {}
     for m in data['murid']:
         no = m['baris']
@@ -222,7 +318,7 @@ def validasi_lembar(data):
         if (k['nama'].lower(), k['kelas'].lower()) not in kunci_murid:
             galat.append('kejadian baris %d: murid (nama + kelas) tidak ada di lembar murid' % no)
     kosong = sum(1 for m in data['murid'] if not m['status_pkl'])
-    if kosong:
+    if 0 < kosong < len(data['murid']):
         peringatan.append('%d murid belum punya status PKL (dibiarkan kosong)' % kosong)
     return galat, peringatan
 
@@ -261,7 +357,9 @@ def buat_sql(data, akun):
     if tanpa_akun:
         raise ValueError('%d guru di lembar belum punya akun' % len(tanpa_akun))
 
-    tempat = sorted({m['tempat'] for m in data['murid']})
+    info = data.get('tempat', {})
+    tempat = [[t, info.get(t, {}).get('alamat', ''), info.get(t, {}).get('kontak', ''),
+               info.get(t, {}).get('pendamping', '')] for t in sorted({m['tempat'] for m in data['murid']})]
     kolom_m = ('nama', 'kelas', 'prodi', 'guru_user', 'tempat', 'buku_jurnal', 'tgl_ambil_jurnal', 'status_pkl',
                'tgl_mulai_pkl', 'penyerahan_resmi', 'tgl_penyerahan', 'mou', 'ba', 'bpjs', 'kendala', 'tindak_lanjut')
     murid = [[(prodi_dari_kelas(m['kelas']) if k == 'prodi' else guru_ke_user[m['guru']] if k == 'guru_user' else m[k])
@@ -279,7 +377,7 @@ def buat_sql(data, akun):
 -- ==========================================================================
 
 drop table if exists _tempat; drop table if exists _akun; drop table if exists _murid; drop table if exists _kejadian;
-create temp table _tempat (nama text);
+create temp table _tempat (nama text, alamat text, kontak text, pendamping text);
 create temp table _akun (peran text, username text, email text, nama text, sandi text);
 create temp table _murid (nama text, kelas text, prodi text, guru_user text, tempat text, buku_jurnal text,
   tgl_ambil_jurnal text, status_pkl text, tgl_mulai_pkl text, penyerahan_resmi text, tgl_penyerahan text,
@@ -293,14 +391,14 @@ insert into _akun values
 %s;
 insert into _murid values
 %s;
-""" % (_nilai([[t] for t in tempat]), _nilai(baris_akun), _nilai(murid))
+""" % (_nilai(tempat), _nilai(baris_akun), _nilai(murid))
     if kej:
         sql += "insert into _kejadian values\n%s;\n" % _nilai(kej)
 
     sql += """
 -- 1) Tempat PKL
-insert into public.tempat_pkl (nama)
-select nama from _tempat
+insert into public.tempat_pkl (nama, alamat, kontak, pendamping)
+select nama, nullif(alamat, ''), nullif(kontak, ''), nullif(pendamping, '') from _tempat
 on conflict (nama) do nothing;
 
 -- 2) Akun guru (pembimbing) dan panitia (admin)
@@ -381,6 +479,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='Buat SQL impor awal dari lembar kontrol PKL')
     ap.add_argument('berkas', help='lembar kontrol (.xlsx)')
     ap.add_argument('--panitia', default='', help='"Nama Satu=user.satu;Nama Dua=user.dua" (akun panitia/admin)')
+    ap.add_argument('--lewati-tanpa-guru', action='store_true',
+                    help='lewati murid yang belum punya guru (dilaporkan per nomor baris) alih-alih berhenti')
     ap.add_argument('--keluar', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hasil'),
                     help='folder hasil (bawaan: supabase/impor/hasil)')
     arg = ap.parse_args(argv)
@@ -391,6 +491,10 @@ def main(argv=None):
     except (ValueError, OSError) as e:
         print('GAGAL:', e)
         return 1
+    if arg.lewati_tanpa_guru:
+        data, dilewati = buang_tanpa_guru(data)
+        if dilewati:
+            print('Dilewati (belum punya guru, tambahkan lewat aplikasi/SQL nanti): baris %s' % ', '.join(map(str, dilewati)))
     galat, peringatan = validasi_lembar(data)
     for p in peringatan:
         print('Peringatan -', p)
@@ -418,6 +522,7 @@ def main(argv=None):
     tempat = {m['tempat'] for m in data['murid']}
     print('OK: %d murid, %d guru, %d panitia, %d tempat PKL, %d kejadian.' % (
         len(data['murid']), len(guru), len(panitia), len(tempat), len(data['kejadian'])))
+    print('Kolom kontrol (jurnal, status, MoU, BA, BPJS, ...) dibiarkan kosong untuk diisi guru/panitia di aplikasi.')
     print('SQL          :', os.path.join(arg.keluar, 'impor-lembar.sql'))
     print('Daftar sandi :', os.path.join(arg.keluar, 'daftar-sandi.csv'))
     print('Hapus kedua berkas itu setelah SQL dijalankan dan sandi dibagikan.')

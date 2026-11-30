@@ -217,5 +217,114 @@ class BuatSql(unittest.TestCase):
         self.assertEqual(i, sorted(i))
 
 
+# ---------------------------------------------------------------- format MASTER penempatan
+KEPALA_DS = ['NO', 'NAMA', 'KELAS', 'NISN', 'KONTAK PERSON', 'Nama DU/DI', 'Narahubung DU/DI', 'Jabatan',
+             'Kontak Narahubung DU/DI', 'Alamat', 'STATUS']
+KEPALA_PP = ['No', 'Nama Guru Pembimbing', 'Mapel', 'Domisili/Alamat Rumah', 'JP Kelas XII',
+             'Alokasi Siswa Bimbingan', 'Nama Siswa', 'Nama DU/DI', 'Kelas']
+
+
+def ds(nama, kelas='XII RPL', tempat='PT Maju', narahubung='Bu Ani', jabatan='HRD', kontak='0811', alamat='Jl. A 1',
+       status=None):
+    return [1, nama, kelas, None, None, tempat, narahubung, jabatan, kontak, alamat, status]
+
+
+def pp(guru, siswa, tempat='PT Maju'):
+    return [None, guru, None, None, None, None, siswa, tempat, None]
+
+
+def buat_master(murid_rows, pp_rows):
+    import openpyxl
+    wb = openpyxl.Workbook()
+    info = wb.active
+    info.title = 'INFORMASI'
+    info.append([None, 'Total Siswa :', '2'])
+    a = wb.create_sheet('DATA SISWA')
+    a.append(KEPALA_DS)
+    for r in murid_rows:
+        a.append(r)
+    b = wb.create_sheet('PEMBAGIAN PEMBIMBING')
+    b.append(KEPALA_PP)
+    for r in pp_rows:
+        b.append(r)
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, 'master.xlsx')
+    wb.save(p)
+    return p
+
+
+class BacaMaster(unittest.TestCase):
+    def _baca(self, murid_rows, pp_rows):
+        return L.baca_lembar(buat_master(murid_rows, pp_rows))
+
+    def test_murid_guru_tempat_dan_kontak(self):
+        d = self._baca(
+            [ds('MURID SATU '), ds('Murid Dua', tempat='CV Jaya')],
+            [pp('Siti Suryani,S.S', 'Murid Satu'), ['', 'Jumlah DU/DI: 1', None, None, None, None, None, None, None],
+             pp(None, 'MURID DUA', 'CV Jaya'), [None, None, None, None, None, None, '116', None, None]])
+        self.assertEqual([m['nama'] for m in d['murid']], ['MURID SATU', 'Murid Dua'])
+        self.assertEqual([m['guru'] for m in d['murid']], ['Siti Suryani,S.S', 'Siti Suryani,S.S'])
+        self.assertEqual(d['murid'][0]['baris'], 2)
+        self.assertEqual(d['murid'][0]['status_pkl'], '')
+        t = d['tempat']['PT Maju']
+        self.assertEqual((t['alamat'], t['kontak'], t['pendamping']), ('Jl. A 1', '0811', 'Bu Ani (HRD)'))
+        self.assertEqual(d['kejadian'], [])
+
+    def test_status_catatan_liar_tidak_jadi_status_pkl(self):
+        d = self._baca([ds('Murid Satu', status='baru 1 orang')], [pp('Guru A', 'Murid Satu')])
+        self.assertEqual(d['murid'][0]['status_pkl'], '')
+        self.assertEqual(L.validasi_lembar(d)[0], [])
+
+    def test_salah_ketik_dicocokkan_dengan_peringatan_tanpa_nama(self):
+        d = self._baca([ds('Levynand Frilian')], [pp('Guru A', 'Levynanda Frilian')])
+        self.assertEqual(d['murid'][0]['guru'], 'Guru A')
+        self.assertTrue(any('baris 2' in w for w in d['peringatan']))
+        self.assertFalse(any('Levynand' in w for w in d['peringatan']))
+
+    def test_murid_tanpa_guru_jadi_galat_bernomor_baris(self):
+        d = self._baca([ds('Murid Satu'), ds('Murid Dua')], [pp('Guru A', 'Murid Satu')])
+        galat, _ = L.validasi_lembar(d)
+        self.assertEqual(len(galat), 1)
+        self.assertIn('baris 3', galat[0])
+        self.assertIn('guru', galat[0])
+
+    def test_buang_tanpa_guru(self):
+        d = self._baca([ds('Murid Satu'), ds('Murid Dua')], [pp('Guru A', 'Murid Satu')])
+        baru, dilewati = L.buang_tanpa_guru(d)
+        self.assertEqual([m['nama'] for m in baru['murid']], ['Murid Satu'])
+        self.assertEqual(dilewati, [3])
+        self.assertEqual(L.validasi_lembar(baru)[0], [])
+
+    def test_tempat_ganda_digabung_dengan_peringatan(self):
+        d = self._baca(
+            [ds('A', tempat='PT X', kontak='', alamat='Jl. 1'), ds('B', tempat='PT X', kontak='0822', alamat='Jl. 2')],
+            [pp('Guru A', 'A', 'PT X'), pp(None, 'B', 'PT X')])
+        t = d['tempat']['PT X']
+        self.assertEqual(t['kontak'], '0822')
+        self.assertEqual(t['alamat'], 'Jl. 1')
+        self.assertTrue(any('PT X' in w and 'berbeda' in w for w in d['peringatan']))
+
+    def test_peringatan_tempat_berbeda_hanya_sekali(self):
+        d = self._baca(
+            [ds(n, tempat='PT X', alamat=a) for n, a in (('A', 'Jl. 1'), ('B', 'Jl. 2'), ('C', 'Jl. 3'))],
+            [pp('Guru A', 'A', 'PT X'), pp(None, 'B', 'PT X'), pp(None, 'C', 'PT X')])
+        self.assertEqual(sum('PT X' in w for w in d['peringatan']), 1)
+
+    def test_pp_tak_dikenal_diabaikan_dengan_peringatan(self):
+        d = self._baca([ds('Murid Satu')], [pp('Guru A', 'Murid Satu'), pp(None, 'Orang Asing')])
+        self.assertEqual(len(d['murid']), 1)
+        self.assertEqual(len(d['peringatan']), 1)
+        self.assertNotIn('Orang Asing', d['peringatan'][0])
+
+    def test_sql_memuat_alamat_kontak_pendamping(self):
+        d = self._baca([ds('Murid Satu')], [pp('Guru A', 'Murid Satu')])
+        akun = L.buat_akun(['Guru A'], {})
+        sql = L.buat_sql(d, akun)
+        self.assertIn("'Jl. A 1'", sql)
+        self.assertIn("'0811'", sql)
+        self.assertIn("'Bu Ani (HRD)'", sql)
+        self.assertIn('insert into public.tempat_pkl (nama, alamat, kontak, pendamping)', sql)
+
+
 if __name__ == '__main__':
     unittest.main()
