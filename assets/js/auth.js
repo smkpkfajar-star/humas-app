@@ -6,7 +6,7 @@
    Ini BUKAN pengaman: siapa pun bisa melewatinya.
 
    Pemakaian di halaman layanan (di <head>):
-     <script src="/auth.js"></script>
+     <script src="/assets/js/auth.js"></script>
      <script>var AUTH = buatAuth({ kode: 'KI', dasar: '/KI/' }); AUTH.wajibMasuk();</script>
 
    Saat backend siap, cukup ganti isi `masuk()` dan `keluar()` (tanda TODO BACKEND).

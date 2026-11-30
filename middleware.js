@@ -17,7 +17,7 @@
    tertutup untuk SEMUA orang (aman secara bawaan).
 
    SAAT RILIS: hapus folder layanan dari `matcher` di bawah, dan dari
-   BELUM_RILIS di rilis.js.
+   BELUM_RILIS di assets/js/rilis.js.
    ========================================================================== */
 
 export const config = {

@@ -3,22 +3,22 @@
 
 <head>
     <meta charset="utf-8">
-    <!-- Belum rilis: dialihkan ke Home (lihat /rilis.js) -->
-    <script src="/rilis.js"></script>
+    <!-- Belum rilis: dialihkan ke Home (lihat /assets/js/rilis.js) -->
+    <script src="/assets/js/rilis.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Tracer Study — Superapp Humas</title>
     <meta name="description" content="Tracer Study alumni SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#A8520E">
     <meta name="color-scheme" content="only light">
-    <link rel="icon" href="/PKL/laporan_PKL/assets/logo-sekolah.png" type="image/png">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="/portal.css">
-    <link rel="stylesheet" href="/animasi.css">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
     <!-- Wajib login: belum masuk -> dialihkan ke /Tracer/masuk/ sebelum halaman tampil -->
-    <script src="/auth.js"></script>
+    <script src="/assets/js/auth.js"></script>
     <script>var AUTH = buatAuth({ kode: 'Tracer', dasar: '/Tracer/' }); AUTH.wajibMasuk();</script>
 </head>
 
@@ -26,7 +26,7 @@
     <header class="top">
         <div class="wrap top__inner">
             <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
-                <img src="/PKL/laporan_PKL/assets/logo-sekolah.png" alt="" width="40" height="40">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
                 <span class="top__text">
                     <span class="top__title">Tracer Study</span>
                     <span class="top__sub">SMK Tamansiswa Jetis</span>
@@ -58,7 +58,7 @@
 
         <section class="hero">
             <div class="hero__text">
-                <p class="hero__eyebrow"><img src="/PKL/laporan_PKL/assets/logo-sekolah.png" alt="">Tracer Study</p>
+                <p class="hero__eyebrow"><img src="/assets/img/logo-sekolah.png" alt="">Tracer Study</p>
                 <h1>Tracer Study Alumni</h1>
                 <p class="hero__lead">Membantu sekolah menelusuri jejak alumni setelah lulus: bekerja, kuliah, atau berwirausaha.</p>
                 <ul class="hero__facts">
@@ -130,7 +130,7 @@
         </div>
     </footer>
 
-    <script src="/animasi.js"></script>
+    <script src="/assets/js/animasi.js"></script>
     <script>
         document.getElementById('year').textContent = new Date().getFullYear();
         AUTH.pasangKartuPengguna({ alumni: 'Alumni', humas: 'Petugas Humas' });

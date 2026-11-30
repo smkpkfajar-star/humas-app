@@ -2,7 +2,7 @@
    Penjaga halaman yang BELUM RILIS + mode pengembang (sisi browser)
    --------------------------------------------------------------------------
    Pasang paling atas di <head> (Home & setiap halaman layanan):
-     <script src="/rilis.js"></script>
+     <script src="/assets/js/rilis.js"></script>
 
    PENGAMAN UTAMA ada di server: middleware.js. Di Vercel, halaman yang belum
    rilis hanya dikirim bila browser membawa kunci pengembang yang benar
