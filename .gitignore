@@ -4,3 +4,4 @@ __pycache__/
 
 # Hasil impor akun (memuat kata sandi)
 supabase/impor/hasil/
+supabase/impor/data/
