@@ -32,7 +32,7 @@
   /* ---------- Kontrol penerjunan & monitoring (murid = data, bukan akun) ---------- */
   var KOLOM_MURID = 'id, nama, kelas, prodi, nis, pembimbing_id, tempat_id, buku_jurnal, tgl_ambil_jurnal, status_pkl, ' +
     'tgl_mulai_pkl, penyerahan_resmi, tgl_penyerahan, mou, ba, bpjs, kendala, tindak_lanjut, diperbarui_pada';
-  var KOLOM_TEMPAT = 'id, nama, alamat, kontak, pendamping';
+  var KOLOM_TEMPAT = '*'; /* semua kolom: juga isian tambahan DUDI bila migrasi sudah dijalankan */
   var KOLOM_KUNJUNGAN = '*'; /* semua kolom: juga bukti_path bila migrasi foto sudah dijalankan */
   var KOLOM_KEJADIAN = 'id, tanggal, siswa_id, pembimbing_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia, dibuat_pada, diubah_pada';
 

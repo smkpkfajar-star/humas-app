@@ -1610,3 +1610,30 @@ body.rel-mini .panel { --rel-w: 72px; }
 /* bila panel gagal dipasang: kembali ke tampilan sederhana tanpa sidebar */
 .panel-gagal .rel, .panel-gagal .panel__bar, .panel-gagal .rel__latar { display: none; }
 .panel-gagal .panel { display: block; }
+
+/* ==========================================================================
+   Halaman publik DUDI (/PKL/dudi/) dan dialog tautan DUDI
+   ========================================================================== */
+.dudi { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+.dudi__atas { background: #fff; border-bottom: 1px solid var(--border); }
+.dudi__atas-isi { display: flex; align-items: center; gap: var(--sp-3); max-width: 640px; margin: 0 auto; padding: var(--sp-3) var(--sp-4); }
+.dudi__atas-isi strong { display: block; line-height: 1.2; }
+.dudi__atas-isi span { display: block; font-size: .8rem; color: var(--text-2); }
+.dudi__isi { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-6); }
+.dudi__kartu { padding: var(--sp-6); border: 1px solid var(--border); border-radius: 18px; background: #fff; }
+.dudi__label { margin: 0 0 var(--sp-1); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.dudi__judul { margin: 0 0 var(--sp-3); font-size: 1.4rem; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.dudi__ket { margin: 0 0 var(--sp-5); color: var(--text-2); line-height: 1.55; }
+.dudi #form-dudi { display: grid; gap: var(--sp-5); }
+.dudi__kirim { width: 100%; min-height: 48px; }
+.dudi__catatan { margin: 0; font-size: .8rem; color: var(--text-2); text-align: center; }
+.dudi__kaki { padding: var(--sp-5) var(--sp-4); text-align: center; font-size: .8rem; color: var(--text-2); }
+.dudi .memuat__form { max-width: none; }
+@media (max-width: 560px) { .dudi__kartu { padding: var(--sp-5); } .dudi__judul { font-size: 1.25rem; } }
+
+.tdudi { align-content: start; grid-template-columns: minmax(0, 1fr); }
+.tdudi__ket { margin: 0; color: var(--text-2); font-size: .9rem; line-height: 1.55; }
+.tdudi__riwayat { margin: 0; font-size: .85rem; color: var(--text-2); }
+.tdudi__aksi { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.tdudi__pesan { margin: 0; }
+.tdudi__pesan--ok { padding: var(--sp-3) var(--sp-4); border-radius: 10px; background: var(--brand-tint); color: var(--brand-hover); font-weight: 600; font-size: .9rem; }

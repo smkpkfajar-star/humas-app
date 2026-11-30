@@ -169,24 +169,33 @@ test('kontrolBelumLengkap: daftar kolom yang masih kosong', () => {
 });
 
 /* ---------- guru melengkapi data tempat PKL ---------- */
-test('kelengkapanTempat: daftar isian yang masih kosong', () => {
+test('kelengkapanTempat: isian inti secara bawaan, isian tambahan bila diminta', () => {
   assert.deepEqual(K.kelengkapanTempat({}), ['alamat', 'kontak', 'pendamping']);
   assert.deepEqual(K.kelengkapanTempat({ alamat: 'Jl. A', kontak: '  ', pendamping: 'Pak B' }), ['kontak']);
   assert.deepEqual(K.kelengkapanTempat({ alamat: 'Jl. A', kontak: '0812', pendamping: 'Pak B' }), []);
   assert.deepEqual(K.kelengkapanTempat(null), ['alamat', 'kontak', 'pendamping']);
+  assert.deepEqual(K.kelengkapanTempat({ alamat: 'a', kontak: 'b', pendamping: 'c', email: 'x@y.id' }, true), ['jabatan_pendamping', 'bidang_usaha', 'jam_kerja']);
 });
 test('validasiTempat: dipangkas, kosong menjadi null, batas panjang diperiksa', () => {
-  const v = K.validasiTempat({ alamat: '  Jl. Kenanga 1  ', kontak: '081234567890', pendamping: '' });
+  const v = K.validasiTempat({ alamat: '  Jl. Kenanga 1  ', kontak: '081234567890', pendamping: '', email: ' info@maju.id ' });
   assert.equal(v.ok, true);
-  assert.deepEqual(v.nilai, { alamat: 'Jl. Kenanga 1', kontak: '081234567890', pendamping: null });
+  assert.equal(v.nilai.alamat, 'Jl. Kenanga 1');
+  assert.equal(v.nilai.kontak, '081234567890');
+  assert.equal(v.nilai.pendamping, null);
+  assert.equal(v.nilai.email, 'info@maju.id');
+  assert.equal(v.nilai.jam_kerja, null);
   assert.equal(v.peringatan, '');
-  const panjang = K.validasiTempat({ alamat: 'x'.repeat(501), kontak: '', pendamping: 'y'.repeat(201) });
+  const panjang = K.validasiTempat({ alamat: 'x'.repeat(501), pendamping: 'y'.repeat(201), jabatan_pendamping: 'z'.repeat(101), jam_kerja: 'j'.repeat(101) });
   assert.equal(panjang.ok, false);
   assert.match(panjang.galat.alamat, /maksimal 500/);
   assert.match(panjang.galat.pendamping, /maksimal 200/);
+  assert.match(panjang.galat.jabatan_pendamping, /maksimal 100/);
+  assert.match(panjang.galat.jam_kerja, /maksimal 100/);
 });
-test('validasiTempat: kontak yang bukan nomor hanya diberi peringatan, tidak ditolak', () => {
-  const v = K.validasiTempat({ alamat: '', kontak: 'lewat kantor saja', pendamping: '' });
+test('validasiTempat: email salah ditolak, kontak bukan nomor hanya diberi peringatan', () => {
+  assert.match(K.validasiTempat({ email: 'bukan-email' }).galat.email, /tidak sah/);
+  assert.equal(K.validasiTempat({ email: 'a@b.co' }).ok, true);
+  const v = K.validasiTempat({ kontak: 'lewat kantor saja' });
   assert.equal(v.ok, true);
   assert.match(v.peringatan, /Nomor tidak terbaca/);
   assert.equal(K.validasiTempat({ kontak: '0274 123456' }).peringatan, '');

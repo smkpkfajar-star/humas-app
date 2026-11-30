@@ -102,9 +102,23 @@
     siswa: { ambil: function (r) { return r.prodi || ''; }, opsi: PRODI.map(function (p) { return [p, p]; }).concat([['', 'Tanpa prodi']]) },
     kunjungan: { ambil: function (r) { return r.jenis || 'monitoring'; }, opsi: [['penerjunan', 'Penerjunan'], ['monitoring', 'Monitoring'], ['penarikan', 'Penarikan']] },
     kejadian: { ambil: function (r) { return r.status; }, opsi: [['Proses', 'Proses'], ['Selesai', 'Selesai']] },
+    dudi: { ambil: function (r) { return kurangTempat(r).length ? 'kurang' : 'lengkap'; }, opsi: [['kurang', 'Belum lengkap'], ['lengkap', 'Lengkap']] },
     laporan: { ambil: function (r) { return r.status; }, opsi: [['draf', 'Draf'], ['dikirim', 'Dikirim'], ['perlu_revisi', 'Perlu revisi'], ['disetujui', 'Disetujui']] },
     riwayat: { ambil: function (r) { return r.tabel; }, opsi: [['siswa', 'Murid'], ['kunjungan', 'Kunjungan'], ['log_kejadian', 'Kejadian'], ['tempat_pkl', 'Tempat PKL'], ['profil', 'Akun'], ['pkl_periode', 'Pengaturan'], ['laporan', 'Laporan']] }
   };
+
+  /** Isian inti data DUDI yang masih kosong (alamat, kontak, pendamping). */
+  function kurangTempat(r) {
+    return ['alamat', 'kontak', 'pendamping'].filter(function (k) { return !String(r[k] == null ? '' : r[k]).trim(); });
+  }
+
+  /** Teks status tautan DUDI sebuah tempat (x = baris tempat_tautan terbaru atau undefined). */
+  function statusTautan(x, sekarang) {
+    if (!x) return '';
+    var aktif = !x.dicabut && new Date(x.kedaluwarsa).getTime() > (sekarang || Date.now());
+    if (aktif) return x.dipakai_pada ? 'Diisi DUDI ' + tglIndo(String(x.dipakai_pada).slice(0, 10)) : 'Aktif sampai ' + tglIndo(String(x.kedaluwarsa).slice(0, 10));
+    return x.dipakai_pada ? 'Pernah diisi DUDI ' + tglIndo(String(x.dipakai_pada).slice(0, 10)) : 'Habis / dicabut';
+  }
 
   /** Jumlah murid berbeda yang punya kunjungan berjenis tertentu. */
   function jmlMurid(kunjungan, jenis) {
@@ -132,6 +146,7 @@
       ['Kejadian butuh bantuan (belum selesai)', d.kejadian.filter(function (k) { return k.butuh_bantuan && k.status !== 'Selesai'; }).length, true],
       ['Murid belum dikunjungi', d.siswa.filter(function (s) { return !dikunjungi[s.id]; }).length, true],
       ['Murid tanpa tempat PKL', d.siswa.filter(function (s) { return !s.tempat_id; }).length, true],
+      ['DUDI belum lengkap datanya', d.tempat.filter(function (x) { return kurangTempat(x).length; }).length, true],
       ['Pembimbing tanpa murid', pembimbing.filter(function (p) { return !punyaMurid[p.id]; }).length, true]
     ];
   }
@@ -178,7 +193,21 @@
         ['Alamat', function (r) { return r.alamat; }],
         ['Kontak', function (r) { return r.kontak; }],
         ['Pendamping', function (r) { return r.pendamping; }],
+        ['Jabatan pendamping', function (r) { return r.jabatan_pendamping; }],
+        ['Email', function (r) { return r.email; }],
+        ['Bidang usaha', function (r) { return r.bidang_usaha; }],
+        ['Jam kerja', function (r) { return r.jam_kerja; }],
         ['Jumlah murid', function (r, c) { return c.jmlTempat[r.id] || 0; }]
+      ] },
+      { id: 'dudi', judul: 'Data DUDI', sumber: 'tempat', kolom: [
+        ['Tempat PKL', function (r) { return r.nama; }],
+        ['Murid', function (r, c) { return c.jmlTempat[r.id] || 0; }],
+        ['Kelengkapan', function (r) { var k = kurangTempat(r); return k.length ? 'Kurang: ' + k.join(', ') : 'Lengkap'; }, 'lengkap_dudi'],
+        ['Alamat', function (r) { return r.alamat; }],
+        ['Kontak', function (r) { return r.kontak; }],
+        ['Pendamping', function (r) { return r.pendamping; }],
+        ['Email', function (r) { return r.email; }],
+        ['Tautan DUDI', function (r, c) { return statusTautan(c.tautan[r.id]); }, 'tautan_dudi']
       ] },
       { id: 'kunjungan', judul: 'Kunjungan', kolom: [
         ['Tanggal', function (r) { return tgl(r.tanggal); }],
@@ -222,9 +251,10 @@
 
   /** Konteks pencarian-nama dan hitungan untuk kolom turunan. */
   function buatKonteks(d) {
-    var c = { profil: {}, siswa: {}, tempat: {}, jmlMurid: {}, jmlTempat: {} };
+    var c = { profil: {}, siswa: {}, tempat: {}, tautan: {}, jmlMurid: {}, jmlTempat: {} };
     d.profil.forEach(function (p) { c.profil[p.id] = p; });
     d.tempat.forEach(function (t) { c.tempat[t.id] = t; });
+    (d.tautan || []).forEach(function (x) { if (!c.tautan[x.tempat_id]) c.tautan[x.tempat_id] = x; }); /* daftar sudah terbaru dulu */
     d.siswa.forEach(function (s) {
       c.siswa[s.id] = s;
       c.jmlMurid[s.pembimbing_id] = (c.jmlMurid[s.pembimbing_id] || 0) + 1;
@@ -292,7 +322,11 @@
         { k: 'nama', label: 'Nama tempat', tipe: 'teks', wajib: true, maks: 200 },
         { k: 'alamat', label: 'Alamat', tipe: 'area', maks: 500 },
         { k: 'kontak', label: 'Kontak', tipe: 'teks', maks: 120 },
-        { k: 'pendamping', label: 'Pendamping di tempat', tipe: 'teks', maks: 200 }
+        { k: 'pendamping', label: 'Pendamping di tempat', tipe: 'teks', maks: 200 },
+        { k: 'jabatan_pendamping', label: 'Jabatan pendamping', tipe: 'teks', maks: 100 },
+        { k: 'email', label: 'Email', tipe: 'teks', maks: 150, bantuan: 'Contoh: info@perusahaan.co.id' },
+        { k: 'bidang_usaha', label: 'Bidang usaha', tipe: 'teks', maks: 200 },
+        { k: 'jam_kerja', label: 'Jam kerja', tipe: 'teks', maks: 100 }
       ] },
       kunjungan: { kata: 'kunjungan', fields: [
         { k: 'tanggal', label: 'Tanggal', tipe: 'tanggal', wajib: true },
@@ -397,7 +431,8 @@
     kendala: 'Kendala', tindak_lanjut: 'Tindak lanjut', nama: 'Nama', kelas: 'Kelas', prodi: 'Prodi', nis: 'NIS', alamat: 'Alamat', kontak: 'Kontak',
     pendamping: 'Pendamping', tanggal: 'Tanggal', jenis: 'Jenis', kehadiran: 'Kehadiran', sikap: 'Sikap', kesesuaian: 'Kesesuaian', catatan: 'Catatan',
     kejadian: 'Kejadian', tindakan: 'Tindakan', butuh_bantuan: 'Butuh bantuan', status: 'Status', tanggapan_panitia: 'Tanggapan panitia',
-    peran: 'Peran', nomor_induk: 'Nama pengguna', mulai: 'Mulai', selesai: 'Selesai', maks_kunjungan: 'Batas kunjungan', bukti_path: 'Foto bukti'
+    peran: 'Peran', nomor_induk: 'Nama pengguna', mulai: 'Mulai', selesai: 'Selesai', maks_kunjungan: 'Batas kunjungan', bukti_path: 'Foto bukti',
+    jabatan_pendamping: 'Jabatan pendamping', email: 'Email', bidang_usaha: 'Bidang usaha', jam_kerja: 'Jam kerja'
   };
 
   /** '2026-12-05' -> '5 Des 2026'. */
@@ -586,12 +621,14 @@
   /** Warna lencana untuk sebuah nilai ('ok' | 'warn' | 'bahaya' | 'info' | 'netral'); '' bila nilai kosong. */
   function kelasLencana(kunci, nilai) {
     if (nilai === '' || nilai == null) return '';
+    if (kunci === 'tautan_dudi') return /^(Diisi|Pernah diisi)/.test(nilai) ? 'ok' : (/^Aktif/.test(nilai) ? 'info' : 'warn');
+    if (kunci === 'lengkap_dudi') return nilai === 'Lengkap' ? 'ok' : 'warn';
     var peta = LENCANA[kunci] || {};
     return peta[nilai] || (kunci === 'status_pkl' ? 'warn' : 'netral');
   }
 
   var api = {
-    antreanBantuan: antreanBantuan, keterlambatan: keterlambatan, pesanPengingat: pesanPengingat, rekapKelompok: rekapKelompok, rekapMurid: rekapMurid,
+    kurangTempat: kurangTempat, statusTautan: statusTautan, antreanBantuan: antreanBantuan, keterlambatan: keterlambatan, pesanPengingat: pesanPengingat, rekapKelompok: rekapKelompok, rekapMurid: rekapMurid,
     ringkasAudit: ringkasAudit, umurHari: umurHari, tglIndo: tglIndo, waktuLokal: waktuLokal,
     kelasLencana: kelasLencana, progresPembimbing: progresPembimbing, bandingkan: bandingkan, hitungTab: hitungTab, SARING: SARING,
     selCsv: selCsv, barisCsv: barisCsv, cocok: cocok, ringkasAdmin: ringkasAdmin,
@@ -609,7 +646,7 @@
   var KOLOM_BACA = {
     profil: 'id, nama, peran, prodi, nomor_induk',
     siswa: 'id, nama, kelas, prodi, pembimbing_id, tempat_id, status_pkl, tgl_mulai_pkl, tgl_ambil_jurnal, buku_jurnal, penyerahan_resmi, tgl_penyerahan, mou, ba, bpjs, kendala, tindak_lanjut',
-    tempat: 'id, nama, alamat, kontak, pendamping',
+    tempat: '*',
     kunjungan: 'id, siswa_id, pembimbing_id, tanggal, jenis, kehadiran, sikap, kesesuaian, catatan, tindak_lanjut',
     kejadian: 'id, tanggal, siswa_id, pembimbing_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia',
     laporan: 'id, siswa_id, status, dikirim_pada, diperbarui_pada'
@@ -617,7 +654,7 @@
   var URUT = { profil: 'nama', siswa: 'nama', tempat: 'nama', kunjungan: 'tanggal', kejadian: 'tanggal', laporan: 'diperbarui_pada' };
   var BISA_TAMBAH = { profil: 1, siswa: 1, tempat: 1, kunjungan: 1, kejadian: 1 };
   var BISA_UBAH = BISA_TAMBAH;
-  var NAMA_BARIS = { profil: 'akun', siswa: 'murid', tempat: 'tempat PKL', kunjungan: 'kunjungan', kejadian: 'kejadian', laporan: 'laporan', riwayat: 'riwayat' };
+  var NAMA_BARIS = { profil: 'akun', siswa: 'murid', tempat: 'tempat PKL', kunjungan: 'kunjungan', kejadian: 'kejadian', laporan: 'laporan', riwayat: 'riwayat', dudi: 'tempat PKL' };
   var data = null, konteks = null, tabs = definisiTab(), aktif = 'ringkasan', barisAktif = [], terpilih = {}, hal = 1, halP = 1, ukuran = 25, tabSaring = '', urut = { kolom: -1, arah: 'asc' };
 
   function el(tag, kelas, teks) {
@@ -649,7 +686,9 @@
     var pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1);
     var rw = await klien().from('audit_log').select('id, waktu, pelaku_nama, aksi, tabel, baris_id, subjek, perubahan, data').order('waktu', { ascending: false }).range(0, 999);
     d.riwayat = rw.error ? [] : rw.data;
-    d.riwayatAda = !rw.error; /* false: migrasi riwayat belum dijalankan */
+    d.riwayatAda = !rw.error;
+    var tt = await klien().from('tempat_tautan').select('tempat_id, kedaluwarsa, dicabut, dipakai_pada, dibuat_pada').order('dibuat_pada', { ascending: false });
+    d.tautan = tt.error ? [] : tt.data; /* kosong bila migrasi DUDI belum dijalankan */ /* false: migrasi riwayat belum dijalankan */
     d.periode = !pr.error && pr.data && pr.data.length ? pr.data[0] : null; /* null: migrasi kuota belum dijalankan */
     return d;
   }
@@ -657,6 +696,7 @@
   var KETERANGAN = {
     ringkasan: 'Pantau seluruh layanan PKL. Kelola data lewat menu di samping.',
     pengaturan: 'Masa PKL dan batas kunjungan per murid. Berlaku untuk semua pembimbing.',
+    dudi: 'Kelengkapan data DUDI. Klik tempat untuk melengkapi, atau buat tautan agar DUDI mengisinya sendiri.',
     bantuan: 'Kejadian yang meminta bantuan panitia. Tulis tanggapan lalu tandai selesai.',
     pengingat: 'Murid yang sudah lama tidak dikunjungi, per pembimbing, dengan pesan pengingat siap salin.',
     rekap: 'Rekap kunjungan dan kelengkapan kontrol untuk laporan. Bisa diunduh (CSV, terbuka di Excel) atau dicetak.',
@@ -677,7 +717,8 @@
 
   function pasangLencana() {
     if (!root.PKLKepala || !root.PKLKepala.lencana) return;
-    tabs.forEach(function (t) { if (t.kolom && data[t.id]) root.PKLKepala.lencana(t.id, data[t.id].length); });
+    tabs.forEach(function (t) { if (t.kolom && !t.sumber && data[t.id]) root.PKLKepala.lencana(t.id, data[t.id].length); });
+    root.PKLKepala.lencana('dudi', data.tempat.filter(function (x) { return kurangTempat(x).length; }).length);
     root.PKLKepala.lencana('bantuan', antreanBantuan(data, hariIniLokal()).menunggu.length);
     root.PKLKepala.lencana('pengingat', keterlambatan(data, hariIniLokal(), 30).length);
   }
@@ -968,6 +1009,7 @@
   function aksiBaris(id, baris) {
     var a = [];
     if (id === 'profil') a.push({ label: 'Ganti sandi', onKlik: function () { dialogSandi(baris); } });
+    if (id === 'tempat') a.push({ label: 'Tautan DUDI', onKlik: function () { root.PKLTautanDudi.buka({ tempat: baris }); } });
     a.push({ label: 'Hapus', bahaya: true, onKlik: function () { dialogHapus(id, baris); } });
     return a;
   }
@@ -1009,8 +1051,8 @@
     w.textContent = '';
     w.hidden = !def;
     if (!def) return;
-    var hitung = hitungTab(data[tab.id], def.ambil);
-    var semuaN = data[tab.id].length;
+    var hitung = hitungTab(data[tab.sumber || tab.id], def.ambil);
+    var semuaN = data[tab.sumber || tab.id].length;
     var daftar = [['', 'Semua', semuaN]].concat(def.opsi.filter(function (o) { return hitung[o[0]] || o[0] === tabSaring; }).map(function (o) { return [o[0], o[1], hitung[o[0]] || 0]; }));
     daftar.forEach(function (x) {
       var b = el('button', 'tab-garis', x[1]);
@@ -1044,7 +1086,8 @@
     var kata = $('f-cari').value;
     gambarTabSaring(tab);
     var def = SARING[tab.id];
-    var sumber = def && tabSaring ? data[tab.id].filter(function (r) { return def.ambil(r) === tabSaring; }) : data[tab.id];
+    var dasar = data[tab.sumber || tab.id];
+    var sumber = def && tabSaring ? dasar.filter(function (r) { return def.ambil(r) === tabSaring; }) : dasar;
     var semuaBaris = sumber.map(function (r) {
       return { r: r, teks: tab.kolom.map(function (k) { var v = k[1](r, konteks); return v == null ? '' : String(v); }) };
     });
@@ -1098,7 +1141,7 @@
         } else td.textContent = v;
         r.appendChild(td);
       });
-      r.addEventListener('click', function () { buka(tab.id, x.r); });
+      r.addEventListener('click', function () { buka(tab.sumber || tab.id, x.r); });
       badan.appendChild(r);
     });
     t.appendChild(badan);
@@ -1120,7 +1163,7 @@
         ps.appendChild(nilai);
         a.appendChild(ps);
       });
-      a.addEventListener('click', function () { buka(tab.id, x.r); });
+      a.addEventListener('click', function () { buka(tab.sumber || tab.id, x.r); });
       kw.appendChild(a);
     });
     $('jumlah').textContent = lolos.length === semuaBaris.length ? semuaBaris.length + ' baris' : lolos.length + ' dari ' + semuaBaris.length + ' baris';
@@ -1536,6 +1579,7 @@
       konteks = buatKonteks(d);
       $('panel').hidden = false;
       aktif = dariHash();
+      tabSaring = aktif === 'dudi' ? 'kurang' : '';
       pasangLencana();
       gambar();
     }).catch(function () {
@@ -1568,7 +1612,7 @@
       aktif = dariHash();
       hal = 1;
       halP = 1;
-      tabSaring = '';
+      tabSaring = aktif === 'dudi' ? 'kurang' : '';
       urut = { kolom: -1, arah: 'asc' };
       $('f-cari').value = '';
       gambar();

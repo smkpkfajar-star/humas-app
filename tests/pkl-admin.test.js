@@ -305,3 +305,48 @@ test('tglIndo dan waktuLokal memformat tanggal dan waktu', () => {
   assert.match(A.waktuLokal('2026-12-05T03:04:05Z'), /^2026-12-0[45] \d{2}:\d{2}$/);
   assert.equal(A.waktuLokal('bukan waktu'), 'bukan waktu');
 });
+
+/* ---------- data DUDI: kelengkapan dan tautan ---------- */
+test('kurangTempat: hanya isian inti (alamat, kontak, pendamping)', () => {
+  assert.deepEqual(A.kurangTempat({}), ['alamat', 'kontak', 'pendamping']);
+  assert.deepEqual(A.kurangTempat({ alamat: 'a', kontak: ' ', pendamping: 'p' }), ['kontak']);
+  assert.deepEqual(A.kurangTempat({ alamat: 'a', kontak: 'k', pendamping: 'p' }), []);
+});
+test('statusTautan: aktif, sudah diisi, kedaluwarsa, dicabut, tidak ada', () => {
+  const sekarang = Date.parse('2026-12-10T00:00:00Z');
+  assert.equal(A.statusTautan(undefined, sekarang), '');
+  assert.equal(A.statusTautan({ kedaluwarsa: '2026-12-20T00:00:00Z', dicabut: false, dipakai_pada: null }, sekarang), 'Aktif sampai 20 Des 2026');
+  assert.equal(A.statusTautan({ kedaluwarsa: '2026-12-20T00:00:00Z', dicabut: false, dipakai_pada: '2026-12-05T02:00:00Z' }, sekarang), 'Diisi DUDI 5 Des 2026');
+  assert.equal(A.statusTautan({ kedaluwarsa: '2026-12-01T00:00:00Z', dicabut: false, dipakai_pada: null }, sekarang), 'Habis / dicabut');
+  assert.equal(A.statusTautan({ kedaluwarsa: '2026-12-20T00:00:00Z', dicabut: true, dipakai_pada: '2026-12-05T02:00:00Z' }, sekarang), 'Pernah diisi DUDI 5 Des 2026');
+});
+test('kelasLencana untuk kelengkapan dan tautan DUDI', () => {
+  assert.equal(A.kelasLencana('lengkap_dudi', 'Lengkap'), 'ok');
+  assert.equal(A.kelasLencana('lengkap_dudi', 'Kurang: kontak'), 'warn');
+  assert.equal(A.kelasLencana('tautan_dudi', 'Diisi DUDI 5 Des 2026'), 'ok');
+  assert.equal(A.kelasLencana('tautan_dudi', 'Aktif sampai 20 Des 2026'), 'info');
+  assert.equal(A.kelasLencana('tautan_dudi', 'Habis / dicabut'), 'warn');
+  assert.equal(A.kelasLencana('tautan_dudi', ''), '');
+});
+test('tab Data DUDI memakai sumber tempat dan menyaring belum lengkap / lengkap', () => {
+  const tab = A.definisiTab().find((x) => x.id === 'dudi');
+  assert.equal(tab.sumber, 'tempat');
+  assert.equal(tab.kolom[0][0], 'Tempat PKL');
+  assert.equal(A.SARING.dudi.ambil({ alamat: 'a', kontak: 'k', pendamping: 'p' }), 'lengkap');
+  assert.equal(A.SARING.dudi.ambil({ alamat: 'a' }), 'kurang');
+  const konteks = A.buatKonteks({ profil: [], siswa: [], tempat: [{ id: 't1', nama: 'X' }], tautan: [{ tempat_id: 't1', kedaluwarsa: '2999-01-01T00:00:00Z', dicabut: false, dipakai_pada: null, dibuat_pada: 'b' }, { tempat_id: 't1', dicabut: true, dibuat_pada: 'a' }] });
+  assert.equal(konteks.tautan.t1.dicabut, false);
+  const baris = A.barisTab(tab, [{ id: 't1', nama: 'X', alamat: 'a' }], konteks)[0];
+  assert.equal(baris[2], 'Kurang: kontak, pendamping');
+  assert.match(baris[7], /^Aktif sampai/);
+});
+test('formulir tempat memuat isian tambahan DUDI', () => {
+  const kolom = A.definisiForm('tempat', { profil: [], siswa: [], tempat: [], kunjungan: [], kejadian: [], laporan: [] }).fields.map((f) => f.k);
+  for (const k of ['alamat', 'kontak', 'pendamping', 'jabatan_pendamping', 'email', 'bidang_usaha', 'jam_kerja']) assert.ok(kolom.includes(k), k);
+});
+test('ringkasAdmin menghitung DUDI yang belum lengkap sebagai perlu ditindaklanjuti', () => {
+  const d = { profil: [], siswa: [], kunjungan: [], kejadian: [], tempat: [{ id: 'a', alamat: 'x', kontak: 'y', pendamping: 'z' }, { id: 'b' }] };
+  const r = A.ringkasAdmin(d).find((x) => x[0] === 'DUDI belum lengkap datanya');
+  assert.equal(r[1], 1);
+  assert.equal(r[2], true);
+});

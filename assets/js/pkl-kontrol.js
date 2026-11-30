@@ -169,27 +169,30 @@
     };
   }
 
-  var MAKS_TEMPAT = { alamat: 500, kontak: 120, pendamping: 200 };
+  var MAKS_TEMPAT = { alamat: 500, kontak: 120, pendamping: 200, jabatan_pendamping: 100, email: 150, bidang_usaha: 200, jam_kerja: 100 };
+  var LABEL_TEMPAT = { alamat: 'Alamat', kontak: 'Kontak', pendamping: 'Pendamping', jabatan_pendamping: 'Jabatan pendamping', email: 'Email', bidang_usaha: 'Bidang usaha', jam_kerja: 'Jam kerja' };
+  var INTI_TEMPAT = ['alamat', 'kontak', 'pendamping'];
 
-  /** Data tempat PKL yang masih kosong -> daftar label (alamat, kontak, pendamping). */
-  function kelengkapanTempat(tempat) {
+  /**
+   * Isian data tempat PKL yang masih kosong -> daftar nama kolom. Secara bawaan hanya isian inti
+   * (alamat, kontak, pendamping); `semua` = true juga memeriksa isian tambahan.
+   */
+  function kelengkapanTempat(tempat, semua) {
     var t = tempat || {};
-    var belum = [];
-    if (!isi(t.alamat)) belum.push('alamat');
-    if (!isi(t.kontak)) belum.push('kontak');
-    if (!isi(t.pendamping)) belum.push('pendamping');
-    return belum;
+    var daftar = semua ? Object.keys(MAKS_TEMPAT) : INTI_TEMPAT;
+    return daftar.filter(function (k) { return !isi(t[k]); });
   }
 
-  /** Memeriksa isian ubah data tempat. Kosong menjadi null. Nomor kontak tidak dipaksa, hanya diberi peringatan. */
+  /** Memeriksa isian data tempat. Kosong menjadi null. Nomor kontak tidak dipaksa, hanya diberi peringatan; email harus berbentuk benar bila diisi. */
   function validasiTempat(input) {
     var i = input || {};
     var galat = {}, nilai = {};
     Object.keys(MAKS_TEMPAT).forEach(function (k) {
       var v = isi(i[k]);
-      if (v.length > MAKS_TEMPAT[k]) galat[k] = k.charAt(0).toUpperCase() + k.slice(1) + ' maksimal ' + MAKS_TEMPAT[k] + ' karakter.';
+      if (v.length > MAKS_TEMPAT[k]) galat[k] = LABEL_TEMPAT[k] + ' maksimal ' + MAKS_TEMPAT[k] + ' karakter.';
       nilai[k] = v || null;
     });
+    if (nilai.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nilai.email)) galat.email = 'Alamat email tidak sah.';
     var peringatan = nilai.kontak && !nomorTelepon(nilai.kontak) ? 'Nomor tidak terbaca. Tulis dengan angka, misalnya 081234567890, agar tombol Telepon dan WhatsApp bisa dipakai.' : '';
     return { ok: Object.keys(galat).length === 0, galat: galat, nilai: nilai, peringatan: peringatan };
   }
@@ -229,7 +232,7 @@
   }
 
   return {
-    kelengkapanTempat: kelengkapanTempat, validasiTempat: validasiTempat, nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
+    kelengkapanTempat: kelengkapanTempat, validasiTempat: validasiTempat, LABEL_TEMPAT: LABEL_TEMPAT, nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
     aturPeriode: aturPeriode, OPSI: OPSI, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
     peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol,
     validasiKejadian: validasiKejadian, cari: cari, tanggalSah: tanggalSah

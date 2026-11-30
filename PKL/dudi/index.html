@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Lengkapi Data Tempat PKL — SMK Tamansiswa Jetis</title>
+    <meta name="description" content="Formulir bagi DUDI untuk melengkapi data tempat PKL SMK Tamansiswa Jetis.">
+    <meta name="theme-color" content="#1E6B4B">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+</head>
+
+<body class="dudi">
+    <header class="dudi__atas">
+        <div class="dudi__atas-isi">
+            <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+            <div>
+                <strong>Layanan PKL</strong>
+                <span>SMK Tamansiswa Jetis</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="dudi__isi">
+        <div class="memuat" id="memuat">
+            <div class="memuat__form" aria-hidden="true">
+                <span class="skel skel--judul"></span>
+                <span class="skel skel--teks"></span>
+                <span class="skel skel--baris"></span>
+                <span class="skel skel--baris"></span>
+                <span class="skel skel--baris"></span>
+                <span class="skel skel--baris"></span>
+            </div>
+            <span class="sr-only" role="status">Memuat formulir</span>
+        </div>
+
+        <section class="dudi__kartu" id="tidak-berlaku" hidden>
+            <h1 class="dudi__judul">Tautan tidak berlaku</h1>
+            <p>Tautan ini sudah kedaluwarsa, dicabut, atau salah ketik. Mohon minta tautan baru kepada pembimbing PKL atau Humas SMK Tamansiswa Jetis.</p>
+        </section>
+
+        <section class="dudi__kartu" id="selesai" hidden>
+            <h1 class="dudi__judul">Terima kasih</h1>
+            <p>Data tempat PKL <strong id="selesai-nama"></strong> sudah kami terima. Anda masih bisa memperbaiki data lewat tautan yang sama selama masih berlaku.</p>
+            <button type="button" class="tombol" id="ubah-lagi">Ubah data lagi</button>
+        </section>
+
+        <section class="dudi__kartu" id="formulir" hidden>
+            <p class="dudi__label">Lengkapi data tempat PKL</p>
+            <h1 class="dudi__judul" id="nama-tempat"></h1>
+            <p class="dudi__ket">Mohon periksa dan lengkapi data di bawah ini. Data dipakai pembimbing sekolah untuk menghubungi dan mengunjungi tempat PKL. Semua isian boleh dikosongkan bila belum ada.</p>
+            <form id="form-dudi" novalidate>
+                <div class="field">
+                    <label class="field__label" for="f-alamat">Alamat</label>
+                    <textarea class="field__input field__input--polos field__input--teks" id="f-alamat" rows="3" maxlength="500" placeholder="Nama jalan, desa/kelurahan, kecamatan, kota"></textarea>
+                    <p class="field__error" id="e-alamat" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-kontak">Telepon / WhatsApp</label>
+                    <input class="field__input field__input--polos" id="f-kontak" type="tel" inputmode="tel" maxlength="120" placeholder="081234567890" autocomplete="off">
+                    <p class="field__bantu">Tulis dengan angka. Dipakai pembimbing untuk menghubungi Anda.</p>
+                    <p class="field__error" id="e-kontak" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-pendamping">Nama pendamping di tempat</label>
+                    <input class="field__input field__input--polos" id="f-pendamping" type="text" maxlength="200" autocomplete="off">
+                    <p class="field__error" id="e-pendamping" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-jabatan_pendamping">Jabatan pendamping</label>
+                    <input class="field__input field__input--polos" id="f-jabatan_pendamping" type="text" maxlength="100" autocomplete="off">
+                    <p class="field__error" id="e-jabatan_pendamping" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-email">Email</label>
+                    <input class="field__input field__input--polos" id="f-email" type="email" inputmode="email" maxlength="150" autocomplete="off">
+                    <p class="field__error" id="e-email" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-bidang_usaha">Bidang usaha</label>
+                    <input class="field__input field__input--polos" id="f-bidang_usaha" type="text" maxlength="200" placeholder="Mis. bengkel otomotif, percetakan, konveksi" autocomplete="off">
+                    <p class="field__error" id="e-bidang_usaha" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-jam_kerja">Jam kerja</label>
+                    <input class="field__input field__input--polos" id="f-jam_kerja" type="text" maxlength="100" placeholder="Mis. Senin–Sabtu, 08.00–16.00" autocomplete="off">
+                    <p class="field__error" id="e-jam_kerja" hidden></p>
+                </div>
+                <p class="form-error" id="galat" role="alert" hidden></p>
+                <button type="submit" class="tombol tombol--utama dudi__kirim" id="kirim">Kirim data</button>
+                <p class="dudi__catatan" id="berlaku"></p>
+            </form>
+        </section>
+    </main>
+
+    <footer class="dudi__kaki">&copy; <span id="year"></span> SMK Tamansiswa Jetis</footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/pkl-kontrol.js"></script>
+    <script src="/assets/js/pkl-dudi.js"></script>
+</body>
+
+</html>

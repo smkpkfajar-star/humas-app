@@ -40,7 +40,7 @@
     };
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
-      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng')] },
+      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat')] },
       { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
       { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
       { judul: 'Data layanan', item: [

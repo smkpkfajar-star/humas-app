@@ -57,6 +57,16 @@
   }
 
   /* ---------- Ubah data tempat PKL (guru melengkapi alamat, kontak, pendamping) ---------- */
+  var ISIAN_TEMPAT = [
+    ['alamat', 'Alamat', 'area', 'Dipakai untuk tombol Peta.'],
+    ['kontak', 'Kontak (telepon/WhatsApp)', 'tel', 'Dipakai untuk tombol Telepon dan WhatsApp.'],
+    ['pendamping', 'Pendamping di tempat', 'teks'],
+    ['jabatan_pendamping', 'Jabatan pendamping', 'teks'],
+    ['email', 'Email', 'email'],
+    ['bidang_usaha', 'Bidang usaha', 'teks', 'Mis. bengkel otomotif, percetakan, konveksi.'],
+    ['jam_kerja', 'Jam kerja', 'teks', 'Mis. Senin–Sabtu, 08.00–16.00.']
+  ];
+
   function dialogTempat(g) {
     var tempat = g.tempat;
     var dlg = el('dialog', 'dlg');
@@ -74,41 +84,37 @@
     var form = el('form', 'dlg__isi');
     form.noValidate = true;
     var kontrol = {}, pesan = {};
-    function isian(kunci, label, input, bantuan) {
+    ISIAN_TEMPAT.forEach(function (x) {
+      var kunci = x[0];
       var k = el('div', 'field field--lebar');
-      var lab = el('label', 'field__label', label);
+      var lab = el('label', 'field__label', x[1]);
+      var input;
+      if (x[2] === 'area') {
+        input = el('textarea', 'field__input field__input--polos field__input--teks');
+        input.rows = 3;
+      } else {
+        input = el('input', 'field__input field__input--polos');
+        input.type = x[2] === 'tel' ? 'text' : (x[2] === 'email' ? 'email' : 'text');
+        if (x[2] === 'tel') input.inputMode = 'tel';
+        if (x[2] === 'email') input.inputMode = 'email';
+        input.autocomplete = 'off';
+      }
+      input.maxLength = { alamat: 500, kontak: 120, pendamping: 200, jabatan_pendamping: 100, email: 150, bidang_usaha: 200, jam_kerja: 100 }[kunci];
+      input.value = tempat[kunci] || '';
       input.id = 'tmp-' + kunci;
       lab.setAttribute('for', input.id);
       k.appendChild(lab);
       k.appendChild(input);
-      if (bantuan) k.appendChild(el('p', 'field__bantu', bantuan));
+      if (x[3]) k.appendChild(el('p', 'field__bantu', x[3]));
       var e = el('p', 'field__error');
       e.hidden = true;
+      e.id = 'tmp-e-' + kunci;
+      input.setAttribute('aria-describedby', e.id);
       k.appendChild(e);
-      input.setAttribute('aria-describedby', e.id = 'tmp-e-' + kunci);
       kontrol[kunci] = input;
       pesan[kunci] = e;
       form.appendChild(k);
-    }
-    var alamat = el('textarea', 'field__input field__input--polos field__input--teks');
-    alamat.rows = 3;
-    alamat.maxLength = 500;
-    alamat.value = tempat.alamat || '';
-    alamat.placeholder = 'Nama jalan, desa/kelurahan, kecamatan';
-    isian('alamat', 'Alamat', alamat, 'Dipakai untuk tombol Peta.');
-    var kontak = el('input', 'field__input field__input--polos');
-    kontak.type = 'text';
-    kontak.inputMode = 'tel';
-    kontak.maxLength = 120;
-    kontak.value = tempat.kontak || '';
-    kontak.placeholder = '081234567890';
-    isian('kontak', 'Kontak (telepon/WhatsApp)', kontak, 'Dipakai untuk tombol Telepon dan WhatsApp.');
-    var pend = el('input', 'field__input field__input--polos');
-    pend.type = 'text';
-    pend.maxLength = 200;
-    pend.value = tempat.pendamping || '';
-    pend.placeholder = 'Nama pendamping/pembimbing di tempat PKL';
-    isian('pendamping', 'Pendamping di tempat', pend);
+    });
 
     var peringatan = el('p', 'draf-info');
     peringatan.hidden = true;
@@ -119,6 +125,13 @@
     form.appendChild(galat);
 
     var kaki = el('div', 'dlg__kaki');
+    var kiri = el('div', 'dlg__kiri');
+    var tautan = el('button', 'tombol', 'Tautan untuk DUDI');
+    tautan.type = 'button';
+    tautan.title = 'Minta pihak DUDI melengkapi datanya sendiri';
+    tautan.addEventListener('click', function () { dlg.close(); PKLTautanDudi.buka({ tempat: tempat }); });
+    kiri.appendChild(tautan);
+    kaki.appendChild(kiri);
     var batal = el('button', 'tombol', 'Batal');
     batal.type = 'button';
     batal.addEventListener('click', function () { dlg.close(); });
@@ -131,7 +144,9 @@
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var v = PKLKontrol.validasiTempat({ alamat: alamat.value, kontak: kontak.value, pendamping: pend.value });
+      var input = {};
+      Object.keys(kontrol).forEach(function (k) { input[k] = kontrol[k].value; });
+      var v = PKLKontrol.validasiTempat(input);
       Object.keys(pesan).forEach(function (k) { pesan[k].textContent = v.galat[k] || ''; pesan[k].hidden = !v.galat[k]; });
       if (!v.ok) return;
       galat.hidden = true;
