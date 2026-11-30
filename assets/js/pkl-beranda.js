@@ -47,14 +47,13 @@
 
   /* ---------- Kartu satu tempat PKL ---------- */
   function daftarNama(g) {
-    var p = el('p', 'tugas__murid');
-    g.items.forEach(function (it, i) {
-      if (i) p.appendChild(document.createTextNode(', '));
-      var a = el('a', 'tugas__murid-link', it.murid.nama);
+    var w = el('div', 'tugas__pil');
+    g.items.forEach(function (it) {
+      var a = el('a', 'pil', it.murid.nama);
       a.href = '/PKL/pembimbing/siswa/?id=' + encodeURIComponent(it.murid.id);
-      p.appendChild(a);
+      w.appendChild(a);
     });
-    return p;
+    return w;
   }
 
   /* ---------- Hubungi tempat: telepon, WhatsApp, peta ---------- */
@@ -129,6 +128,8 @@
   function kartu(g, beres) {
     var st = PKLMonitor.statusTempat(g);
     var k = el('article', 'tugas' + (beres ? ' tugas--beres' : ''));
+
+    /* kepala: nama tempat, alamat/pendamping, jumlah murid */
     var atas = el('div', 'tugas__atas');
     var judul = el('div', 'tugas__judul');
     judul.appendChild(el('h3', 'tugas__nama', (g.tempat && g.tempat.nama) || 'Tempat PKL'));
@@ -139,25 +140,27 @@
     k.appendChild(atas);
 
     if (beres) {
-      k.appendChild(el('p', 'tugas__berikut tugas__berikut--ok', '✓ Semua murid sudah ditarik'));
+      k.appendChild(el('p', 'tugas__selesai', '✓ Semua murid sudah ditarik'));
       k.appendChild(daftarNama(g));
       return k;
     }
 
-    var hubungi = tautanKontakTempat(g);
-    if (hubungi) k.appendChild(hubungi);
-
-    var berikut = el('p', 'tugas__berikut');
-    berikut.appendChild(el('span', 'tugas__label', 'Berikutnya'));
-    berikut.appendChild(el('strong', null, PKLMonitor.labelBerikutnya(st)));
-    k.appendChild(berikut);
-
-    var info = [];
-    info.push(st.terakhir ? 'Terakhir dikunjungi ' + tanggalPendek(st.terakhir) : 'Belum pernah dikunjungi');
+    /* status: kunjungan berikutnya dan terakhir */
+    var status = el('div', 'tugas__status');
+    var kiri = el('div', 'tugas__status-kiri');
+    kiri.appendChild(el('span', 'tugas__label', 'Kunjungan berikutnya'));
+    kiri.appendChild(el('strong', null, PKLMonitor.labelBerikutnya(st)));
+    status.appendChild(kiri);
+    var info = [st.terakhir ? 'Terakhir ' + tanggalPendek(st.terakhir) : 'Belum pernah dikunjungi'];
     var belumTerjun = g.items.filter(function (it) { return !PKLMonitor.kuota(it.kunjungan).penerjunan; }).length;
     if (belumTerjun > 0 && belumTerjun < st.jumlah) info.push(belumTerjun + ' murid belum diterjunkan');
-    k.appendChild(el('p', 'tugas__info', info.join(' · ')));
+    status.appendChild(el('span', 'tugas__info', info.join(' · ')));
+    k.appendChild(status);
+
     k.appendChild(daftarNama(g));
+
+    var hubungi = tautanKontakTempat(g);
+    if (hubungi) k.appendChild(hubungi);
 
     k.appendChild(kontrolCepat(g));
 
@@ -256,7 +259,10 @@
 
     var w = $('tugas');
     w.textContent = '';
-    $('judul-tugas').hidden = !tugas.length;
+    var jt = $('judul-tugas');
+    jt.hidden = !tugas.length;
+    jt.textContent = 'Perlu dikunjungi ';
+    jt.appendChild(el('span', 'beranda__jumlah', String(tugas.length)));
     tugas.forEach(function (g) { w.appendChild(kartu(g, false)); });
     if (!tugas.length && dgnTempat.length) w.appendChild(el('p', 'beranda__semua-beres', 'Semua tempat sudah beres. Terima kasih!'));
 
@@ -301,6 +307,7 @@
     idSaya = profil.id || '';
     var nama = String(profil.nama || profil.nomor_induk || '').split(',')[0].trim();
     $('h-sapa').textContent = nama ? 'Halo, ' + nama : 'Halo';
+    $('kepala').hidden = false;
     PKLKepala.pasang(profil);
     muat();
   });

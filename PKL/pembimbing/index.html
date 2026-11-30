@@ -55,24 +55,34 @@
         <p class="kabar" id="kabar" role="status" hidden></p>
 
         <section class="beranda" aria-labelledby="h-sapa">
-            <header class="beranda__kepala">
+            <header class="beranda__kepala" id="kepala" hidden>
                 <p class="beranda__tanggal" id="tanggal-hari"></p>
                 <h1 id="h-sapa" class="section-title">Halo</h1>
-                <p class="admin-sub" id="ringkas-teks">Memuat tugas Anda…</p>
+                <p class="admin-sub" id="ringkas-teks"></p>
             </header>
 
             <div class="memuat" id="memuat">
+                <div class="memuat__kepala" aria-hidden="true"><span class="skel skel--teks skel--w20"></span><span class="skel skel--judul"></span><span class="skel skel--teks skel--w40"></span></div>
                 <div class="strip strip--memuat" aria-hidden="true"><div class="strip__sel"><span class="skel skel--teks"></span><span class="skel skel--angka"></span></div><div class="strip__sel"><span class="skel skel--teks"></span><span class="skel skel--angka"></span></div><div class="strip__sel"><span class="skel skel--teks"></span><span class="skel skel--angka"></span></div><div class="strip__sel"><span class="skel skel--teks"></span><span class="skel skel--angka"></span></div></div>
-                <div class="memuat__kartu-daftar" aria-hidden="true"><span class="skel skel--kartu"></span><span class="skel skel--kartu"></span></div>
+                <span class="skel skel--subjudul" aria-hidden="true"></span>
+                <div class="memuat__kartu-daftar" aria-hidden="true"><div class="skel-kartu"><div class="skel-kartu__atas"><div class="skel-kartu__judul"><span class="skel skel--teks skel--w60 skel--tebal"></span><span class="skel skel--teks skel--w80"></span></div><span class="skel skel--chip"></span></div><span class="skel skel--status"></span><div class="skel-kartu__pil"><span class="skel skel--pil"></span><span class="skel skel--pil"></span><span class="skel skel--pil"></span></div><span class="skel skel--kontak"></span><span class="skel skel--tombol"></span></div><div class="skel-kartu"><div class="skel-kartu__atas"><div class="skel-kartu__judul"><span class="skel skel--teks skel--w60 skel--tebal"></span><span class="skel skel--teks skel--w80"></span></div><span class="skel skel--chip"></span></div><span class="skel skel--status"></span><div class="skel-kartu__pil"><span class="skel skel--pil"></span><span class="skel skel--pil"></span><span class="skel skel--pil"></span></div><span class="skel skel--kontak"></span><span class="skel skel--tombol"></span></div></div>
                 <span class="sr-only" role="status">Memuat data</span>
             </div>
 
             <dl class="strip" id="strip" hidden></dl>
 
-            <details class="beranda__perhatian" id="perhatian" hidden>
-                <summary id="perhatian-judul"></summary>
-                <ul class="perhatian-daftar" id="perhatian-daftar"></ul>
-            </details>
+            <div class="beranda__peringatan">
+                <details class="beranda__tanggapan" id="tanggapan" hidden>
+                    <summary id="tanggapan-judul"></summary>
+                    <ul class="perhatian-daftar tanggapan-daftar" id="tanggapan-daftar"></ul>
+                    <button type="button" class="tombol tombol--kecil" id="tanggapan-baca">Tandai sudah dibaca</button>
+                </details>
+
+                <details class="beranda__perhatian" id="perhatian" hidden>
+                    <summary id="perhatian-judul"></summary>
+                    <ul class="perhatian-daftar" id="perhatian-daftar"></ul>
+                </details>
+            </div>
 
             <div class="notice" id="kosong" role="status" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -82,20 +92,13 @@
                 </div>
             </div>
 
-            <details class="beranda__tanggapan" id="tanggapan" hidden>
-                <summary id="tanggapan-judul"></summary>
-                <ul class="perhatian-daftar tanggapan-daftar" id="tanggapan-daftar"></ul>
-                <button type="button" class="tombol tombol--kecil" id="tanggapan-baca">Tandai sudah dibaca</button>
-            </details>
-
-            <h2 class="beranda__judul" id="judul-tugas" hidden>Perlu dikunjungi</h2>
+            <h2 class="beranda__judul" id="judul-tugas" hidden></h2>
             <div class="tugas-daftar" id="tugas" aria-live="polite"></div>
 
             <details class="beres" id="beres" hidden>
                 <summary id="beres-judul"></summary>
                 <div class="tugas-daftar" id="beres-daftar"></div>
             </details>
-
         </section>
     </main>
 
