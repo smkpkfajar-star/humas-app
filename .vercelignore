@@ -6,3 +6,6 @@
 # Dokumentasi repo, tidak perlu ikut tampil di situs
 /README.md
 assets/README.md
+
+# Dikecualikan dari situs: skema & uji database
+/supabase/
