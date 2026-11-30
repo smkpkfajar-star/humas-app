@@ -51,11 +51,6 @@
     </header>
 
     <main class="wrap">
-        <ol class="crumbs" aria-label="Lokasi halaman">
-            <li><a href="/">Beranda</a></li>
-            <li><a href="/PKL/">Layanan PKL</a></li>
-            <li aria-current="page">Siswa bimbingan</li>
-        </ol>
 
         <section class="section" aria-labelledby="h-siswa">
             <div class="section-head">
@@ -102,6 +97,7 @@
             </div>
             <p class="section-note" id="tidak-hasil" role="status" hidden>Tidak ada murid yang cocok dengan pencarian atau filter.</p>
             <div class="grid" id="daftar" aria-live="polite"></div>
+            <div class="halaman-wadah" id="halaman" hidden></div>
         </section>
     </main>
 
@@ -122,6 +118,7 @@
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/pkl-monitor.js"></script>
+    <script src="/assets/js/pkl-halaman.js"></script>
     <script src="/assets/js/pkl-kontrol.js"></script>
     <script src="/assets/js/pkl-kepala.js"></script>
     <script src="/assets/js/pkl-pembimbing.js"></script>

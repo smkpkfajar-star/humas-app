@@ -40,8 +40,7 @@
       { judul: 'Data layanan', item: [
         d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'murid'), d('tempat', 'Tempat PKL', 'tempat'),
         d('kunjungan', 'Kunjungan', 'kunjungan'), d('kejadian', 'Kejadian', 'kejadian'), d('laporan', 'Laporan siswa', 'laporan')
-      ] },
-      { judul: 'Lainnya', item: [{ id: 'beranda', label: 'Beranda PKL', ikon: 'rumah', href: '/PKL/' }] }
+      ] }
     ];
   }
 
@@ -51,8 +50,7 @@
         { id: 'murid', label: 'Murid bimbingan', ikon: 'murid', href: '/PKL/pembimbing/' },
         { id: 'perhatian', label: 'Perlu perhatian', ikon: 'kejadian', href: '/PKL/pembimbing/?filter=perhatian' },
         { id: 'belum', label: 'Belum dikunjungi', ikon: 'mata', href: '/PKL/pembimbing/?filter=belum' }
-      ] },
-      { judul: 'Lainnya', item: [{ id: 'beranda', label: 'Beranda PKL', ikon: 'rumah', href: '/PKL/' }] }
+      ] }
     ];
   }
 

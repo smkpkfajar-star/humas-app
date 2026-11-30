@@ -120,3 +120,20 @@ test('pesanGalat menerjemahkan galat umum', () => {
 test('sandiAcak: panjang tepat dan tanpa huruf mirip', () => {
   for (let i = 0; i < 50; i++) assert.match(A.sandiAcak(12), /^[A-HJ-NP-Zabcdefghijkmnopqrstuvwxyz2-9]{12}$/);
 });
+
+test('kelasLencana: warna sesuai arti nilai, kosong tanpa lencana', () => {
+  assert.equal(A.kelasLencana('kehadiran', 'hadir'), 'ok');
+  assert.equal(A.kelasLencana('kehadiran', 'alpha'), 'bahaya');
+  assert.equal(A.kelasLencana('status_kejadian', 'Proses'), 'warn');
+  assert.equal(A.kelasLencana('bantuan', 'Ya'), 'bahaya');
+  assert.equal(A.kelasLencana('status_pkl', 'Menyusul - pembinaan'), 'warn');
+  assert.equal(A.kelasLencana('status_pkl', 'Sudah mulai PKL'), 'ok');
+  assert.equal(A.kelasLencana('peran', 'admin'), 'info');
+  assert.equal(A.kelasLencana('peran', ''), '');
+  assert.equal(A.kelasLencana('tak-dikenal', 'x'), 'netral');
+});
+test('definisiTab: kolom berlencana punya kunci jenis yang dikenal', () => {
+  const jenis = A.definisiTab().filter((t) => t.kolom).flatMap((t) => t.kolom.map((k) => k[2])).filter(Boolean);
+  assert.ok(jenis.length >= 6);
+  for (const j of jenis) assert.notEqual(A.kelasLencana(j, 'nilai-asing'), undefined);
+});

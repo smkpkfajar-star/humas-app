@@ -50,11 +50,6 @@
     </header>
 
     <main class="wrap">
-        <ol class="crumbs" aria-label="Lokasi halaman">
-            <li><a href="/">Beranda</a></li>
-            <li><a href="/PKL/">Layanan PKL</a></li>
-            <li aria-current="page">Panel admin</li>
-        </ol>
 
         <section class="section" aria-labelledby="h-admin">
             <h1 id="h-admin" class="section-title admin-judul">Ringkasan</h1>
@@ -91,6 +86,7 @@
                         <table class="tabel" id="plot-tabel"></table>
                     </div>
                     <p class="section-note" id="plot-kosong" role="status" hidden>Tidak ada murid yang cocok.</p>
+                    <div class="halaman-wadah" id="plot-halaman" hidden></div>
                 </div>
 
                 <div id="tabel-area" hidden>
@@ -111,6 +107,7 @@
                         <table class="tabel" id="tabel"></table>
                     </div>
                     <p class="section-note" id="tidak-hasil" role="status" hidden>Tidak ada baris yang cocok.</p>
+                    <div class="halaman-wadah" id="halaman" hidden></div>
                 </div>
             </div>
         </section>
@@ -133,6 +130,7 @@
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/pkl-kontrol.js"></script>
+    <script src="/assets/js/pkl-halaman.js"></script>
     <script src="/assets/js/pkl-kepala.js"></script>
     <script src="/assets/js/pkl-admin.js"></script>
 </body>

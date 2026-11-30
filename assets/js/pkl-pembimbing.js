@@ -16,6 +16,9 @@
   var semua = [];
   var peranSaya = 'pembimbing';
   var timerKabar = null;
+  var halaman = 1;
+  var PER_TEMPAT = 6;
+  var PER_MURID = 12;
 
   function el(tag, kelas, teks) {
     var e = document.createElement(tag);
@@ -177,11 +180,6 @@
     var h = el('h2', 'dlg__judul', 'Catat kunjungan: ' + ((g.tempat && g.tempat.nama) || ''));
     h.id = 'dlg-kunj';
     kep.appendChild(h);
-    var tutup = el('button', 'dlg__tutup', '×');
-    tutup.type = 'button';
-    tutup.setAttribute('aria-label', 'Tutup');
-    tutup.addEventListener('click', function () { dlg.close(); });
-    kep.appendChild(tutup);
     dlg.appendChild(kep);
     dlg.addEventListener('close', function () { dlg.remove(); });
 
@@ -346,13 +344,23 @@
     daftar.textContent = '';
     var perTempat = $('f-tampil').value === 'tempat';
     daftar.className = perTempat ? 'tempat-daftar' : 'grid';
+    var satuan, pg;
     if (perTempat) {
-      PKLMonitor.kelompokTempat(hasil).forEach(function (g) { daftar.appendChild(blokTempat(g)); });
+      satuan = 'tempat PKL';
+      pg = PKLHalaman.potong(PKLMonitor.kelompokTempat(hasil), halaman, PER_TEMPAT);
+      pg.baris.forEach(function (g) { daftar.appendChild(blokTempat(g)); });
     } else {
-      hasil.map(function (it, i) { return { it: it, i: i }; })
-        .sort(function (a, b) { return bobot(a.it) - bobot(b.it) || a.i - b.i; })
-        .forEach(function (x) { daftar.appendChild(kartu(x.it)); });
+      satuan = 'murid';
+      var urut = hasil.map(function (it, i) { return { it: it, i: i }; })
+        .sort(function (a, b) { return bobot(a.it) - bobot(b.it) || a.i - b.i; });
+      pg = PKLHalaman.potong(urut, halaman, PER_MURID);
+      pg.baris.forEach(function (x) { daftar.appendChild(kartu(x.it)); });
     }
+    halaman = pg.info.halaman;
+    PKLHalaman.pasang($('halaman'), {
+      total: pg.info.total, halaman: halaman, ukuran: pg.info.ukuran, satuan: satuan,
+      onGanti: function (h) { halaman = h; gambar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    });
     $('tidak-hasil').hidden = hasil.length > 0 || !semua.length;
   }
 
@@ -397,9 +405,9 @@
   }
 
   isiFilter();
-  $('f-cari').addEventListener('input', gambar);
-  $('f-status').addEventListener('change', gambar);
-  $('f-tampil').addEventListener('change', gambar);
+  $('f-cari').addEventListener('input', function () { halaman = 1; gambar(); });
+  $('f-status').addEventListener('change', function () { halaman = 1; gambar(); });
+  $('f-tampil').addEventListener('change', function () { halaman = 1; gambar(); });
 
   /* ?filter=perhatian | belum  (dari menu samping) */
   var FILTER_MENU = { perhatian: '__perhatian', belum: '__belum_dikunjungi' };

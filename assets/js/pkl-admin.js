@@ -77,7 +77,7 @@
       { id: 'plot', judul: 'Plot pembimbing' },
       { id: 'profil', judul: 'Akun', kolom: [
         ['Nama', function (r) { return r.nama; }],
-        ['Peran', function (r) { return r.peran; }],
+        ['Peran', function (r) { return r.peran; }, 'peran'],
         ['Nama pengguna', function (r) { return r.nomor_induk; }],
         ['Prodi', function (r) { return r.prodi; }],
         ['Jumlah murid', function (r, c) { return c.jmlMurid[r.id] || 0; }]
@@ -88,7 +88,7 @@
         ['Prodi', function (r) { return r.prodi; }],
         ['Pembimbing', function (r, c) { return nama(c.profil, r.pembimbing_id); }],
         ['Tempat PKL', function (r, c) { return nama(c.tempat, r.tempat_id); }],
-        ['Status PKL', function (r) { return r.status_pkl; }],
+        ['Status PKL', function (r) { return r.status_pkl; }, 'status_pkl'],
         ['Mulai PKL', function (r) { return tgl(r.tgl_mulai_pkl); }],
         ['Buku jurnal', function (r) { return r.buku_jurnal; }],
         ['Penyerahan resmi', function (r) { return r.penyerahan_resmi; }],
@@ -110,7 +110,7 @@
         ['Murid', function (r, c) { return nama(c.siswa, r.siswa_id); }],
         ['Kelas', function (r, c) { return (c.siswa[r.siswa_id] || {}).kelas; }],
         ['Pembimbing', function (r, c) { return nama(c.profil, r.pembimbing_id); }],
-        ['Kehadiran', function (r) { return r.kehadiran; }],
+        ['Kehadiran', function (r) { return r.kehadiran; }, 'kehadiran'],
         ['Sikap (1-4)', function (r) { return r.sikap; }],
         ['Kesesuaian (1-4)', function (r) { return r.kesesuaian; }],
         ['Catatan', function (r) { return r.catatan; }],
@@ -123,13 +123,13 @@
         ['Pembimbing', function (r, c) { return nama(c.profil, r.pembimbing_id); }],
         ['Kejadian', function (r) { return r.kejadian; }],
         ['Tindakan', function (r) { return r.tindakan; }],
-        ['Butuh bantuan', function (r) { return ya(r.butuh_bantuan); }],
-        ['Status', function (r) { return r.status; }],
+        ['Butuh bantuan', function (r) { return ya(r.butuh_bantuan); }, 'bantuan'],
+        ['Status', function (r) { return r.status; }, 'status_kejadian'],
         ['Tanggapan panitia', function (r) { return r.tanggapan_panitia; }]
       ] },
       { id: 'laporan', judul: 'Laporan siswa', kolom: [
         ['Siswa', function (r, c) { return nama(c.profil, r.siswa_id); }],
-        ['Status', function (r) { return r.status; }],
+        ['Status', function (r) { return r.status; }, 'status_laporan'],
         ['Dikirim', function (r) { return waktu(r.dikirim_pada); }],
         ['Diperbarui', function (r) { return waktu(r.diperbarui_pada); }]
       ] }
@@ -302,7 +302,24 @@
     return hasil;
   }
 
+  var LENCANA = {
+    peran: { admin: 'info', pembimbing: 'netral' },
+    status_pkl: { 'Sudah mulai PKL': 'ok', 'Mengundurkan diri': 'bahaya' },
+    kehadiran: { hadir: 'ok', izin: 'warn', sakit: 'warn', alpha: 'bahaya' },
+    status_kejadian: { Selesai: 'ok', Proses: 'warn' },
+    bantuan: { Ya: 'bahaya', Tidak: 'netral' },
+    status_laporan: { disetujui: 'ok', dikirim: 'info', perlu_revisi: 'warn', draf: 'netral' }
+  };
+
+  /** Warna lencana untuk sebuah nilai ('ok' | 'warn' | 'bahaya' | 'info' | 'netral'); '' bila nilai kosong. */
+  function kelasLencana(kunci, nilai) {
+    if (nilai === '' || nilai == null) return '';
+    var peta = LENCANA[kunci] || {};
+    return peta[nilai] || (kunci === 'status_pkl' ? 'warn' : 'netral');
+  }
+
   var api = {
+    kelasLencana: kelasLencana,
     selCsv: selCsv, barisCsv: barisCsv, cocok: cocok, ringkasAdmin: ringkasAdmin,
     definisiTab: definisiTab, buatKonteks: buatKonteks, barisTab: barisTab,
     definisiForm: definisiForm, periksaForm: periksaForm, pesanGalat: pesanGalat, sandiAcak: sandiAcak,
@@ -327,7 +344,7 @@
   var BISA_TAMBAH = { profil: 1, siswa: 1, tempat: 1, kunjungan: 1, kejadian: 1 };
   var BISA_UBAH = BISA_TAMBAH;
   var NAMA_BARIS = { profil: 'akun', siswa: 'murid', tempat: 'tempat PKL', kunjungan: 'kunjungan', kejadian: 'kejadian', laporan: 'laporan' };
-  var data = null, konteks = null, tabs = definisiTab(), aktif = 'ringkasan', barisAktif = [], terpilih = {};
+  var data = null, konteks = null, tabs = definisiTab(), aktif = 'ringkasan', barisAktif = [], terpilih = {}, hal = 1, halP = 1, ukuran = 25;
 
   function el(tag, kelas, teks) {
     var e = document.createElement(tag);
@@ -398,11 +415,6 @@
     var h = el('h2', 'dlg__judul', judul);
     h.id = 'dlg-judul';
     kep.appendChild(h);
-    var tutup = el('button', 'dlg__tutup', '×');
-    tutup.type = 'button';
-    tutup.setAttribute('aria-label', 'Tutup');
-    tutup.addEventListener('click', function () { dlg.close(); });
-    kep.appendChild(tutup);
     dlg.appendChild(kep);
     dlg.addEventListener('close', function () { dlg.remove(); });
     document.body.appendChild(dlg);
@@ -509,6 +521,13 @@
     dlg.appendChild(form);
 
     var kaki = el('div', 'dlg__kaki');
+    if (opsi.aksi && opsi.aksi.length) {
+      var kiri = el('div', 'dlg__kiri');
+      opsi.aksi.forEach(function (a) {
+        kiri.appendChild(tombol(a.label, a.bahaya ? 'tombol--bahaya-teks' : '', function () { dlg.close(); a.onKlik(); }));
+      });
+      kaki.appendChild(kiri);
+    }
     var batal = tombol('Batal', '', function () { dlg.close(); });
     var simpan = tombol('Simpan', 'tombol--utama');
     simpan.type = 'submit';
@@ -628,7 +647,7 @@
     var nilai = Object.assign({}, baris);
     ['tanggal', 'tgl_mulai_pkl', 'tgl_ambil_jurnal', 'tgl_penyerahan'].forEach(function (k) { if (nilai[k]) nilai[k] = tgl(nilai[k]); });
     formulir({
-      judul: 'Ubah ' + NAMA_BARIS[id], fields: def.fields, nilai: nilai, mode: 'ubah',
+      judul: 'Ubah ' + NAMA_BARIS[id], fields: def.fields, nilai: nilai, mode: 'ubah', aksi: aksiBaris(id, baris),
       onSimpan: function (isi) { return simpan(id, isi, baris).then(function () { return selesai('Perubahan disimpan.'); }); }
     });
   }
@@ -644,6 +663,33 @@
         });
       }
     });
+  }
+
+  function aksiBaris(id, baris) {
+    var a = [];
+    if (id === 'profil') a.push({ label: 'Ganti sandi', onKlik: function () { dialogSandi(baris); } });
+    a.push({ label: 'Hapus', bahaya: true, onKlik: function () { dialogHapus(id, baris); } });
+    return a;
+  }
+
+  /** Laporan siswa hanya bisa dilihat dan dihapus. */
+  function dialogRincian(id, baris) {
+    var tab = tabs.filter(function (t) { return t.id === id; })[0];
+    var dlg = buatDialog('Rincian ' + NAMA_BARIS[id]);
+    var isi = el('dl', 'dlg__rincian');
+    tab.kolom.forEach(function (k) {
+      var v = k[1](baris, konteks);
+      isi.appendChild(el('dt', null, k[0]));
+      isi.appendChild(el('dd', null, v == null || v === '' ? '—' : String(v)));
+    });
+    dlg.appendChild(isi);
+    var kaki = el('div', 'dlg__kaki');
+    var kiri = el('div', 'dlg__kiri');
+    kiri.appendChild(tombol('Hapus', 'tombol--bahaya-teks', function () { dlg.close(); dialogHapus(id, baris); }));
+    kaki.appendChild(kiri);
+    kaki.appendChild(tombol('Tutup', 'tombol--utama', function () { dlg.close(); }));
+    dlg.appendChild(kaki);
+    dlg.showModal();
   }
 
   function dialogHapus(id, baris) {
@@ -676,28 +722,45 @@
     var lolos = semuaBaris.filter(function (x) { return cocok(x.teks, kata); });
     barisAktif = lolos.map(function (x) { return x.teks; });
 
+    var pg = root.PKLHalaman.potong(lolos, hal, ukuran);
+    hal = pg.info.halaman;
     var t = $('tabel');
     t.textContent = '';
     var kep = el('thead');
     var tr = el('tr');
     tab.kolom.forEach(function (k) { var th = el('th', null, k[0]); th.scope = 'col'; tr.appendChild(th); });
-    var th = el('th', null, 'Aksi'); th.scope = 'col'; tr.appendChild(th);
     kep.appendChild(tr);
     t.appendChild(kep);
     var badan = el('tbody');
-    lolos.forEach(function (x) {
-      var r = el('tr');
-      x.teks.forEach(function (v) { r.appendChild(el('td', null, v)); });
-      var aksi = el('td', 'tabel__aksi');
-      if (BISA_UBAH[tab.id]) aksi.appendChild(tombol('Ubah', 'tombol--kecil', function () { dialogUbah(tab.id, x.r); }));
-      if (tab.id === 'profil') aksi.appendChild(tombol('Sandi', 'tombol--kecil', function () { dialogSandi(x.r); }));
-      aksi.appendChild(tombol('Hapus', 'tombol--kecil tombol--bahaya-teks', function () { dialogHapus(tab.id, x.r); }));
-      r.appendChild(aksi);
+    var buka = tab.id === 'laporan' ? dialogRincian : dialogUbah;
+    pg.baris.forEach(function (x) {
+      var r = el('tr', 'tabel__baris');
+      x.teks.forEach(function (v, i) {
+        var td = el('td');
+        var jenis = tab.kolom[i][2];
+        if (i === 0) {
+          var b = el('button', 'tabel__buka', v || '(kosong)');
+          b.type = 'button';
+          td.appendChild(b);
+        } else if (jenis && v) {
+          td.appendChild(el('span', 'lencana lencana--' + kelasLencana(jenis, v), v));
+        } else if (v.length > 70) {
+          var sp = el('span', 'tabel__teks', v);
+          sp.title = v;
+          td.appendChild(sp);
+        } else td.textContent = v;
+        r.appendChild(td);
+      });
+      r.addEventListener('click', function () { buka(tab.id, x.r); });
       badan.appendChild(r);
     });
     t.appendChild(badan);
-    $('jumlah').textContent = lolos.length + ' dari ' + semuaBaris.length + ' baris';
+    $('jumlah').textContent = lolos.length === semuaBaris.length ? semuaBaris.length + ' baris' : lolos.length + ' dari ' + semuaBaris.length + ' baris';
     $('tidak-hasil').hidden = lolos.length > 0 || !semuaBaris.length;
+    root.PKLHalaman.pasang($('halaman'), {
+      total: lolos.length, halaman: hal, ukuran: ukuran, satuan: NAMA_BARIS[tab.id], pilihanUkuran: [10, 25, 50, 100],
+      onGanti: function (h, u) { hal = h; ukuran = u; gambar(); var w = document.querySelector('#tabel-area .tabel-bungkus'); if (w) w.scrollTop = 0; }
+    });
   }
 
   function gambarRingkas() {
@@ -737,6 +800,10 @@
       if (filter && s.pembimbing_id !== filter) return false;
       return cocok([s.nama, s.kelas, (konteks.profil[s.pembimbing_id] || {}).nama || '', (konteks.tempat[s.tempat_id] || {}).nama || ''], kata);
     });
+    var semuaDaftar = daftar;
+    var pgp = root.PKLHalaman.potong(semuaDaftar, halP, ukuran);
+    halP = pgp.info.halaman;
+    daftar = pgp.baris;
     var t = $('plot-tabel');
     t.textContent = '';
     var kep = el('thead'), tr = el('tr');
@@ -764,11 +831,15 @@
     t.appendChild(badan);
 
     var n = Object.keys(terpilih).filter(function (id) { return konteks.siswa[id]; }).length;
-    $('plot-jumlah').textContent = daftar.length + ' murid tampil · ' + n + ' dipilih';
+    $('plot-jumlah').textContent = n ? n + ' murid dipilih' : '';
     var btn = $('plot-pindah');
     btn.textContent = n ? 'Pindahkan ' + n + ' murid' : 'Pindahkan';
     btn.disabled = !n || !tujuan.value;
-    $('plot-kosong').hidden = daftar.length > 0;
+    $('plot-kosong').hidden = semuaDaftar.length > 0;
+    root.PKLHalaman.pasang($('plot-halaman'), {
+      total: semuaDaftar.length, halaman: halP, ukuran: ukuran, satuan: 'murid', pilihanUkuran: [10, 25, 50, 100],
+      onGanti: function (h, u) { halP = h; ukuran = u; gambarPlot(); }
+    });
   }
 
   function pindahkan() {
@@ -834,16 +905,18 @@
   }
 
   api.mulai = function () {
-    $('f-cari').addEventListener('input', gambar);
+    $('f-cari').addEventListener('input', function () { hal = 1; gambar(); });
     $('unduh').addEventListener('click', unduh);
     $('btn-tambah').addEventListener('click', function () { if (BISA_TAMBAH[aktif]) dialogTambah(aktif); });
-    $('plot-cari').addEventListener('input', gambarPlot);
-    $('plot-saring').addEventListener('change', gambarPlot);
+    $('plot-cari').addEventListener('input', function () { halP = 1; gambarPlot(); });
+    $('plot-saring').addEventListener('change', function () { halP = 1; gambarPlot(); });
     $('plot-tujuan').addEventListener('change', gambarPlot);
     $('plot-pindah').addEventListener('click', pindahkan);
     root.addEventListener('hashchange', function () {
       if (!data) return;
       aktif = dariHash();
+      hal = 1;
+      halP = 1;
       $('f-cari').value = '';
       gambar();
     });
