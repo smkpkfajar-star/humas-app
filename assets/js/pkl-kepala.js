@@ -16,6 +16,14 @@
       chip.querySelector('[data-user-name]').textContent = nama;
       chip.querySelector('[data-user-role]').textContent = profil.peran === 'admin' ? 'Admin' : 'Pembimbing';
       chip.hidden = false;
+      if (profil.peran === 'admin' && location.pathname.indexOf('/PKL/admin/') !== 0 && !document.getElementById('tautan-admin')) {
+        var panel = document.createElement('a');
+        panel.id = 'tautan-admin';
+        panel.className = 'link-btn';
+        panel.href = '/PKL/admin/';
+        panel.textContent = 'Panel admin';
+        chip.parentNode.insertBefore(panel, chip);
+      }
       chip.querySelector('[data-action="keluar"]').addEventListener('click', function () {
         PKLAuth.keluar().catch(function () { /* tetap keluar di sisi browser */ }).then(function () {
           location.replace('/PKL/masuk/');

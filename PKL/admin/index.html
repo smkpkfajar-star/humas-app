@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Panel Admin — Layanan PKL</title>
+    <meta name="description" content="Panel admin untuk melihat seluruh data Layanan PKL SMK Tamansiswa Jetis.">
+    <meta name="theme-color" content="#1E6B4B">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/pkl-auth.js"></script>
+</head>
+
+<body>
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan PKL</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <div class="user-chip" id="user-chip" hidden>
+                <span class="user-chip__avatar" data-user-initial aria-hidden="true">?</span>
+                <span class="user-chip__text">
+                    <span class="user-chip__name" data-user-name>—</span>
+                    <span class="user-chip__role" data-user-role>—</span>
+                </span>
+                <button type="button" class="btn-out" data-action="keluar" aria-label="Keluar dari Layanan PKL">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+            <a class="top__back" href="/PKL/pembimbing/" aria-label="Kembali ke daftar murid">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <span>Daftar murid</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <ol class="crumbs" aria-label="Lokasi halaman">
+            <li><a href="/">Beranda</a></li>
+            <li><a href="/PKL/">Layanan PKL</a></li>
+            <li aria-current="page">Panel admin</li>
+        </ol>
+
+        <section class="section" aria-labelledby="h-admin">
+            <div class="section-head">
+                <h1 id="h-admin" class="section-title">Panel admin</h1>
+            </div>
+            <p class="section-note">Hanya untuk melihat dan mengunduh data. Mengubah data tetap lewat halaman pembimbing atau SQL Editor.</p>
+
+            <p class="form-error" id="galat" role="alert" hidden></p>
+
+            <div class="tabs" id="tabs" role="tablist" aria-label="Data" hidden></div>
+
+            <div id="panel" hidden>
+                <ul class="ringkas" id="ringkas" aria-label="Ringkasan" hidden></ul>
+
+                <div id="tabel-area" hidden>
+                    <div class="saring saring--admin">
+                        <div class="field">
+                            <label class="field__label" for="f-cari">Cari di tabel ini</label>
+                            <div class="field__control">
+                                <input class="field__input field__input--polos" id="f-cari" type="search" autocomplete="off" placeholder="Ketik kata kunci">
+                            </div>
+                        </div>
+                        <div class="saring__aksi">
+                            <span class="section-note" id="jumlah" role="status"></span>
+                            <button type="button" class="link-btn" id="unduh">Unduh CSV</button>
+                        </div>
+                    </div>
+                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel data">
+                        <table class="tabel" id="tabel"></table>
+                    </div>
+                    <p class="section-note" id="tidak-hasil" role="status" hidden>Tidak ada baris yang cocok.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl-kepala.js"></script>
+    <script src="/assets/js/pkl-admin.js"></script>
+</body>
+
+</html>
