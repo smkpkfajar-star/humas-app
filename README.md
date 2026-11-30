@@ -57,3 +57,25 @@ Kumpulan layanan Humas dalam satu situs statis (tanpa build), dideploy di Vercel
 1. Hapus `'/KI'` dan `'/KI/:path*'` dari `matcher` di `middleware.js`.
 2. Hapus `'/ki/'` dari `BELUM_RILIS` di `assets/js/rilis.js`.
 3. Ubah `status: 'segera'` menjadi `status: 'aktif'` di daftar `APPS` pada `index.html`.
+
+## Login pembimbing PKL (Supabase)
+
+Siswa mengirim laporan dari alat laporan; pembimbing masuk di `/PKL/masuk/`, melihat
+siswa bimbingannya di `/PKL/pembimbing/`, dan memeriksa laporan. Keamanan ada di RLS
+database (`supabase/schema.sql`), bukan di halaman.
+
+**Pengaturan sekali di Supabase**
+1. Buat proyek di supabase.com.
+2. Authentication → Providers → Email → matikan **Allow new users to sign up**.
+3. SQL Editor → jalankan `supabase/schema.sql`, lalu `supabase/tests/rls-test.sql`
+   (semua baris harus `PASS`, tidak boleh ada `FAIL`).
+4. Project Settings → API → salin **Project URL** dan **anon public key** ke
+   `assets/js/supabase-config.js`. Jangan pernah memasukkan `service_role key`.
+
+**Menambah akun** (lewat dashboard, Authentication → Users → Add user)
+- Email: `<NIS atau NIP>@pkl.humas.local` (huruf kecil, spasi diganti `-`), isi kata sandi.
+- Lalu tambahkan baris di tabel `profil` (`id` = id pengguna Auth, `nama`, `peran`
+  = `siswa` / `pembimbing`, `prodi`, `nomor_induk`) dan, untuk siswa, satu baris di
+  `bimbingan` (`siswa_id`, `pembimbing_id`).
+
+**Uji logika**: `node --test tests/*.test.js`
