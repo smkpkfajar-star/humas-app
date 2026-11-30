@@ -1795,3 +1795,43 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .panel__isi .halaman-wadah { margin-top: var(--sp-5); }
 .beranda > * + *, .panel__isi .section > * + * { margin-top: 0; }
 .tugas-daftar, .bantuan-daftar, .pengingat-daftar { gap: var(--sp-4); }
+
+/* ==========================================================================
+   Penataan border: satu ketebalan (1px), satu gaya (solid), dua tingkat warna —
+   garis luar (--border) untuk kartu/tabel/kolom isian, garis dalam yang lebih lembut
+   (--garis-lembut) untuk pemisah di dalam kartu. Pil memakai border sungguhan, bukan cincin bayangan.
+   Paling akhir agar berlaku.
+   ========================================================================== */
+:root { --garis-lembut: #E8EDEA; --garis-hover: #C9D3CD; }
+
+/* ---------- Kolom isian: 1px seperti komponen lain ---------- */
+.panel__isi .field__input, dialog.dlg .field__input, .dudi .field__input { border-width: 1px; border-color: var(--border); }
+.panel__isi .field__input:hover, dialog.dlg .field__input:hover, .dudi .field__input:hover { border-color: var(--garis-hover); }
+.panel__isi .field__input:focus, dialog.dlg .field__input:focus, .dudi .field__input:focus { border-color: var(--brand); }
+
+/* ---------- Semua garis putus-putus menjadi solid ---------- */
+.panel__isi .kosong-kartu, .panel__isi .beranda__semua-beres, .panel__isi .tugas__lengkapi, .panel__isi .app__foot { border-style: solid; }
+.tugas__lengkapi { border-color: #F2D49B; }
+.kosong-kartu { border-color: var(--border); }
+
+/* ---------- Garis dalam kartu lebih lembut dari garis luarnya ---------- */
+.tabel td { border-bottom-color: var(--garis-lembut); }
+.kontrol-cepat, .tautan-kontak, .tautan-kontak__a { border-color: var(--garis-lembut); }
+.kontrol-cepat[open] > summary, .kontrol-cepat__murid { border-color: var(--garis-lembut); }
+.kartu-baris { border-bottom-color: var(--garis-lembut); }
+.kartu-baris-daftar { border-color: var(--border); }
+.tugas__atas, .tugas__status { border-color: transparent; }
+
+/* ---------- Pil dan penanda: border sungguhan ---------- */
+.pil, .tugas__jumlah, .tab-garis__n, .rel__lencana, .langkah, .tautan-kontak__a { box-shadow: none; }
+.pil, .tugas__jumlah, .tab-garis__n, .rel__lencana { border: 1px solid var(--border); }
+.pil:hover { border-color: var(--brand-border); box-shadow: none; }
+.tab-garis[aria-selected="true"] .tab-garis__n { border-color: var(--brand-border); box-shadow: none; }
+.rel__item--aktif .rel__lencana { border-color: var(--brand-border); }
+.rel__avatar { box-shadow: none; border: 1px solid var(--border); }
+.seg { box-shadow: none; border: 1px solid var(--border); }
+.seg__opt input:checked + span { box-shadow: none; border: 1px solid var(--brand-border); }
+.halaman__btn { border-color: var(--border); }
+.tombol { border-color: var(--border); }
+.tombol--utama { border-color: var(--brand); }
+.tombol--bahaya { border-color: #C62828; }
