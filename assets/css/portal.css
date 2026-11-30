@@ -1726,3 +1726,72 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .dudi__kartu { border: 1px solid var(--border); border-left: 1px solid var(--border); border-radius: var(--r-kartu); box-shadow: none; }
 .dudi :is(.field__input, .tombol) { border-radius: var(--r-kontrol); }
 .dudi .tombol--utama, .dudi .tombol--utama:hover:not(:disabled) { box-shadow: none; transform: none; }
+
+/* ==========================================================================
+   Penataan rapi: satu skala tipografi dan satu set ukuran kontrol untuk seluruh panel
+   (menggantikan belasan ukuran huruf dan tinggi kontrol yang tercecer). Di HP, tinggi kontrol
+   tetap besar untuk sentuhan (aturan HP di atas tidak diubah). Paling akhir agar berlaku.
+   ========================================================================== */
+:root {
+  --t-xs: .75rem;     /* 12px: lencana, penanda, label kecil */
+  --t-sm: .8125rem;   /* 13px: keterangan, bantuan, kepala tabel */
+  --t-md: .875rem;    /* 14px: isi, kontrol, menu, tombol */
+  --t-lg: 1rem;       /* 16px: judul kecil, isi menonjol */
+  --t-h3: 1.0625rem;  /* 17px: judul kartu */
+  --t-h2: 1.25rem;    /* 20px: judul bagian */
+  --t-h1: 1.75rem;    /* 28px: judul halaman dan angka besar */
+  --h-kontrol: 40px;
+  --h-kecil: 34px;
+}
+
+/* ---------- Isi ---------- */
+.panel__isi { font-size: var(--t-md); line-height: 1.55; }
+.panel__isi .section-title { font-size: var(--t-h1); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.panel__isi h2.section-title, .panel__isi .rekap-hasil__judul { font-size: var(--t-h2); line-height: 1.3; }
+.tugas__nama, .bantuan__nama, .pengingat__nama, .dlg__judul { font-size: var(--t-h3); font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+.beranda__judul, .ringkas-judul { font-size: var(--t-lg); font-weight: 700; letter-spacing: -.01em; }
+.strip__nilai { font-size: var(--t-h1); font-weight: 700; }
+.strip__label { font-size: var(--t-sm); }
+.admin-sub, .section-note { font-size: var(--t-md); }
+.beranda__tanggal { font-size: var(--t-xs); }
+
+/* ---------- Keterangan dan bantuan ---------- */
+.field__bantu, .field__error, .field__hint, .tugas__rincian, .tugas__info, .bantuan__meta, .bantuan__tindakan, .kuota__periode,
+.dlg__sub, .tdudi__riwayat, .tdudi__ket, .tempat__ket, .halaman__info, .halaman__ukuran, .kontrol-cepat__label, .kartu-baris__label,
+.rel__sub, .rel__peran, .draf-info, .tugas__lengkapi-teks, .pengingat__daftar, .perhatian-daftar { font-size: var(--t-sm); }
+.tugas__label, .rel__grup { font-size: var(--t-xs); }
+
+/* ---------- Lencana, penanda, dan pil ---------- */
+.lencana, .tag, .pil, .langkah, .tab-garis__n, .rel__lencana, .tugas__jumlah, .beranda__jumlah { font-size: var(--t-xs); font-weight: 600; line-height: 1.4; }
+.pil { font-size: var(--t-sm); }
+
+/* ---------- Kontrol: satu tinggi, satu ukuran huruf ---------- */
+.field__label { font-size: var(--t-md); font-weight: 600; }
+.tombol, .btn-primary, .link-btn { font-size: var(--t-md); }
+.tombol--kecil { font-size: var(--t-sm); }
+.tab-garis, .tabel__buka, .th-urut { font-size: var(--t-md); }
+.tabel th, .th-urut { font-size: var(--t-sm); }
+.tabel td { font-size: var(--t-md); }
+.rel__item { font-size: var(--t-md); }
+.kartu-baris__judul { font-size: var(--t-lg); }
+.kartu-baris__pasang { font-size: var(--t-md); }
+.halaman__btn { font-size: var(--t-md); }
+.kabar, .panel__isi .kabar { font-size: var(--t-md); }
+
+@media (min-width: 641px) {
+  .tombol, .field__input:not(textarea), select.field__input { min-height: var(--h-kontrol); }
+  .tombol--kecil { min-height: var(--h-kecil); }
+  .field__input, select.field__input { font-size: var(--t-md); }
+  .halaman__btn { min-width: var(--h-kecil); height: var(--h-kecil); }
+  .tautan-kontak__a { min-height: var(--h-kontrol); }
+}
+
+/* ---------- Tabel: kerapatan seragam ---------- */
+.tabel th { padding: var(--sp-3) var(--sp-4); white-space: nowrap; }
+.tabel td { padding: var(--sp-3) var(--sp-4); line-height: 1.45; }
+
+/* ---------- Jarak vertikal antarbagian halaman ---------- */
+.panel__isi .saring { margin-bottom: var(--sp-5); }
+.panel__isi .halaman-wadah { margin-top: var(--sp-5); }
+.beranda > * + *, .panel__isi .section > * + * { margin-top: 0; }
+.tugas-daftar, .bantuan-daftar, .pengingat-daftar { gap: var(--sp-4); }
