@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Kunjungan Siswa — Layanan PKL</title>
+    <meta name="description" content="Catat dan lihat kunjungan pembimbing ke siswa PKL.">
+    <meta name="theme-color" content="#1E6B4B">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/pkl-auth.js"></script>
+    <script src="/assets/js/pkl-data.js"></script>
+</head>
+
+<body>
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan PKL</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <div class="user-chip" id="user-chip" hidden>
+                <span class="user-chip__avatar" data-user-initial aria-hidden="true">?</span>
+                <span class="user-chip__text">
+                    <span class="user-chip__name" data-user-name>—</span>
+                    <span class="user-chip__role" data-user-role>—</span>
+                </span>
+                <button type="button" class="btn-out" data-action="keluar" aria-label="Keluar dari Layanan PKL">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+            <a class="top__back" href="/PKL/pembimbing/" aria-label="Kembali ke daftar siswa bimbingan">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <span>Siswa bimbingan</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <ol class="crumbs" aria-label="Lokasi halaman">
+            <li><a href="/">Beranda</a></li>
+            <li><a href="/PKL/">Layanan PKL</a></li>
+            <li><a href="/PKL/pembimbing/">Siswa bimbingan</a></li>
+            <li aria-current="page">Kunjungan</li>
+        </ol>
+
+        <p class="form-error" id="galat" role="alert" hidden></p>
+
+        <div class="notice" id="tidak-ada" role="status" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            <div>
+                <strong>Siswa tidak ditemukan</strong>
+                <p>Siswa ini tidak ada, atau bukan siswa bimbingan Anda. <a href="/PKL/pembimbing/">Kembali ke daftar siswa</a>.</p>
+            </div>
+        </div>
+
+        <div id="isi-halaman" hidden>
+            <section class="section" aria-labelledby="h-siswa">
+                <div class="section-head">
+                    <h1 id="h-siswa" class="section-title">Siswa</h1>
+                    <span class="tag tag--perhatian" id="tag-perhatian" hidden>Perlu perhatian</span>
+                </div>
+                <p class="section-note" id="identitas"></p>
+                <p class="form-error" id="alasan" hidden></p>
+                <div id="tempat"></div>
+            </section>
+
+            <section class="section" aria-labelledby="h-form">
+                <div class="section-head">
+                    <h2 id="h-form" class="section-title">Catat kunjungan</h2>
+                </div>
+                <form class="login__form" id="form-kunjungan" novalidate>
+                    <div class="field">
+                        <label class="field__label" for="f-tanggal">Tanggal kunjungan</label>
+                        <div class="field__control">
+                            <input class="field__input field__input--polos" id="f-tanggal" name="tanggal" type="date" required aria-describedby="e-tanggal">
+                        </div>
+                        <p class="field__error" id="e-tanggal" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <span class="field__label" id="l-kehadiran">Kehadiran siswa saat dikunjungi</span>
+                        <fieldset class="seg seg--4" id="g-kehadiran" role="radiogroup" aria-labelledby="l-kehadiran" aria-describedby="e-kehadiran"></fieldset>
+                        <p class="field__error" id="e-kehadiran" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <span class="field__label" id="l-sikap">Sikap dan disiplin siswa</span>
+                        <fieldset class="seg seg--4" id="g-sikap" role="radiogroup" aria-labelledby="l-sikap" aria-describedby="e-sikap"></fieldset>
+                        <p class="field__error" id="e-sikap" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <span class="field__label" id="l-kesesuaian">Kesesuaian tugas dengan kompetensi</span>
+                        <fieldset class="seg seg--4" id="g-kesesuaian" role="radiogroup" aria-labelledby="l-kesesuaian" aria-describedby="e-kesesuaian"></fieldset>
+                        <p class="field__error" id="e-kesesuaian" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="f-catatan">Catatan kunjungan</label>
+                        <div class="field__control">
+                            <textarea class="field__input field__input--teks" id="f-catatan" name="catatan" rows="4" maxlength="4000"
+                                placeholder="Apa yang dilihat dan dibicarakan saat kunjungan" aria-describedby="e-catatan"></textarea>
+                        </div>
+                        <p class="field__error" id="e-catatan" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="f-tindak">Tindak lanjut</label>
+                        <div class="field__control">
+                            <textarea class="field__input field__input--teks" id="f-tindak" name="tindak_lanjut" rows="3" maxlength="2000"
+                                placeholder="Kosongkan bila tidak ada" aria-describedby="e-tindak"></textarea>
+                        </div>
+                        <p class="field__error" id="e-tindak" hidden></p>
+                    </div>
+
+                    <p class="form-error" id="form-error" role="alert" hidden></p>
+
+                    <button type="submit" class="btn-primary" id="btn-simpan">
+                        <span class="spinner" aria-hidden="true"></span>
+                        <span data-text>Simpan kunjungan</span>
+                    </button>
+                    <button type="button" class="btn-out" id="btn-batal" hidden>Batal mengubah</button>
+                </form>
+            </section>
+
+            <section class="section" aria-labelledby="h-riwayat">
+                <div class="section-head">
+                    <h2 id="h-riwayat" class="section-title">Riwayat kunjungan</h2>
+                </div>
+                <p class="section-note" id="riwayat-kosong" hidden>Belum pernah dikunjungi.</p>
+                <div id="riwayat" aria-live="polite"></div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl-monitor.js"></script>
+    <script src="/assets/js/pkl-kepala.js"></script>
+    <script src="/assets/js/pkl-siswa.js"></script>
+</body>
+
+</html>
