@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Siswa Bimbingan — Layanan PKL</title>
+    <title>Tabel Kunjungan — Layanan PKL</title>
     <meta name="description" content="Daftar siswa bimbingan dan laporan PKL untuk pembimbing SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
@@ -54,7 +54,7 @@
 
         <section class="section" aria-labelledby="h-siswa">
             <div class="section-head">
-                <h1 id="h-siswa" class="section-title">Murid bimbingan</h1>
+                <h1 id="h-siswa" class="section-title">Tabel kunjungan</h1>
             </div>
             <ul class="ringkas" id="ringkas" aria-label="Ringkasan" hidden>
                 <li><strong data-r="total">0</strong><span>Murid</span></li>
@@ -72,7 +72,7 @@
                     <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
                 </div>
             </div>
-            <div class="saring saring--tiga" id="saring" hidden>
+            <div class="saring" id="saring" hidden>
                 <div class="field">
                     <label class="field__label" for="f-cari">Cari murid, kelas, atau tempat PKL</label>
                     <div class="field__control">
@@ -85,18 +85,9 @@
                         <select class="field__input field__input--polos" id="f-status"></select>
                     </div>
                 </div>
-                <div class="field">
-                    <label class="field__label" for="f-tampil">Kelompokkan per</label>
-                    <div class="field__control">
-                        <select class="field__input field__input--polos" id="f-tampil">
-                            <option value="tempat" selected>Tempat PKL</option>
-                            <option value="murid">Murid</option>
-                        </select>
-                    </div>
-                </div>
             </div>
             <p class="section-note" id="tidak-hasil" role="status" hidden>Tidak ada murid yang cocok dengan pencarian atau filter.</p>
-            <div class="grid" id="daftar" aria-live="polite"></div>
+            <div id="daftar" aria-live="polite"></div>
             <div class="halaman-wadah" id="halaman" hidden></div>
         </section>
     </main>

@@ -129,6 +129,19 @@
     return ada.indexOf('penarikan') !== -1 ? 'penarikan' : '';
   }
 
+  /** Susunan kolom tabel kunjungan: penerjunan, monitoring (urut tanggal), penarikan. */
+  function slotKunjungan(kunjungan) {
+    var urut = (kunjungan || []).slice().sort(function (a, b) { return a.tanggal < b.tanggal ? -1 : (a.tanggal > b.tanggal ? 1 : 0); });
+    var r = { penerjunan: null, monitoring: [], penarikan: null };
+    urut.forEach(function (k) {
+      var j = jenisDari(k);
+      if (j === 'penerjunan') r.penerjunan = r.penerjunan || k;
+      else if (j === 'penarikan') r.penarikan = k;
+      else r.monitoring.push(k);
+    });
+    return r;
+  }
+
   /** Aturan urutan: penerjunan paling awal, penarikan paling akhir. '' bila sah. */
   function galatUrutan(kunjungan, jenis, tanggal, kecualiId) {
     var lain = (kunjungan || []).filter(function (k) { return !(kecualiId && k.id === kecualiId); });
@@ -222,7 +235,7 @@
 
   return {
     JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, kuota: kuota,
-    alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
+    slotKunjungan: slotKunjungan, alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
     kelompokTempat: kelompokTempat, SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
     labelSkala: labelSkala, labelKehadiran: labelKehadiran, perluPerhatian: perluPerhatian,
     terbaru: terbaru, ringkasDaftar: ringkasDaftar, validasiKunjungan: validasiKunjungan

@@ -48,7 +48,7 @@
   function menuPembimbing() {
     return [
       { judul: 'Bimbingan saya', item: [
-        { id: 'murid', label: 'Murid bimbingan', ikon: 'murid', href: '/PKL/pembimbing/' },
+        { id: 'murid', label: 'Tabel kunjungan', ikon: 'murid', href: '/PKL/pembimbing/' },
         { id: 'perhatian', label: 'Perlu perhatian', ikon: 'kejadian', href: '/PKL/pembimbing/?filter=perhatian' },
         { id: 'belum', label: 'Belum dikunjungi', ikon: 'mata', href: '/PKL/pembimbing/?filter=belum' }
       ] }
