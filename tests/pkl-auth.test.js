@@ -25,3 +25,11 @@ test('tujuanPeran memetakan peran ke halaman', () => {
   assert.equal(A.tujuanPeran('pembimbing'), '/PKL/pembimbing/');
   assert.equal(A.tujuanPeran('admin'), '/PKL/pembimbing/');
 });
+
+test('bolehMasuk hanya untuk pembimbing dan admin', () => {
+  assert.equal(A.bolehMasuk('pembimbing'), true);
+  assert.equal(A.bolehMasuk('admin'), true);
+  assert.equal(A.bolehMasuk('siswa'), false);
+  assert.equal(A.bolehMasuk(''), false);
+  assert.equal(A.bolehMasuk(undefined), false);
+});

@@ -30,6 +30,11 @@
     return ok ? url : bawaan;
   }
 
+  /** Hanya pembimbing dan admin yang boleh masuk (siswa belum punya akses). */
+  function bolehMasuk(peran) {
+    return peran === 'pembimbing' || peran === 'admin';
+  }
+
   function tujuanPeran(peran) {
     return peran === 'siswa' ? '/PKL/laporan_PKL/' : '/PKL/pembimbing/';
   }
@@ -70,6 +75,10 @@
       await c.auth.signOut();
       throw new Error('Akun belum terdaftar di sistem PKL. Hubungi Humas.');
     }
+    if (!bolehMasuk(p.peran)) {
+      await c.auth.signOut();
+      throw new Error('Akun siswa belum dapat masuk. Layanan ini untuk pembimbing.');
+    }
     return p;
   }
 
@@ -94,7 +103,7 @@
   }
 
   return {
-    emailDariId: emailDariId, tujuanAman: tujuanAman, tujuanPeran: tujuanPeran,
+    emailDariId: emailDariId, tujuanAman: tujuanAman, tujuanPeran: tujuanPeran, bolehMasuk: bolehMasuk,
     klien: klien, profil: profil, masuk: masuk, keluar: keluar, wajibPeran: wajibPeran
   };
 });
