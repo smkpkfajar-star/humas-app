@@ -40,26 +40,27 @@ const pem1 = await masuk('pem-uji');
 const pem2 = await masuk('pem-uji2');
 
 // (a) Visibilitas siswa
-let r = await rest(pem1, 'siswa?select=id,nis,pembimbing_id,tempat_nama');
-cek('pembimbing 1 melihat tepat 1 siswa (NIS 9001)', Array.isArray(r.body) && r.body.length === 1 && r.body[0].nis === '9001', r.s + JSON.stringify(r.body));
-const sis1 = r.body && r.body[0];
-r = await rest(pem2, 'siswa?select=id,nis');
-cek('pembimbing 2 melihat tepat 1 siswa (NIS 9002)', Array.isArray(r.body) && r.body.length === 1 && r.body[0].nis === '9002', r.s + JSON.stringify(r.body));
+let r = await rest(pem1, 'siswa?select=id,nama,pembimbing_id,kelas&order=nama');
+const namaP1 = Array.isArray(r.body) ? r.body.map((x) => x.nama).join(',') : JSON.stringify(r.body);
+cek('pembimbing 1 melihat tepat murid miliknya (A, A2)', namaP1 === 'Siswa Contoh A,Siswa Contoh A2', r.s + ' ' + namaP1);
+const sis1 = r.body && r.body.find((x) => x.nama === 'Siswa Contoh A');
+r = await rest(pem2, 'siswa?select=id,nama');
+cek('pembimbing 2 melihat tepat 1 murid (B)', Array.isArray(r.body) && r.body.length === 1 && r.body[0].nama === 'Siswa Contoh B', r.s + JSON.stringify(r.body));
 const sis2 = r.body && r.body[0];
 r = await rest(pem2, `siswa?id=eq.${sis1.id}&select=id`);
-cek('pembimbing 2 tidak bisa membuka siswa pembimbing 1 lewat id', kosong(r), JSON.stringify(r.body));
+cek('pembimbing 2 tidak bisa membuka murid pembimbing 1 lewat id', kosong(r), JSON.stringify(r.body));
 
-// (b) Penugasan & tempat PKL tidak bisa diubah pembimbing
-r = await rest(pem1, `siswa?id=eq.${sis1.id}`, { method: 'PATCH', headers: REP, body: JSON.stringify({ pembimbing_id: pem1.uid, tempat_nama: 'DUDI Palsu' }) });
-cek('pembimbing DITOLAK mengubah tempat PKL siswa', ditolak(r), r.s + JSON.stringify(r.body));
+// (b) Penugasan & identitas tidak bisa diubah pembimbing
+r = await rest(pem1, `siswa?id=eq.${sis1.id}`, { method: 'PATCH', headers: REP, body: JSON.stringify({ kelas: 'XII PALSU' }) });
+cek('pembimbing DITOLAK mengubah kelas murid', ditolak(r), r.s + JSON.stringify(r.body));
 r = await rest(pem2, `siswa?id=eq.${sis1.id}`, { method: 'PATCH', headers: REP, body: JSON.stringify({ pembimbing_id: pem2.uid }) });
-cek('pembimbing 2 DITOLAK merebut siswa pembimbing 1', ditolak(r), r.s + JSON.stringify(r.body));
-r = await rest(pem1, `siswa?id=eq.${sis1.id}&select=pembimbing_id,tempat_nama`);
-cek('penugasan & tempat PKL tetap utuh', r.body[0].pembimbing_id === pem1.uid && r.body[0].tempat_nama !== 'DUDI Palsu', JSON.stringify(r.body));
-r = await rest(pem1, 'siswa', { method: 'POST', headers: REP, body: JSON.stringify({ nis: '9999', nama: 'Siluman', pembimbing_id: pem1.uid }) });
-cek('pembimbing DITOLAK menambah siswa', ditolak(r), r.s + JSON.stringify(r.body));
+cek('pembimbing 2 DITOLAK merebut murid pembimbing 1', ditolak(r), r.s + JSON.stringify(r.body));
+r = await rest(pem1, `siswa?id=eq.${sis1.id}&select=pembimbing_id,kelas`);
+cek('penugasan & kelas tetap utuh', r.body[0].pembimbing_id === pem1.uid && r.body[0].kelas === sis1.kelas, JSON.stringify(r.body));
+r = await rest(pem1, 'siswa', { method: 'POST', headers: REP, body: JSON.stringify({ nama: 'Siluman', kelas: 'XII RPL', pembimbing_id: pem1.uid }) });
+cek('pembimbing DITOLAK menambah murid', ditolak(r), r.s + JSON.stringify(r.body));
 r = await rest(pem1, `siswa?id=eq.${sis1.id}`, { method: 'DELETE', headers: REP });
-cek('pembimbing DITOLAK menghapus siswa', ditolak(r), r.s + JSON.stringify(r.body));
+cek('pembimbing DITOLAK menghapus murid', ditolak(r), r.s + JSON.stringify(r.body));
 
 // (c) Kunjungan sah
 const sah = { siswa_id: sis1.id, pembimbing_id: pem1.uid, tanggal: iso(hariIni), kehadiran: 'hadir', sikap: 3, kesesuaian: 4, catatan: 'Baik <b>sekali</b>', tindak_lanjut: '' };
