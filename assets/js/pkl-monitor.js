@@ -18,6 +18,14 @@
     { nilai: 'sakit', label: 'Sakit' },
     { nilai: 'alpha', label: 'Alpha' }
   ];
+  /* Setiap murid: kunjungan pertama = penerjunan, terakhir = penarikan, sisanya monitoring. */
+  var JENIS = [
+    { nilai: 'penerjunan', label: 'Penerjunan', ket: 'Kunjungan pertama, saat murid diterjunkan' },
+    { nilai: 'monitoring', label: 'Monitoring', ket: 'Kunjungan pemantauan selama PKL' },
+    { nilai: 'penarikan', label: 'Penarikan', ket: 'Kunjungan terakhir, saat murid ditarik' }
+  ];
+  /* Bawaan; nilai sebenarnya dimuat dari tabel pkl_periode (aturPeriode). */
+  var periode = { mulai: '2026-11-23', selesai: '2027-05-23', maks: 10 };
   var MAKS_CATATAN = 4000;
   var MAKS_TINDAK = 2000;
 
@@ -63,6 +71,74 @@
     return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === t;
   }
 
+  function labelJenis(nilai) {
+    for (var i = 0; i < JENIS.length; i++) if (JENIS[i].nilai === nilai) return JENIS[i].label;
+    return '';
+  }
+
+  /** Terima {mulai, selesai, maks}; nilai yang tidak sah diabaikan. */
+  function aturPeriode(p) {
+    if (!p) return;
+    if (tanggalSah(String(p.mulai))) periode.mulai = String(p.mulai);
+    if (tanggalSah(String(p.selesai))) periode.selesai = String(p.selesai);
+    var m = Number(p.maks);
+    if (Number.isInteger(m) && m >= 3 && m <= 50) periode.maks = m;
+  }
+  function ambilPeriode() { return { mulai: periode.mulai, selesai: periode.selesai, maks: periode.maks }; }
+
+  function tglId(iso) { var a = String(iso).split('-'); return a[2] + '/' + a[1] + '/' + a[0]; }
+
+  function jenisDari(k) { return k && k.jenis ? k.jenis : 'monitoring'; }
+
+  /** Pemakaian kuota satu murid. kecualiId: abaikan satu kunjungan (saat mengubahnya). */
+  function kuota(kunjungan, kecualiId) {
+    var x = { terpakai: 0, monitoring: 0, penerjunan: false, penarikan: false, maks: periode.maks, maksMonitoring: periode.maks - 2 };
+    (kunjungan || []).forEach(function (k) {
+      if (kecualiId && k.id === kecualiId) return;
+      x.terpakai++;
+      var j = jenisDari(k);
+      if (j === 'penerjunan') x.penerjunan = true;
+      else if (j === 'penarikan') x.penarikan = true;
+      else x.monitoring++;
+    });
+    x.sisa = Math.max(0, x.maks - x.terpakai);
+    x.sisaMonitoring = Math.max(0, x.maksMonitoring - x.monitoring);
+    x.penuh = x.terpakai >= x.maks;
+    return x;
+  }
+
+  /** '' bila jenis itu masih bisa dicatat; selain itu alasannya. */
+  function alasanTidakBisa(kunjungan, jenis, kecualiId) {
+    var q = kuota(kunjungan, kecualiId);
+    if (q.penuh) return 'Kuota ' + q.maks + ' kunjungan sudah penuh';
+    if (jenis === 'penerjunan' && q.penerjunan) return 'Penerjunan sudah dicatat';
+    if (jenis === 'penarikan' && q.penarikan) return 'Penarikan sudah dicatat';
+    if (jenis === 'monitoring' && q.sisaMonitoring <= 0) return 'Kuota monitoring penuh (' + q.maksMonitoring + ')';
+    return '';
+  }
+
+  function jenisTersedia(kunjungan, kecualiId) {
+    return JENIS.map(function (j) { return j.nilai; }).filter(function (j) { return !alasanTidakBisa(kunjungan, j, kecualiId); });
+  }
+
+  /** Jenis yang paling wajar untuk kunjungan berikutnya; '' bila kuota habis. */
+  function jenisAwal(kunjungan) {
+    var ada = jenisTersedia(kunjungan);
+    if (ada.indexOf('penerjunan') !== -1) return 'penerjunan';
+    if (ada.indexOf('monitoring') !== -1) return 'monitoring';
+    return ada.indexOf('penarikan') !== -1 ? 'penarikan' : '';
+  }
+
+  /** Aturan urutan: penerjunan paling awal, penarikan paling akhir. '' bila sah. */
+  function galatUrutan(kunjungan, jenis, tanggal, kecualiId) {
+    var lain = (kunjungan || []).filter(function (k) { return !(kecualiId && k.id === kecualiId); });
+    if (jenis === 'penerjunan' && lain.some(function (k) { return k.tanggal < tanggal; })) return 'Penerjunan harus menjadi kunjungan paling awal.';
+    if (jenis === 'penarikan' && lain.some(function (k) { return k.tanggal > tanggal; })) return 'Penarikan harus menjadi kunjungan paling akhir.';
+    if (jenis !== 'penerjunan' && lain.some(function (k) { return jenisDari(k) === 'penerjunan' && k.tanggal > tanggal; })) return 'Tanggal tidak boleh sebelum penerjunan.';
+    if (jenis !== 'penarikan' && lain.some(function (k) { return jenisDari(k) === 'penarikan' && k.tanggal < tanggal; })) return 'Tanggal tidak boleh setelah penarikan.';
+    return '';
+  }
+
   function skala(v) {
     if (v === null || v === undefined || String(v).trim() === '') return null;
     var n = Number(v);
@@ -70,13 +146,30 @@
   }
 
   /** @param hariIni 'YYYY-MM-DD' (zona lokal pengguna) */
-  function validasiKunjungan(input, hariIni) {
+  /**
+   * @param aturan opsional {kunjungan: [...kunjungan murid itu], kecualiId}: bila ada, tanggal diperiksa
+   *               terhadap masa PKL, dan jenis terhadap kuota dan urutan.
+   */
+  function validasiKunjungan(input, hariIni, aturan) {
     var galat = {};
     var i = input || {};
     var tanggal = String(i.tanggal || '').trim();
     if (!tanggal) galat.tanggal = 'Tanggal kunjungan wajib diisi.';
     else if (!tanggalSah(tanggal)) galat.tanggal = 'Tanggal tidak valid.';
     else if (tanggal > hariIni) galat.tanggal = 'Tanggal tidak boleh di masa depan.';
+
+    var jenis = String(i.jenis || 'monitoring');
+    if (!labelJenis(jenis)) galat.jenis = 'Pilih jenis kunjungan.';
+    if (aturan && !galat.tanggal && !galat.jenis) {
+      if (tanggal < periode.mulai) galat.tanggal = 'Tanggal sebelum masa PKL (mulai ' + tglId(periode.mulai) + ').';
+      else if (tanggal > periode.selesai) galat.tanggal = 'Tanggal melewati masa PKL (berakhir ' + tglId(periode.selesai) + ').';
+      var alasan = alasanTidakBisa(aturan.kunjungan, jenis, aturan.kecualiId);
+      if (alasan) galat.jenis = alasan + '.';
+      else if (!galat.tanggal) {
+        var urut = galatUrutan(aturan.kunjungan, jenis, tanggal, aturan.kecualiId);
+        if (urut) galat.tanggal = urut;
+      }
+    }
 
     var kehadiran = String(i.kehadiran || '');
     if (!labelKehadiran(kehadiran)) galat.kehadiran = 'Pilih kehadiran siswa.';
@@ -94,7 +187,7 @@
     return {
       ok: Object.keys(galat).length === 0,
       galat: galat,
-      nilai: { tanggal: tanggal, kehadiran: kehadiran, sikap: sikap, kesesuaian: kesesuaian, catatan: catatan, tindak_lanjut: tindak }
+      nilai: { tanggal: tanggal, jenis: jenis, kehadiran: kehadiran, sikap: sikap, kesesuaian: kesesuaian, catatan: catatan, tindak_lanjut: tindak }
     };
   }
 
@@ -128,6 +221,8 @@
   }
 
   return {
+    JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, kuota: kuota,
+    alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
     kelompokTempat: kelompokTempat, SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
     labelSkala: labelSkala, labelKehadiran: labelKehadiran, perluPerhatian: perluPerhatian,
     terbaru: terbaru, ringkasDaftar: ringkasDaftar, validasiKunjungan: validasiKunjungan

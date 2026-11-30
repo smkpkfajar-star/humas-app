@@ -69,17 +69,17 @@ test('periksaForm: teks dipangkas dan dibatasi panjangnya', () => {
 });
 test('periksaForm: kolom teks bebas yang NOT NULL dikosongkan menjadi string kosong', () => {
   const f = ambil('kunjungan', { ...kosongData, siswa: [{ id: 's1', nama: 'A', kelas: 'X' }] });
-  const r = A.periksaForm(f, { tanggal: '2026-10-02', siswa_id: 's1', kehadiran: 'hadir', sikap: '3', kesesuaian: '4', catatan: '' }, 'buat');
+  const r = A.periksaForm(f, { tanggal: '2026-10-02', jenis: 'monitoring', siswa_id: 's1', kehadiran: 'hadir', sikap: '3', kesesuaian: '4', catatan: '' }, 'buat');
   assert.equal(r.data.catatan, '');
   assert.equal(r.data.tindak_lanjut, '');
 });
 test('periksaForm: angka 1-4 dan tanggal sah', () => {
   const f = ambil('kunjungan', { ...kosongData, siswa: [{ id: 's1', nama: 'A', kelas: 'X' }] });
-  const salah = A.periksaForm(f, { tanggal: '2026-02-30', siswa_id: 's1', kehadiran: 'hadir', sikap: '5', kesesuaian: 'a' }, 'buat');
+  const salah = A.periksaForm(f, { tanggal: '2026-02-30', jenis: 'monitoring', siswa_id: 's1', kehadiran: 'hadir', sikap: '5', kesesuaian: 'a' }, 'buat');
   assert.match(salah.galat.tanggal, /tanggal yang sah/);
   assert.match(salah.galat.sikap, /1 sampai 4/);
   assert.match(salah.galat.kesesuaian, /1 sampai 4/);
-  const benar = A.periksaForm(f, { tanggal: '2026-10-02', siswa_id: 's1', kehadiran: 'hadir', sikap: '4', kesesuaian: '1' }, 'buat');
+  const benar = A.periksaForm(f, { tanggal: '2026-10-02', jenis: 'penerjunan', siswa_id: 's1', kehadiran: 'hadir', sikap: '4', kesesuaian: '1' }, 'buat');
   assert.deepEqual(benar.galat, {});
   assert.equal(benar.data.sikap, 4);
 });
@@ -136,4 +136,23 @@ test('definisiTab: kolom berlencana punya kunci jenis yang dikenal', () => {
   const jenis = A.definisiTab().filter((t) => t.kolom).flatMap((t) => t.kolom.map((k) => k[2])).filter(Boolean);
   assert.ok(jenis.length >= 6);
   for (const j of jenis) assert.notEqual(A.kelasLencana(j, 'nilai-asing'), undefined);
+});
+
+test('periksaForm kunjungan: jenis wajib dan harus salah satu dari tiga', () => {
+  const f = ambil('kunjungan', { ...kosongData, siswa: [{ id: 's1', nama: 'A', kelas: 'X' }] });
+  const dasar = { tanggal: '2026-12-02', siswa_id: 's1', kehadiran: 'hadir', sikap: '3', kesesuaian: '3' };
+  assert.match(A.periksaForm(f, dasar, 'buat').galat.jenis, /wajib/);
+  assert.match(A.periksaForm(f, { ...dasar, jenis: 'lain' }, 'buat').galat.jenis, /pilihan tidak dikenal/);
+  assert.deepEqual(A.periksaForm(f, { ...dasar, jenis: 'penarikan' }, 'buat').galat, {});
+});
+test('ringkasAdmin menghitung murid yang sudah diterjunkan dan ditarik', () => {
+  const d = { profil: [], siswa: [{ id: 's1' }, { id: 's2' }], tempat: [], kejadian: [],
+    kunjungan: [{ siswa_id: 's1', jenis: 'penerjunan' }, { siswa_id: 's1', jenis: 'monitoring' }, { siswa_id: 's2', jenis: 'penerjunan' }, { siswa_id: 's2', jenis: 'penarikan' }] };
+  const r = Object.fromEntries(A.ringkasAdmin(d).map((x) => [x[0], x[1]]));
+  assert.equal(r['Murid sudah diterjunkan'], 2);
+  assert.equal(r['Murid sudah ditarik'], 1);
+});
+test('pesanGalat meneruskan pesan kuota dari database', () => {
+  assert.match(A.pesanGalat({ code: '23514', message: 'Kuota monitoring penuh (8 dari 8); sisanya untuk penerjunan dan penarikan' }), /Kuota monitoring penuh/);
+  assert.match(A.pesanGalat({ code: '23514', message: 'Tanggal kunjungan harus dalam masa PKL (23-11-2026 sampai 23-05-2027)' }), /masa PKL/);
 });

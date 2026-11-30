@@ -112,3 +112,71 @@ test('kelompokTempat pada daftar kosong mengembalikan []', () => {
   assert.deepEqual(M.kelompokTempat([]), []);
   assert.deepEqual(M.kelompokTempat(null), []);
 });
+
+/* ---------- kuota 10 kunjungan: penerjunan, monitoring, penarikan ---------- */
+const kj = (jenis, tanggal, id) => ({ id: id || jenis + tanggal, jenis, tanggal });
+const bawaan = { mulai: '2026-11-23', selesai: '2027-05-23', maks: 10 };
+
+test('kuota: murid baru punya 10 kunjungan, 8 di antaranya monitoring', () => {
+  M.aturPeriode(bawaan);
+  const q = M.kuota([]);
+  assert.deepEqual([q.terpakai, q.sisa, q.maksMonitoring, q.sisaMonitoring, q.penuh], [0, 10, 8, 8, false]);
+});
+test('kuota menghitung jenis; kunjungan tanpa jenis dianggap monitoring', () => {
+  const q = M.kuota([kj('penerjunan', '2026-11-23'), { id: 'x', tanggal: '2026-12-01' }, kj('monitoring', '2026-12-10')]);
+  assert.deepEqual([q.terpakai, q.monitoring, q.penerjunan, q.penarikan, q.sisa], [3, 2, true, false, 7]);
+});
+test('jenisAwal: penerjunan dulu, lalu monitoring, lalu penarikan, kosong bila penuh', () => {
+  assert.equal(M.jenisAwal([]), 'penerjunan');
+  assert.equal(M.jenisAwal([kj('penerjunan', '2026-11-23')]), 'monitoring');
+  const penuhMonitoring = [kj('penerjunan', '2026-11-23')].concat(Array.from({ length: 8 }, (_, i) => kj('monitoring', '2026-12-0' + (i + 1), 'm' + i)));
+  assert.equal(M.jenisAwal(penuhMonitoring), 'penarikan');
+  assert.equal(M.jenisAwal(penuhMonitoring.concat(kj('penarikan', '2027-05-01'))), '');
+});
+test('alasanTidakBisa: penerjunan dan penarikan masing-masing sekali, monitoring maksimal 8', () => {
+  const ada = [kj('penerjunan', '2026-11-23'), kj('penarikan', '2027-05-01')];
+  assert.match(M.alasanTidakBisa(ada, 'penerjunan'), /sudah dicatat/);
+  assert.match(M.alasanTidakBisa(ada, 'penarikan'), /sudah dicatat/);
+  assert.equal(M.alasanTidakBisa(ada, 'monitoring'), '');
+  const delapan = Array.from({ length: 8 }, (_, i) => kj('monitoring', '2026-12-0' + (i + 1), 'm' + i));
+  assert.match(M.alasanTidakBisa(delapan, 'monitoring'), /monitoring penuh/);
+  assert.equal(M.alasanTidakBisa(delapan, 'penerjunan'), '');
+});
+test('alasanTidakBisa: kuota total 10 penuh menutup semua jenis; mengubah satu kunjungan tidak menghitung dirinya', () => {
+  const sepuluh = [kj('penerjunan', '2026-11-23'), kj('penarikan', '2027-05-01')].concat(Array.from({ length: 8 }, (_, i) => kj('monitoring', '2026-12-0' + (i + 1), 'm' + i)));
+  assert.match(M.alasanTidakBisa(sepuluh, 'monitoring'), /sudah penuh/);
+  assert.equal(M.alasanTidakBisa(sepuluh, 'monitoring', 'm3'), '');
+});
+test('aturPeriode mengubah batas kuota; nilai tidak sah diabaikan', () => {
+  M.aturPeriode({ mulai: '2026-11-23', selesai: '2027-04-02', maks: 6 });
+  assert.equal(M.kuota([]).maksMonitoring, 4);
+  M.aturPeriode({ mulai: 'bukan', selesai: '2027-13-40', maks: 1 });
+  assert.deepEqual(M.ambilPeriode(), { mulai: '2026-11-23', selesai: '2027-04-02', maks: 6 });
+  M.aturPeriode(bawaan);
+});
+test('validasiKunjungan dengan aturan: tanggal harus dalam masa PKL', () => {
+  M.aturPeriode(bawaan);
+  const dasar = { tanggal: '2026-12-01', jenis: 'monitoring', kehadiran: 'hadir', sikap: 3, kesesuaian: 3 };
+  assert.equal(M.validasiKunjungan(dasar, '2027-01-01', { kunjungan: [] }).ok, true);
+  assert.match(M.validasiKunjungan({ ...dasar, tanggal: '2026-11-01' }, '2027-01-01', { kunjungan: [] }).galat.tanggal, /sebelum masa PKL/);
+  assert.match(M.validasiKunjungan({ ...dasar, tanggal: '2027-06-01' }, '2027-07-01', { kunjungan: [] }).galat.tanggal, /melewati masa PKL/);
+});
+test('validasiKunjungan dengan aturan: jenis ditolak bila kuota/jenis sudah dipakai', () => {
+  M.aturPeriode(bawaan);
+  const dasar = { tanggal: '2026-12-01', kehadiran: 'hadir', sikap: 3, kesesuaian: 3 };
+  const r = M.validasiKunjungan({ ...dasar, jenis: 'penerjunan' }, '2027-01-01', { kunjungan: [kj('penerjunan', '2026-11-23')] });
+  assert.match(r.galat.jenis, /Penerjunan sudah dicatat/);
+  assert.equal(M.validasiKunjungan({ ...dasar, jenis: 'bukan-jenis' }, '2027-01-01').ok, false);
+});
+test('validasiKunjungan dengan aturan: penerjunan paling awal, penarikan paling akhir', () => {
+  M.aturPeriode(bawaan);
+  const dasar = { kehadiran: 'hadir', sikap: 3, kesesuaian: 3 };
+  const ada = [kj('monitoring', '2026-12-10')];
+  assert.match(M.validasiKunjungan({ ...dasar, jenis: 'penerjunan', tanggal: '2026-12-20' }, '2027-01-01', { kunjungan: ada }).galat.tanggal, /paling awal/);
+  assert.match(M.validasiKunjungan({ ...dasar, jenis: 'penarikan', tanggal: '2026-12-01' }, '2027-01-01', { kunjungan: ada }).galat.tanggal, /paling akhir/);
+  const dgnPenarikan = ada.concat(kj('penarikan', '2027-03-01'));
+  assert.match(M.validasiKunjungan({ ...dasar, jenis: 'monitoring', tanggal: '2027-04-01' }, '2027-05-01', { kunjungan: dgnPenarikan }).galat.tanggal, /setelah penarikan/);
+});
+test('validasiKunjungan menyertakan jenis (bawaan monitoring) di nilai', () => {
+  assert.equal(M.validasiKunjungan(sah, '2026-08-01').nilai.jenis, 'monitoring');
+});

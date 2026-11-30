@@ -96,6 +96,14 @@
                     <h2 id="h-form" class="section-title">Catat kunjungan</h2>
                 </div>
                 <form class="login__form" id="form-kunjungan" novalidate>
+                    <div class="kuota" id="kuota" aria-live="polite"></div>
+
+                    <div class="field">
+                        <span class="field__label" id="l-jenis">Jenis kunjungan</span>
+                        <fieldset class="seg seg--3" id="g-jenis" role="radiogroup" aria-labelledby="l-jenis" aria-describedby="e-jenis"></fieldset>
+                        <p class="field__error" id="e-jenis" hidden></p>
+                    </div>
+
                     <div class="field">
                         <label class="field__label" for="f-tanggal">Tanggal kunjungan</label>
                         <div class="field__control">

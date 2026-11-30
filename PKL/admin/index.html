@@ -61,6 +61,31 @@
             <div id="panel" hidden>
                 <div id="ringkas" aria-label="Ringkasan" hidden></div>
 
+                <div id="pengaturan-area" hidden>
+                    <p class="notice" id="pengaturan-belum" role="status" hidden>Tabel pengaturan belum ada. Jalankan <strong>supabase/migrasi-kuota-kunjungan.sql</strong> di SQL Editor Supabase.</p>
+                    <form class="kartu-form" id="form-pengaturan" novalidate hidden>
+                        <div class="kartu-form__isi">
+                            <div class="field">
+                                <label class="field__label" for="p-mulai">Mulai masa PKL (penerjunan)</label>
+                                <input class="field__input field__input--polos" id="p-mulai" type="date" required>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="p-selesai">Akhir masa PKL (penarikan)</label>
+                                <input class="field__input field__input--polos" id="p-selesai" type="date" required>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="p-maks">Batas kunjungan per murid</label>
+                                <input class="field__input field__input--polos" id="p-maks" type="number" min="3" max="50" inputmode="numeric" required>
+                                <p class="field__bantu" id="p-ringkas"></p>
+                            </div>
+                        </div>
+                        <p class="form-error" id="p-galat" role="alert" hidden></p>
+                        <div class="kartu-form__kaki">
+                            <button type="submit" class="tombol tombol--utama" id="p-simpan">Simpan pengaturan</button>
+                        </div>
+                    </form>
+                </div>
+
                 <div id="plot-area" hidden>
                     <div class="saring saring--plot">
                         <div class="field">

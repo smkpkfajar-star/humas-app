@@ -33,17 +33,31 @@
   var KOLOM_MURID = 'id, nama, kelas, prodi, nis, pembimbing_id, tempat_id, buku_jurnal, tgl_ambil_jurnal, status_pkl, ' +
     'tgl_mulai_pkl, penyerahan_resmi, tgl_penyerahan, mou, ba, bpjs, kendala, tindak_lanjut, diperbarui_pada';
   var KOLOM_TEMPAT = 'id, nama, alamat, kontak, pendamping';
-  var KOLOM_KUNJUNGAN = 'id, siswa_id, pembimbing_id, tanggal, kehadiran, sikap, kesesuaian, catatan, tindak_lanjut, dibuat_pada, diubah_pada';
+  var KOLOM_KUNJUNGAN = 'id, siswa_id, pembimbing_id, tanggal, jenis, kehadiran, sikap, kesesuaian, catatan, tindak_lanjut, dibuat_pada, diubah_pada';
   var KOLOM_KEJADIAN = 'id, tanggal, siswa_id, pembimbing_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia, dibuat_pada, diubah_pada';
 
   function urutKunjungan(q) {
     return q.order('tanggal', { ascending: false }).order('dibuat_pada', { ascending: false });
   }
 
+  /**
+   * Memuat masa PKL dan batas kunjungan dari database lalu menerapkannya ke PKLMonitor/PKLKontrol.
+   * Tanpa tabel/baris (migrasi belum dijalankan) dipakai nilai bawaan. Mengembalikan baris atau null.
+   */
+  async function muatPeriode() {
+    var r = await c().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1);
+    if (r.error || !r.data || !r.data.length) return null;
+    var p = r.data[0];
+    if (root.PKLMonitor) root.PKLMonitor.aturPeriode({ mulai: p.mulai, selesai: p.selesai, maks: p.maks_kunjungan });
+    if (root.PKLKontrol) root.PKLKontrol.aturPeriode({ mulai: p.mulai, selesai: p.selesai });
+    return p;
+  }
+
   /** Terjemahan galat basis data menjadi pesan yang bisa dibaca pengguna. */
   function pesanData(error, subjek) {
     var m = (error && error.message) || '';
     if (/masa depan/i.test(m)) return 'Tanggal tidak boleh di masa depan.';
+    if (error && error.code === '23514' && /kuota|masa PKL|penerjunan|penarikan|monitoring/i.test(m)) return m;
     if (error && (error.code === '42501' || /permission denied|row-level security|hanya dapat diubah panitia|diisi panitia/i.test(m))) {
       return 'Anda tidak berhak mengubah ' + subjek + ' ini.';
     }
@@ -86,6 +100,12 @@
     if (murid.tempat_id) {
       tempat = cek(await c().from('tempat_pkl').select(KOLOM_TEMPAT).eq('id', murid.tempat_id).maybeSingle());
       teman = cek(await c().from('siswa').select('id, nama, kelas').eq('tempat_id', murid.tempat_id).neq('id', id).order('nama'));
+      if (teman.length) {
+        /* kunjungan teman satu tempat (yang terlihat oleh pengguna) untuk memeriksa kuota sebelum menyimpan */
+        var ktm = cek(await c().from('kunjungan').select('id, siswa_id, tanggal, jenis').in('siswa_id', teman.map(function (t) { return t.id; })));
+        var petaTm = kelompok(ktm);
+        teman = teman.map(function (t) { return Object.assign({}, t, { kunjungan: petaTm[t.id] || [] }); });
+      }
     }
     var kun = cek(await urutKunjungan(c().from('kunjungan').select(KOLOM_KUNJUNGAN).eq('siswa_id', id)));
     var kej = cek(await c().from('log_kejadian').select(KOLOM_KEJADIAN).eq('siswa_id', id).order('tanggal', { ascending: false }));
@@ -208,7 +228,7 @@
 
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: daftarSiswaBimbinganLama,
-    ambilSiswa: ambilSiswa, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
+    muatPeriode: muatPeriode, ambilSiswa: ambilSiswa, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
     simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: ambilLaporan,
     tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
     kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya

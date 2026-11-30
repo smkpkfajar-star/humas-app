@@ -157,16 +157,62 @@
     document.querySelectorAll('input[name="' + nama + '"]').forEach(function (r) { r.checked = String(nilai) === r.value; });
   }
 
+  /* ---------- Kuota kunjungan & jenis (penerjunan / monitoring / penarikan) ---------- */
+  function langkah(label, status) { return el('span', 'langkah langkah--' + status, label); }
+
+  function pilihJenisAwal() {
+    var j = PKLMonitor.jenisAwal(data.kunjungan);
+    if (j) setRadio('jenis', j);
+  }
+
+  function renderKuota() {
+    var q = PKLMonitor.kuota(data.kunjungan, ubahKunjungan);
+    var w = $('kuota');
+    w.textContent = '';
+    var atas = el('div', 'kuota__atas');
+    atas.appendChild(el('strong', null, 'Kuota kunjungan'));
+    atas.appendChild(el('span', 'kuota__angka', q.terpakai + ' dari ' + q.maks));
+    w.appendChild(atas);
+    var bar = el('div', 'kuota__bar');
+    bar.setAttribute('aria-hidden', 'true');
+    var isi = el('span', 'kuota__isi');
+    isi.style.width = Math.min(100, Math.round((q.terpakai / q.maks) * 100)) + '%';
+    bar.appendChild(isi);
+    w.appendChild(bar);
+    var baris = el('div', 'langkah-baris');
+    baris.appendChild(langkah('Penerjunan', q.penerjunan ? 'ok' : 'kosong'));
+    baris.appendChild(langkah('Monitoring ' + q.monitoring + ' dari ' + q.maksMonitoring, q.monitoring >= q.maksMonitoring ? 'ok' : (q.monitoring ? 'jalan' : 'kosong')));
+    baris.appendChild(langkah('Penarikan', q.penarikan ? 'ok' : 'kosong'));
+    w.appendChild(baris);
+    var p = PKLMonitor.ambilPeriode();
+    w.appendChild(el('p', 'kuota__periode', 'Masa PKL: ' + tanggal(p.mulai) + ' sampai ' + tanggal(p.selesai)));
+
+    PKLMonitor.JENIS.forEach(function (j) {
+      var r = document.querySelector('input[name="jenis"][value="' + j.nilai + '"]');
+      if (!r) return;
+      var alasan = PKLMonitor.alasanTidakBisa(data.kunjungan, j.nilai, ubahKunjungan);
+      r.disabled = !!alasan;
+      r.parentNode.title = alasan || j.ket;
+      if (alasan && r.checked) r.checked = false;
+    });
+    var penuh = !ubahKunjungan && !PKLMonitor.jenisTersedia(data.kunjungan).length;
+    $('btn-simpan').disabled = penuh;
+    if (penuh) w.appendChild(el('p', 'kuota__penuh', 'Kuota kunjungan murid ini sudah penuh.'));
+  }
+
   function renderTeman() {
     var teman = data.temanSatuTempat || [];
     var w = $('teman');
     w.textContent = '';
+    var jenis = nilaiRadio('jenis') || PKLMonitor.jenisAwal(data.kunjungan) || 'monitoring';
     teman.forEach(function (t) {
       var lab = el('label', 'check');
       var cb = el('input');
       cb.type = 'checkbox'; cb.value = t.id; cb.name = 'teman';
+      var alasan = PKLMonitor.alasanTidakBisa(t.kunjungan || [], jenis);
+      cb.disabled = !!alasan;
       lab.appendChild(cb);
-      lab.appendChild(el('span', null, t.nama + ' (' + t.kelas + ')'));
+      lab.appendChild(el('span', null, t.nama + ' (' + t.kelas + ')' + (alasan ? ' — ' + alasan : '')));
       w.appendChild(lab);
       w.appendChild(document.createElement('br'));
     });
@@ -187,9 +233,11 @@
       total: pg.info.total, halaman: halRiwayat, ukuran: PER_HALAMAN, satuan: 'kunjungan',
       onGanti: function (h) { halRiwayat = h; renderRiwayat(); }
     });
+    var jumlah = data.kunjungan.length;
     pg.baris.forEach(function (k) {
       var b = el('div', 'isi-laporan__blok');
-      b.appendChild(el('h3', 'isi-laporan__label', tanggal(k.tanggal) + ' · ' + PKLMonitor.labelKehadiran(k.kehadiran)));
+      var ke = jumlah - data.kunjungan.indexOf(k);
+      b.appendChild(el('h3', 'isi-laporan__label', 'Kunjungan ke-' + ke + ' · ' + PKLMonitor.labelJenis(k.jenis || 'monitoring') + ' · ' + tanggal(k.tanggal) + ' · ' + PKLMonitor.labelKehadiran(k.kehadiran)));
       b.appendChild(el('p', 'isi-laporan__teks', 'Sikap: ' + PKLMonitor.labelSkala(k.sikap) + ' · Kesesuaian tugas: ' + PKLMonitor.labelSkala(k.kesesuaian)));
       if (k.catatan) b.appendChild(el('p', 'isi-laporan__teks', 'Catatan: ' + k.catatan));
       if (k.tindak_lanjut) b.appendChild(el('p', 'isi-laporan__teks', 'Tindak lanjut: ' + k.tindak_lanjut));
@@ -205,16 +253,17 @@
     ubahKunjungan = null;
     $('form-kunjungan').reset();
     $('f-tanggal').value = hariIni();
-    ['tanggal', 'kehadiran', 'sikap', 'kesesuaian', 'catatan', 'tindak'].forEach(function (k) { tampilError('e-' + k, ''); });
+    ['jenis', 'tanggal', 'kehadiran', 'sikap', 'kesesuaian', 'catatan', 'tindak'].forEach(function (k) { tampilError('e-' + k, ''); });
     pesanForm('form-error', '');
     $('btn-batal').hidden = true;
     $('h-form').textContent = 'Catat kunjungan';
     sibuk($('btn-simpan'), false, 'Simpan kunjungan');
-    if (data) renderTeman();
+    if (data) { pilihJenisAwal(); renderKuota(); renderTeman(); }
   }
   function mulaiUbahKunjungan(k) {
     ubahKunjungan = k.id;
     $('f-tanggal').value = k.tanggal;
+    setRadio('jenis', k.jenis || 'monitoring');
     setRadio('kehadiran', k.kehadiran);
     setRadio('sikap', k.sikap);
     setRadio('kesesuaian', k.kesesuaian);
@@ -223,6 +272,7 @@
     $('btn-batal').hidden = false;
     $('h-form').textContent = 'Ubah kunjungan';
     sibuk($('btn-simpan'), false, 'Simpan perubahan');
+    renderKuota();
     renderTeman();
     $('f-tanggal').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('f-tanggal').focus({ preventScroll: true });
@@ -233,15 +283,16 @@
     e.preventDefault();
     pesanForm('form-error', '');
     var hasil = PKLMonitor.validasiKunjungan({
-      tanggal: $('f-tanggal').value, kehadiran: nilaiRadio('kehadiran'), sikap: nilaiRadio('sikap'),
+      tanggal: $('f-tanggal').value, jenis: nilaiRadio('jenis'), kehadiran: nilaiRadio('kehadiran'), sikap: nilaiRadio('sikap'),
       kesesuaian: nilaiRadio('kesesuaian'), catatan: $('f-catatan').value, tindak_lanjut: $('f-tindak').value
-    }, hariIni());
+    }, hariIni(), { kunjungan: data.kunjungan, kecualiId: ubahKunjungan });
+    tampilError('e-jenis', hasil.galat.jenis);
     ['tanggal', 'kehadiran', 'sikap', 'kesesuaian', 'catatan'].forEach(function (k) { tampilError('e-' + k, hasil.galat[k]); });
     tampilError('e-tindak', hasil.galat.tindak_lanjut);
     if (!hasil.ok) {
-      var urut = ['tanggal', 'kehadiran', 'sikap', 'kesesuaian', 'catatan', 'tindak_lanjut'];
+      var urut = ['jenis', 'tanggal', 'kehadiran', 'sikap', 'kesesuaian', 'catatan', 'tindak_lanjut'];
       var pertama = urut.filter(function (k) { return hasil.galat[k]; })[0];
-      var sasaran = { tanggal: 'f-tanggal', kehadiran: 'g-kehadiran', sikap: 'g-sikap', kesesuaian: 'g-kesesuaian', catatan: 'f-catatan', tindak_lanjut: 'f-tindak' }[pertama];
+      var sasaran = { jenis: 'g-jenis', tanggal: 'f-tanggal', kehadiran: 'g-kehadiran', sikap: 'g-sikap', kesesuaian: 'g-kesesuaian', catatan: 'f-catatan', tindak_lanjut: 'f-tindak' }[pertama];
       var f = $(sasaran);
       if (f) (f.querySelector('input') || f).focus();
       return;
@@ -335,10 +386,15 @@
       renderTeman();
       renderRiwayat();
       renderKejadian();
+      if (!ubahKunjungan && !nilaiRadio('jenis')) pilihJenisAwal();
+      renderKuota();
+      renderTeman();
     });
   }
 
   bangunKontrol();
+  bangunPilihan('g-jenis', 'jenis', PKLMonitor.JENIS.map(function (j) { return { nilai: j.nilai, label: j.label }; }));
+  $('g-jenis').addEventListener('change', function () { if (data) renderTeman(); });
   bangunPilihan('g-kehadiran', 'kehadiran', PKLMonitor.KEHADIRAN.map(function (k) { return { nilai: k.nilai, label: k.label }; }));
   bangunPilihan('g-sikap', 'sikap', skalaOpsi());
   bangunPilihan('g-kesesuaian', 'kesesuaian', skalaOpsi());
@@ -350,7 +406,12 @@
   PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
     PKLKepala.pasang(profil);
     if (!id) return tidakAda();
-    return muat();
+    return PKLData.muatPeriode().catch(function () { return null; }).then(function () {
+      var p = PKLMonitor.ambilPeriode();
+      $('f-tanggal').min = p.mulai;
+      $('f-tanggal').max = hariIni() < p.selesai ? hariIni() : p.selesai;
+      return muat();
+    });
   }).catch(function (err) {
     if (/uuid|invalid input/i.test(err && err.message)) return tidakAda();
     galat('Data murid belum bisa dimuat. Periksa koneksi Anda lalu muat ulang halaman.');

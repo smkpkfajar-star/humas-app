@@ -71,7 +71,7 @@
     if (m.buku_jurnal !== 'Sudah') tags.appendChild(el('span', 'tag', 'Jurnal belum'));
     if (BPJS_BELUM.indexOf(m.bpjs) !== -1) tags.appendChild(el('span', 'tag', 'BPJS belum'));
     tags.appendChild(el('span', 'tag', terakhir
-      ? item.kunjungan.length + ' kunjungan · terakhir ' + tanggal(terakhir.tanggal)
+      ? item.kunjungan.length + ' dari ' + PKLMonitor.ambilPeriode().maks + ' kunjungan · terakhir ' + tanggal(terakhir.tanggal)
       : 'Belum pernah dikunjungi'));
     if (alasan.length) {
       var t = el('span', 'tag tag--perhatian', 'Perlu perhatian');
@@ -105,6 +105,17 @@
   }
 
   /* ---------- Tampilan per tempat PKL ---------- */
+  function langkahMurid(item) {
+    var q = PKLMonitor.kuota(item.kunjungan);
+    var w = el('span', 'langkah-baris langkah-baris--kecil');
+    w.title = q.terpakai + ' dari ' + q.maks + ' kunjungan';
+    w.appendChild(el('span', 'langkah langkah--' + (q.penerjunan ? 'ok' : 'kosong'), 'Penerjunan'));
+    w.appendChild(el('span', 'langkah langkah--' + (q.monitoring >= q.maksMonitoring ? 'ok' : (q.monitoring ? 'jalan' : 'kosong')),
+      'Monitoring ' + q.monitoring + '/' + q.maksMonitoring));
+    w.appendChild(el('span', 'langkah langkah--' + (q.penarikan ? 'ok' : 'kosong'), 'Penarikan'));
+    return w;
+  }
+
   function barisMurid(item) {
     var m = item.murid;
     var terakhir = PKLMonitor.terbaru(item.kunjungan);
@@ -113,6 +124,7 @@
     tautan.href = '/PKL/pembimbing/siswa/?id=' + encodeURIComponent(m.id);
     tautan.appendChild(el('span', 'tempat__nm', m.nama));
     tautan.appendChild(el('span', 'tempat__kelas', m.kelas));
+    tautan.appendChild(langkahMurid(item));
     li.appendChild(tautan);
     li.appendChild(el('span', 'tag ' + (terakhir ? 'tag--ok' : 'tag--belum'),
       terakhir ? 'Sudah dikunjungi · ' + tanggalPendek(terakhir.tanggal) : 'Belum dikunjungi'));
@@ -203,10 +215,18 @@
       form.appendChild(k);
     }
 
+    var periode = PKLMonitor.ambilPeriode();
+    var hitungAwal = {};
+    g.items.forEach(function (it) { var j = PKLMonitor.jenisAwal(it.kunjungan); if (j) hitungAwal[j] = (hitungAwal[j] || 0) + 1; });
+    var awalJenis = Object.keys(hitungAwal).sort(function (a, b) { return hitungAwal[b] - hitungAwal[a]; })[0] || '';
+    var jenisSel = pilihan(PKLMonitor.JENIS.map(function (j) { return [j.nilai, j.label]; }), awalJenis);
+    kotak('jenis', 'Jenis kunjungan', jenisSel);
+    var batasAkhir = hariIni() < periode.selesai ? hariIni() : periode.selesai;
     var tgl = el('input', 'field__input field__input--polos');
     tgl.type = 'date';
-    tgl.value = hariIni();
-    tgl.max = hariIni();
+    tgl.min = periode.mulai;
+    tgl.max = batasAkhir;
+    tgl.value = hariIni() < periode.mulai ? periode.mulai : batasAkhir;
     kotak('tanggal', 'Tanggal kunjungan', tgl);
     kotak('kehadiran', 'Kehadiran murid saat dikunjungi',
       pilihan(PKLMonitor.KEHADIRAN.map(function (x) { return [x.nilai, x.label]; }), 'hadir'));
@@ -227,29 +247,47 @@
     /* murid yang ikut dicatat: yang belum dikunjungi dicentang lebih dulu */
     var set = el('fieldset', 'field field--lebar tempat__pilih');
     set.appendChild(el('legend', 'field__label', 'Murid yang dikunjungi'));
-    var cek = [];
+    var cek = [], teksCek = [];
     g.items.forEach(function (it) {
-      var sudah = PKLMonitor.terbaru(it.kunjungan);
       var baris = el('label', 'field__cek');
       var cb = el('input');
       cb.type = 'checkbox';
-      cb.checked = g.belum === 0 || !sudah;
       cb.value = it.murid.id;
+      var teks = document.createTextNode('');
       baris.appendChild(cb);
-      baris.appendChild(document.createTextNode(' ' + it.murid.nama + ' (' + it.murid.kelas + ')' + (sudah ? ' — sudah dikunjungi' : '')));
+      baris.appendChild(teks);
       set.appendChild(baris);
       cek.push(cb);
+      teksCek.push(teks);
     });
+    /* murid yang tidak bisa menerima jenis terpilih (sudah ada / kuota penuh) dinonaktifkan dengan alasannya */
+    function segarkan(ulang) {
+      var jenis = jenisSel.value;
+      g.items.forEach(function (it, i) {
+        var q = PKLMonitor.kuota(it.kunjungan);
+        var alasan = jenis ? PKLMonitor.alasanTidakBisa(it.kunjungan, jenis) : '';
+        cek[i].disabled = !!alasan;
+        if (alasan) cek[i].checked = false; else if (ulang) cek[i].checked = true;
+        teksCek[i].nodeValue = ' ' + it.murid.nama + ' (' + it.murid.kelas + ') — ' + (alasan || q.terpakai + ' dari ' + q.maks + ' kunjungan');
+      });
+      labelSemua();
+    }
     var semuaBtn = el('button', 'link-btn');
     semuaBtn.type = 'button';
-    function labelSemua() { semuaBtn.textContent = cek.every(function (c) { return c.checked; }) ? 'Kosongkan semua' : 'Pilih semua'; }
+    function labelSemua() {
+      var aktif = cek.filter(function (c) { return !c.disabled; });
+      semuaBtn.textContent = aktif.length && aktif.every(function (c) { return c.checked; }) ? 'Kosongkan semua' : 'Pilih semua';
+      semuaBtn.hidden = !aktif.length;
+    }
     semuaBtn.addEventListener('click', function () {
-      var penuh = cek.every(function (c) { return c.checked; });
-      cek.forEach(function (c) { c.checked = !penuh; });
+      var aktif = cek.filter(function (c) { return !c.disabled; });
+      var penuh = aktif.every(function (c) { return c.checked; });
+      aktif.forEach(function (c) { c.checked = !penuh; });
       labelSemua();
     });
     cek.forEach(function (c) { c.addEventListener('change', labelSemua); });
-    labelSemua();
+    jenisSel.addEventListener('change', function () { segarkan(true); });
+    segarkan(true);
     set.appendChild(semuaBtn);
     var ePilih = el('p', 'field__error');
     ePilih.hidden = true;
@@ -276,7 +314,7 @@
       e.preventDefault();
       var input = {};
       Object.keys(kontrol).forEach(function (k) { input[k] = kontrol[k].value; });
-      var v = PKLMonitor.validasiKunjungan(input, hariIni());
+      var v = PKLMonitor.validasiKunjungan(input, hariIni(), { kunjungan: [] });
       Object.keys(pesan).forEach(function (k) {
         pesan[k].textContent = v.galat[k] || '';
         pesan[k].hidden = !v.galat[k];
@@ -288,6 +326,19 @@
       var pertama = Object.keys(v.galat)[0];
       if (pertama) { kontrol[pertama].focus(); return; }
       if (!ids.length) { cek[0].focus(); return; }
+
+      /* tiap murid terpilih diperiksa terhadap kuota dan urutannya sendiri */
+      var masalah = [];
+      g.items.forEach(function (it) {
+        if (ids.indexOf(it.murid.id) === -1) return;
+        var r = PKLMonitor.validasiKunjungan(input, hariIni(), { kunjungan: it.kunjungan });
+        if (r.galat.tanggal || r.galat.jenis) masalah.push(it.murid.nama + ': ' + (r.galat.jenis || r.galat.tanggal));
+      });
+      if (masalah.length) {
+        galat.textContent = masalah.join(' · ');
+        galat.hidden = false;
+        return;
+      }
 
       galat.hidden = true;
       simpan.disabled = true;
@@ -392,7 +443,9 @@
 
   function muat() {
     $('galat').hidden = true;
-    PKLData.daftarSiswaBimbingan().then(function (hasil) {
+    PKLData.muatPeriode().catch(function () { return null; }).then(function () {
+      return PKLData.daftarSiswaBimbingan();
+    }).then(function (hasil) {
       semua = hasil;
       $('ringkas').hidden = !hasil.length;
       $('saring').hidden = !hasil.length;

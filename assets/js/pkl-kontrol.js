@@ -21,6 +21,7 @@
     status_kejadian: ['Proses', 'Selesai']
   };
   var PENERJUNAN = '2026-11-23';
+  var SELESAI = '2027-05-23';
   var HARI_KUNJUNGAN_MAKS = 30;
   var MAKS_KONTROL = 2000;
   var MAKS_KEJADIAN = 4000;
@@ -28,6 +29,13 @@
   /* Status yang berarti murid belum berangkat PKL. */
   var BELUM_MULAI = ['', 'Belum mulai - belum tuntas', 'Menyusul - pembinaan', 'Menunggu tempat baru'];
   var BPJS_BELUM = ['Belum terdaftar', 'Belum - proses Dukcapil'];
+
+  /** Dipanggil setelah periode dimuat dari database ({mulai, selesai}). */
+  function aturPeriode(p) {
+    if (!p) return;
+    if (tanggalSah(String(p.mulai))) PENERJUNAN = String(p.mulai);
+    if (tanggalSah(String(p.selesai))) SELESAI = String(p.selesai);
+  }
 
   function isi(v) { return String(v == null ? '' : v).trim(); }
 
@@ -58,6 +66,9 @@
     if (isi(m.kendala) && !isi(m.tindak_lanjut)) alasan.push('Ada kendala yang belum ditindaklanjuti');
     if ((kejadian || []).some(function (k) { return k.butuh_bantuan && k.status === 'Proses'; })) {
       alasan.push('Ada kejadian yang meminta bantuan panitia');
+    }
+    if (hariIni > SELESAI && !(kunjungan || []).some(function (k) { return k.jenis === 'penarikan'; })) {
+      alasan.push('Masa PKL berakhir, kunjungan penarikan belum dicatat');
     }
     var acuan = terakhir(kunjungan) || PENERJUNAN;
     if (hariIni > acuan && selisihHari(acuan, hariIni) > HARI_KUNJUNGAN_MAKS) {
@@ -147,7 +158,7 @@
   }
 
   return {
-    OPSI: OPSI, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
+    aturPeriode: aturPeriode, OPSI: OPSI, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
     peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol,
     validasiKejadian: validasiKejadian, cari: cari, tanggalSah: tanggalSah
   };

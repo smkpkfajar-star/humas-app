@@ -1052,3 +1052,95 @@ form.dlg__isi .dlg__kaki { margin: 4px -20px -18px; }
 .aksi-baris { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 .aksi-baris .btn-primary { margin-left: auto; }
 .panel__isi > main > .form-error, .panel__isi > main > .notice { max-width: 900px; }
+
+/* ==========================================================================
+   Kuota kunjungan, langkah (penerjunan / monitoring / penarikan), kartu formulir
+   ========================================================================== */
+.seg--3 { grid-template-columns: repeat(3, 1fr); }
+.seg--3 .seg__opt span { padding: 0 6px; font-size: .85rem; text-align: center; }
+.seg__opt:has(input:disabled) { cursor: not-allowed; }
+.seg__opt input:disabled + span { opacity: .4; }
+
+.kuota { padding: 16px 20px; border: 1px solid var(--brand-border); border-radius: 14px; background: var(--brand-tint); }
+.kuota__atas { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.kuota__angka { font-weight: 700; color: var(--brand); }
+.kuota__bar { height: 8px; margin: 12px 0; border-radius: 999px; background: #fff; overflow: hidden; }
+.kuota__isi { display: block; height: 100%; border-radius: 999px; background: var(--brand-2); }
+.kuota__periode { margin: 12px 0 0; font-size: .78rem; color: var(--text-2); }
+.kuota__penuh { margin: 10px 0 0; font-weight: 600; color: #B42318; }
+
+.langkah-baris { display: flex; flex-wrap: wrap; gap: 6px; }
+.langkah { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.langkah--ok { background: #E6F2EC; border-color: #B7D8C8; color: #165239; }
+.langkah--ok::before { content: '✓'; font-weight: 700; }
+.langkah--jalan { background: #FFF4E0; border-color: #F2D49B; color: #8A5A00; }
+.langkah-baris--kecil { margin-top: 6px; gap: 4px; }
+.langkah-baris--kecil .langkah { padding: 1px 8px; font-size: .7rem; }
+
+.kartu-form { max-width: 760px; padding: 28px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.kartu-form__isi { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.kartu-form__kaki { display: flex; justify-content: flex-end; margin-top: 24px; }
+
+/* ==========================================================================
+   Sistem jarak panel: skala 4/8/12/16/24/32 dipakai seragam (padding & margin)
+   ========================================================================== */
+:root { --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; }
+
+.panel__isi > main.wrap { padding-top: var(--sp-6); padding-bottom: 64px; }
+.panel__isi .section-head { margin-bottom: var(--sp-2); }
+.admin-sub { margin: var(--sp-2) 0 var(--sp-5); }
+.panel__isi > main > .form-error, .panel__isi > main > .kabar, .panel__isi .section > .kabar { margin: 0 0 var(--sp-5); }
+.kabar { padding: var(--sp-3) var(--sp-4); }
+
+/* kartu cari/saring */
+.panel__isi .saring { gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); margin-bottom: var(--sp-5); }
+.saring__aksi { gap: var(--sp-3); }
+.field { gap: var(--sp-2); }
+.field__label { margin: 0; }
+
+/* ringkasan */
+.ringkas { gap: var(--sp-4); margin: 0 0 var(--sp-5); }
+.ringkas--besar li { padding: var(--sp-5); }
+.ringkas-judul { margin: var(--sp-6) 0 var(--sp-3); }
+.ringkas-judul:first-of-type { margin-top: 0; }
+
+/* tempat PKL */
+.tempat-daftar { gap: var(--sp-5); }
+.tempat { padding: var(--sp-5); }
+.tempat__kepala { gap: var(--sp-4); }
+.tempat__rincian { margin-top: var(--sp-1); }
+.tempat__progres { gap: var(--sp-3); margin: var(--sp-4) 0 var(--sp-3); }
+.tempat__murid { gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) 0; }
+
+/* tabel */
+.tabel th, .tabel td { padding: var(--sp-3) var(--sp-5); }
+.halaman-wadah { margin-top: var(--sp-5); }
+
+/* dialog */
+.dlg__kepala { padding: var(--sp-4) var(--sp-5); }
+.dlg__isi { gap: var(--sp-4); padding: var(--sp-5); }
+.dlg__kaki { gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); }
+form.dlg__isi .dlg__kaki { margin: var(--sp-2) calc(var(--sp-5) * -1) calc(var(--sp-5) * -1); }
+.dlg__rincian { padding: var(--sp-5); gap: var(--sp-3) var(--sp-4); }
+
+/* halaman detail: kartu & formulir */
+.panel__isi #isi-halaman { gap: var(--sp-5); }
+.panel__isi #isi-halaman > .section { padding: var(--sp-6); }
+.panel__isi #isi-halaman .section-head { margin-bottom: var(--sp-4); }
+.panel__isi .login__form { gap: var(--sp-5); margin-top: var(--sp-4); }
+.panel__isi #isi-halaman .isi-laporan__blok { margin-bottom: var(--sp-3); padding: var(--sp-4) var(--sp-5); }
+
+/* sidebar */
+.rel__merek { padding: var(--sp-5) var(--sp-5) var(--sp-4); }
+.rel__nav { padding: var(--sp-2) var(--sp-4) var(--sp-4); }
+.rel__grup { margin: var(--sp-5) var(--sp-3) var(--sp-2); }
+.rel__item { min-height: 44px; margin: var(--sp-1) 0; padding: 0 var(--sp-4); }
+.rel__pengguna { padding: var(--sp-4) var(--sp-5); }
+
+@media (max-width: 560px) {
+  .panel__isi > main.wrap { padding-top: var(--sp-5); }
+  .panel__isi #isi-halaman > .section, .kartu-form { padding: var(--sp-5); }
+  .tempat { padding: var(--sp-4); }
+  .tabel th, .tabel td { padding: var(--sp-3) var(--sp-4); }
+  .dlg__isi { padding: var(--sp-4); }
+}

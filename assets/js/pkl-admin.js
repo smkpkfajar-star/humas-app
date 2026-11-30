@@ -20,6 +20,7 @@
 
   var HALAMAN = 1000; /* batas baris per permintaan Supabase */
   var PRODI = ['TKR', 'TSM', 'DKV', 'RPL', 'TITL'];
+  var JENIS_LABEL = { penerjunan: 'Penerjunan', monitoring: 'Monitoring', penarikan: 'Penarikan' };
   var HURUF_SANDI = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 
   /* ---------- Bagian murni ---------- */
@@ -44,6 +45,13 @@
     return kunci.every(function (k) { return gabung.indexOf(k) !== -1; });
   }
 
+  /** Jumlah murid berbeda yang punya kunjungan berjenis tertentu. */
+  function jmlMurid(kunjungan, jenis) {
+    var s = {};
+    kunjungan.forEach(function (k) { if (k.jenis === jenis) s[k.siswa_id] = true; });
+    return Object.keys(s).length;
+  }
+
   /** Angka ringkasan dari data mentah. */
   function ringkasAdmin(d) {
     var punyaMurid = {};
@@ -57,6 +65,8 @@
       ['Murid', d.siswa.length],
       ['Tempat PKL', d.tempat.length],
       ['Kunjungan', d.kunjungan.length],
+      ['Murid sudah diterjunkan', jmlMurid(d.kunjungan, 'penerjunan')],
+      ['Murid sudah ditarik', jmlMurid(d.kunjungan, 'penarikan')],
       ['Kejadian', d.kejadian.length],
       ['Kejadian butuh bantuan (belum selesai)', d.kejadian.filter(function (k) { return k.butuh_bantuan && k.status !== 'Selesai'; }).length, true],
       ['Murid belum dikunjungi', d.siswa.filter(function (s) { return !dikunjungi[s.id]; }).length, true],
@@ -75,6 +85,7 @@
     return [
       { id: 'ringkasan', judul: 'Ringkasan' },
       { id: 'plot', judul: 'Plot pembimbing' },
+      { id: 'pengaturan', judul: 'Pengaturan PKL' },
       { id: 'profil', judul: 'Akun', kolom: [
         ['Nama', function (r) { return r.nama; }],
         ['Peran', function (r) { return r.peran; }, 'peran'],
@@ -107,6 +118,7 @@
       ] },
       { id: 'kunjungan', judul: 'Kunjungan', kolom: [
         ['Tanggal', function (r) { return tgl(r.tanggal); }],
+        ['Jenis', function (r) { return JENIS_LABEL[r.jenis || 'monitoring']; }, 'jenis_kunjungan'],
         ['Murid', function (r, c) { return nama(c.siswa, r.siswa_id); }],
         ['Kelas', function (r, c) { return (c.siswa[r.siswa_id] || {}).kelas; }],
         ['Pembimbing', function (r, c) { return nama(c.profil, r.pembimbing_id); }],
@@ -212,6 +224,7 @@
       ] },
       kunjungan: { kata: 'kunjungan', fields: [
         { k: 'tanggal', label: 'Tanggal', tipe: 'tanggal', wajib: true },
+        { k: 'jenis', label: 'Jenis kunjungan', tipe: 'pilih', wajib: true, opsi: [['penerjunan', 'Penerjunan'], ['monitoring', 'Monitoring'], ['penarikan', 'Penarikan']], bantuan: 'Maksimal 1 penerjunan (pertama), 1 penarikan (terakhir), sisanya monitoring.' },
         { k: 'siswa_id', label: 'Murid', tipe: 'pilih', wajib: true, hanyaBuat: true, opsi: murid, bantuan: 'Pembimbing kunjungan mengikuti pembimbing murid.' },
         { k: 'kehadiran', label: 'Kehadiran', tipe: 'pilih', wajib: true, opsi: [['hadir', 'Hadir'], ['izin', 'Izin'], ['sakit', 'Sakit'], ['alpha', 'Alpha']] },
         { k: 'sikap', label: 'Sikap (1-4)', tipe: 'angka', wajib: true, min: 1, max: 4 },
@@ -286,7 +299,7 @@
       return /masih|tercatat|tidak ditemukan/i.test(m) ? m : 'Data ini masih dipakai data lain, jadi belum bisa dihapus.';
     }
     if (/masa depan/i.test(m)) return 'Tanggal tidak boleh di masa depan.';
-    if (kode === '23514' && /minimal|hanya huruf|wajib|Peran harus|tidak bisa dihapus/i.test(m)) return m;
+    if (kode === '23514' && /minimal|hanya huruf|wajib|Peran harus|tidak bisa dihapus|kuota|masa PKL|penerjunan|penarikan|monitoring/i.test(m)) return m;
     if (kode === '23514') return 'Isian tidak memenuhi aturan. Periksa kembali isian Anda.';
     if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.';
     return 'Data belum bisa disimpan. Periksa isian dan koneksi, lalu coba lagi.';
@@ -304,6 +317,7 @@
 
   var LENCANA = {
     peran: { admin: 'info', pembimbing: 'netral' },
+    jenis_kunjungan: { Penerjunan: 'info', Monitoring: 'netral', Penarikan: 'warn' },
     status_pkl: { 'Sudah mulai PKL': 'ok', 'Mengundurkan diri': 'bahaya' },
     kehadiran: { hadir: 'ok', izin: 'warn', sakit: 'warn', alpha: 'bahaya' },
     status_kejadian: { Selesai: 'ok', Proses: 'warn' },
@@ -336,7 +350,7 @@
     profil: 'id, nama, peran, prodi, nomor_induk',
     siswa: 'id, nama, kelas, prodi, pembimbing_id, tempat_id, status_pkl, tgl_mulai_pkl, tgl_ambil_jurnal, buku_jurnal, penyerahan_resmi, tgl_penyerahan, mou, ba, bpjs, kendala, tindak_lanjut',
     tempat: 'id, nama, alamat, kontak, pendamping',
-    kunjungan: 'id, siswa_id, pembimbing_id, tanggal, kehadiran, sikap, kesesuaian, catatan, tindak_lanjut',
+    kunjungan: 'id, siswa_id, pembimbing_id, tanggal, jenis, kehadiran, sikap, kesesuaian, catatan, tindak_lanjut',
     kejadian: 'id, tanggal, siswa_id, pembimbing_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia',
     laporan: 'id, siswa_id, status, dikirim_pada, diperbarui_pada'
   };
@@ -372,11 +386,14 @@
     var hasil = await Promise.all(kunci.map(bacaSemua));
     var d = {};
     kunci.forEach(function (k, i) { d[k] = hasil[i]; });
+    var pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1);
+    d.periode = !pr.error && pr.data && pr.data.length ? pr.data[0] : null; /* null: migrasi kuota belum dijalankan */
     return d;
   }
 
   var KETERANGAN = {
     ringkasan: 'Pantau seluruh layanan PKL. Kelola data lewat menu di samping.',
+    pengaturan: 'Masa PKL dan batas kunjungan per murid. Berlaku untuk semua pembimbing.',
     plot: 'Pindahkan murid ke pembimbing lain. Centang murid, pilih pembimbing tujuan, lalu pindahkan.',
     profil: 'Akun yang bisa masuk. Tambah akun, ganti kata sandi, atau hapus. Kata sandi tidak pernah ditampilkan.',
     siswa: 'Data murid beserta pembimbing, tempat PKL, dan status kontrolnya.',
@@ -612,6 +629,8 @@
     gambar();
   }
 
+  var selesai_ = function (teks) { return selesai(teks); };
+
   function selesai(teks) {
     return muatUlang().then(function () { kabar(teks, false); }).catch(function () {
       kabar(teks + ' Tetapi daftar belum bisa dimuat ulang; muat ulang halaman.', false);
@@ -635,7 +654,7 @@
 
   function dialogTambah(id) {
     var def = definisiForm(id, data);
-    var awal = id === 'kejadian' ? { status: 'Proses' } : id === 'profil' ? { peran: 'pembimbing', sandi: sandiAcak(12) } : {};
+    var awal = id === 'kejadian' ? { status: 'Proses' } : id === 'kunjungan' ? { jenis: 'monitoring' } : id === 'profil' ? { peran: 'pembimbing', sandi: sandiAcak(12) } : {};
     formulir({
       judul: 'Tambah ' + NAMA_BARIS[id], fields: def.fields, nilai: awal, mode: 'buat',
       onSimpan: function (nilai) { return simpan(id, nilai, null).then(function () { return selesai(NAMA_BARIS[id].charAt(0).toUpperCase() + NAMA_BARIS[id].slice(1) + ' ditambahkan.'); }); }
@@ -708,10 +727,12 @@
     $('h-admin').textContent = tab.judul;
     $('admin-sub').textContent = KETERANGAN[aktif] || '';
     $('ringkas').hidden = aktif !== 'ringkasan';
-    $('tabel-area').hidden = aktif === 'ringkasan' || aktif === 'plot';
+    $('tabel-area').hidden = aktif === 'ringkasan' || aktif === 'plot' || aktif === 'pengaturan';
     $('plot-area').hidden = aktif !== 'plot';
+    $('pengaturan-area').hidden = aktif !== 'pengaturan';
     $('btn-tambah').hidden = !BISA_TAMBAH[aktif];
     if (aktif === 'ringkasan') { gambarRingkas(); return; }
+    if (aktif === 'pengaturan') { gambarPengaturan(); return; }
     if (aktif === 'plot') { gambarPlot(); return; }
     $('btn-tambah').textContent = '+ Tambah ' + NAMA_BARIS[aktif];
 
@@ -779,6 +800,45 @@
       });
       w.appendChild(u);
     });
+  }
+
+  /* ---------- Pengaturan masa PKL & batas kunjungan ---------- */
+  function ringkasanBatas(maks) {
+    return '1 penerjunan + ' + (maks - 2) + ' monitoring + 1 penarikan = ' + maks + ' kunjungan per murid.';
+  }
+
+  function gambarPengaturan() {
+    var p = data.periode;
+    var ada = !!p;
+    $('pengaturan-belum').hidden = ada;
+    $('form-pengaturan').hidden = !ada;
+    if (!ada) return;
+    $('p-mulai').value = p.mulai;
+    $('p-selesai').value = p.selesai;
+    $('p-maks').value = p.maks_kunjungan;
+    $('p-ringkas').textContent = ringkasanBatas(p.maks_kunjungan);
+  }
+
+  function simpanPengaturan(e) {
+    e.preventDefault();
+    var mulai = $('p-mulai').value, selesai = $('p-selesai').value, maks = Number($('p-maks').value);
+    var galat = $('p-galat');
+    galat.hidden = true;
+    var pesan = '';
+    if (!tanggalSah(mulai) || !tanggalSah(selesai)) pesan = 'Isi tanggal mulai dan selesai dengan benar.';
+    else if (selesai <= mulai) pesan = 'Tanggal selesai harus setelah tanggal mulai.';
+    else if (!Number.isInteger(maks) || maks < 3 || maks > 50) pesan = 'Batas kunjungan harus angka 3 sampai 50.';
+    if (pesan) { galat.textContent = pesan; galat.hidden = false; return; }
+    var tombolSimpan = $('p-simpan');
+    tombolSimpan.disabled = true;
+    klien().from('pkl_periode').update({ mulai: mulai, selesai: selesai, maks_kunjungan: maks }).eq('id', true).select('id').then(function (r) {
+      if (r.error) throw r.error;
+      if (!r.data || !r.data.length) throw new Error('Pengaturan tidak dapat diubah.');
+      return selesai_('Pengaturan disimpan.');
+    }).catch(function (err) {
+      galat.textContent = pesanGalat(err);
+      galat.hidden = false;
+    }).then(function () { tombolSimpan.disabled = false; });
   }
 
   /* ---------- Plot pembimbing ---------- */
@@ -912,6 +972,8 @@
     $('plot-saring').addEventListener('change', function () { halP = 1; gambarPlot(); });
     $('plot-tujuan').addEventListener('change', gambarPlot);
     $('plot-pindah').addEventListener('click', pindahkan);
+    $('form-pengaturan').addEventListener('submit', simpanPengaturan);
+    $('p-maks').addEventListener('input', function () { var m = Number($('p-maks').value); if (Number.isInteger(m) && m >= 3 && m <= 50) $('p-ringkas').textContent = ringkasanBatas(m); });
     root.addEventListener('hashchange', function () {
       if (!data) return;
       aktif = dariHash();
