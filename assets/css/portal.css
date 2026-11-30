@@ -767,3 +767,15 @@ a.app--dev .app__foot { color: #9A6A12; }
   a.card:hover, a.card:active, a.card:hover .card__go,
   a.app:hover, a.app:active, a.app:hover .app__foot svg { transform: none; }
 }
+
+
+/* ==========================================================================
+   Isi laporan PKL (halaman periksa pembimbing)
+   ========================================================================== */
+.isi-laporan__blok { padding: 14px 0; border-top: 1px solid var(--border); }
+.isi-laporan__label { margin: 0 0 4px; font-size: .8rem; font-weight: 700; color: var(--text-2); }
+.isi-laporan__teks { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.isi-laporan__gulir { overflow-x: auto; }
+.isi-laporan__tabel { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.isi-laporan__tabel th, .isi-laporan__tabel td { padding: 6px 8px; border: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.isi-laporan__tabel th { background: var(--brand-tint); text-transform: capitalize; }
