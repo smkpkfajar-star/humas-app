@@ -5,7 +5,7 @@
    Kuota dan urutan diperiksa per murid sebelum menyimpan; database tetap penjaga akhir.
    Semua teks dari database lewat textContent.
    opsi: { grup: {tempat, items:[{murid, kunjungan}]}, peran, hariIni, onSelesai(jumlah) }
-   Butuh: pkl-monitor.js, pkl-data.js
+   Butuh: pkl-monitor.js, pkl-data.js, pkl-draf.js
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -50,7 +50,8 @@
     return {
       kotak: kotak, galat: galat,
       nilai: function () { var r = set.querySelector('input:checked'); return r ? r.value : ''; },
-      fokus: function () { var r = set.querySelector('input'); if (r) r.focus(); }
+      fokus: function () { var r = set.querySelector('input'); if (r) r.focus(); },
+      pasang: function (v) { var rs = set.querySelectorAll('input'); for (var i = 0; i < rs.length; i++) rs[i].checked = String(rs[i].value) === String(v); }
     };
   }
 
@@ -202,6 +203,97 @@
     kTin.appendChild(eTin);
     form.appendChild(kTin);
 
+    /* ----- foto bukti (opsional) ----- */
+    var buktiPath = ''; /* foto yang sudah terunggah (dipakai ulang bila simpan gagal lalu dicoba lagi) */
+    var kFoto = el('div', 'field field--lebar');
+    var labFoto = el('label', 'field__label', 'Foto bukti kunjungan (boleh dikosongkan)');
+    var foto = el('input', 'foto-bukti__input');
+    foto.type = 'file';
+    foto.accept = 'image/*';
+    foto.id = 'cat-foto-' + nomorDlg;
+    labFoto.setAttribute('for', foto.id);
+    var pratinjau = el('img', 'foto-bukti__img');
+    pratinjau.alt = 'Pratinjau foto bukti';
+    pratinjau.hidden = true;
+    var urlPratinjau = '';
+    var hapusFoto = el('button', 'link-btn', 'Hapus foto');
+    hapusFoto.type = 'button';
+    hapusFoto.hidden = true;
+    var eFoto = el('p', 'field__error');
+    eFoto.hidden = true;
+    function resetFoto() {
+      if (urlPratinjau) { URL.revokeObjectURL(urlPratinjau); urlPratinjau = ''; }
+      foto.value = '';
+      pratinjau.hidden = true;
+      pratinjau.removeAttribute('src');
+      hapusFoto.hidden = true;
+      buktiPath = '';
+    }
+    foto.addEventListener('change', function () {
+      var f = foto.files && foto.files[0];
+      buktiPath = '';
+      if (urlPratinjau) { URL.revokeObjectURL(urlPratinjau); urlPratinjau = ''; }
+      if (!f) { resetFoto(); return; }
+      if (!/^image\//.test(f.type)) { resetFoto(); tampil(eFoto, 'Berkas harus berupa foto.'); return; }
+      if (f.size > 20 * 1024 * 1024) { resetFoto(); tampil(eFoto, 'Foto terlalu besar (maksimal 20 MB).'); return; }
+      tampil(eFoto, '');
+      urlPratinjau = URL.createObjectURL(f);
+      pratinjau.src = urlPratinjau;
+      pratinjau.hidden = false;
+      hapusFoto.hidden = false;
+    });
+    hapusFoto.addEventListener('click', resetFoto);
+    kFoto.appendChild(labFoto);
+    kFoto.appendChild(foto);
+    kFoto.appendChild(pratinjau);
+    kFoto.appendChild(hapusFoto);
+    kFoto.appendChild(eFoto);
+    form.appendChild(kFoto);
+    dlg.addEventListener('close', function () { if (urlPratinjau) URL.revokeObjectURL(urlPratinjau); });
+
+    /* ----- draf: isian disimpan di HP selama diketik, dipulihkan saat dibuka lagi ----- */
+    var kunciDraf = root.PKLDraf ? PKLDraf.kunci(g.kunci || (g.tempat && g.tempat.id) || 'umum') : '';
+    var berubah = false, penundaDraf = null;
+    function kumpulDraf() {
+      return {
+        tanggal: tgl.value, jenis: jenis.value, kehadiran: sKehadiran.nilai(), sikap: sSikap.nilai(), kesesuaian: sKes.nilai(),
+        murid: cek.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }), catatan: cat.value, tindak_lanjut: tin.value
+      };
+    }
+    function simpanDraf() { if (kunciDraf && berubah) PKLDraf.simpan(kunciDraf, kumpulDraf()); }
+    function tandaiDraf() {
+      berubah = true;
+      clearTimeout(penundaDraf);
+      penundaDraf = setTimeout(simpanDraf, 400);
+    }
+    var infoDraf = null;
+    if (kunciDraf) {
+      var draf = PKLDraf.sanitasi(PKLDraf.muat(kunciDraf), {
+        jenis: PKLMonitor.JENIS.map(function (j) { return j.nilai; }), kehadiran: PKLMonitor.KEHADIRAN.map(function (x) { return x.nilai; }),
+        skala: ['1', '2', '3', '4'], murid: g.items.map(function (it) { return it.murid.id; }),
+        tanggalMin: periode.mulai, tanggalMaks: batas, maksCatatan: PKLMonitor.MAKS_CATATAN, maksTindak: PKLMonitor.MAKS_TINDAK
+      });
+      if (draf) {
+        if (draf.tanggal) tgl.value = draf.tanggal;
+        if (draf.jenis) { jenis.value = draf.jenis; segarkan(true); }
+        if (draf.murid) cek.forEach(function (c) { if (!c.disabled) c.checked = draf.murid.indexOf(c.value) !== -1; });
+        labelSemua();
+        if (draf.kehadiran) sKehadiran.pasang(draf.kehadiran);
+        if (draf.sikap) sSikap.pasang(draf.sikap);
+        if (draf.kesesuaian) sKes.pasang(draf.kesesuaian);
+        if (draf.catatan) cat.value = draf.catatan;
+        if (draf.tindak_lanjut) tin.value = draf.tindak_lanjut;
+        infoDraf = el('p', 'draf-info', 'Isian sebelumnya dipulihkan dari HP Anda. ');
+        var mulaiBaru = el('button', 'link-btn', 'Mulai dari awal');
+        mulaiBaru.type = 'button';
+        mulaiBaru.addEventListener('click', function () { PKLDraf.hapus(kunciDraf); dlg.close(); buka(o); });
+        infoDraf.appendChild(mulaiBaru);
+        form.insertBefore(infoDraf, form.firstChild);
+      }
+    }
+    form.addEventListener('input', tandaiDraf);
+    form.addEventListener('change', tandaiDraf);
+
     var galat = el('p', 'form-error', '');
     galat.hidden = true;
     galat.setAttribute('role', 'alert');
@@ -253,6 +345,12 @@
       if (masalah.length) { tampil(galat, masalah.join(' · ')); return; }
 
       tampil(galat, '');
+      if (root.navigator && root.navigator.onLine === false) {
+        berubah = true;
+        simpanDraf();
+        tampil(galat, 'Tidak ada koneksi internet. Isian Anda tersimpan di HP; kirim lagi saat sinyal sudah ada.');
+        return;
+      }
       simpan.disabled = true;
       batal.disabled = true;
       simpan.textContent = 'Menyimpan…';
@@ -261,11 +359,21 @@
         atasNama = {};
         g.items.forEach(function (it) { atasNama[it.murid.id] = it.murid.pembimbing_id; });
       }
-      PKLData.simpanKunjunganBanyak(ids, v.nilai, atasNama).then(function (n) {
+      var berkas = foto.files && foto.files[0];
+      var siap = buktiPath ? Promise.resolve(buktiPath) : (berkas ? (simpan.textContent = 'Mengunggah foto…', PKLData.unggahBukti(berkas)) : Promise.resolve(''));
+      siap.then(function (path) {
+        buktiPath = path;
+        simpan.textContent = 'Menyimpan…';
+        return PKLData.simpanKunjunganBanyak(ids, path ? Object.assign({}, v.nilai, { bukti_path: path }) : v.nilai, atasNama);
+      }).then(function (n) {
+        clearTimeout(penundaDraf);
+        if (kunciDraf) PKLDraf.hapus(kunciDraf);
         dlg.close();
         if (o.onSelesai) o.onSelesai(n, namaTempat, PKLMonitor.labelJenis(v.nilai.jenis));
       }).catch(function (err) {
-        tampil(galat, (err && err.message) || 'Kunjungan belum bisa disimpan. Coba lagi.');
+        berubah = true;
+        simpanDraf();
+        tampil(galat, ((err && err.message) || 'Kunjungan belum bisa disimpan. Coba lagi.') + ' Isian Anda tetap tersimpan di HP.');
         simpan.disabled = false;
         batal.disabled = false;
         simpan.textContent = 'Simpan kunjungan';

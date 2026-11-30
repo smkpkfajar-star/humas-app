@@ -248,6 +248,19 @@
       b.appendChild(el('p', 'isi-laporan__teks', 'Sikap: ' + PKLMonitor.labelSkala(k.sikap) + ' · Kesesuaian tugas: ' + PKLMonitor.labelSkala(k.kesesuaian)));
       if (k.catatan) b.appendChild(el('p', 'isi-laporan__teks', 'Catatan: ' + k.catatan));
       if (k.tindak_lanjut) b.appendChild(el('p', 'isi-laporan__teks', 'Tindak lanjut: ' + k.tindak_lanjut));
+      if (k.bukti_path) {
+        var lihat = el('button', 'link-btn', 'Lihat foto bukti');
+        lihat.type = 'button';
+        lihat.addEventListener('click', function () {
+          var jendela = window.open('about:blank', '_blank');
+          PKLData.urlBukti(k.bukti_path).then(function (u) { if (jendela) jendela.location.href = u; }).catch(function () {
+            if (jendela) jendela.close();
+            galat('Foto bukti belum bisa dibuka. Coba lagi.');
+          });
+        });
+        b.appendChild(lihat);
+        b.appendChild(document.createTextNode(' · '));
+      }
       var ubah = el('button', 'link-btn', 'Ubah');
       ubah.type = 'button';
       ubah.addEventListener('click', function () { mulaiUbahKunjungan(k); });

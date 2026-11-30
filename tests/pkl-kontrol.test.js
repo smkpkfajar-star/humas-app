@@ -124,3 +124,46 @@ test('cari mencocokkan nama, kelas, tempat tanpa peka huruf dan aman dari karakt
   assert.equal(K.cari(daftar, '').length, 2);
   for (const x of ['<', '(', '%', "'", '[', '\\']) assert.deepEqual(K.cari(daftar, x), [], x);
 });
+
+/* ---------- kontak tempat, tanggapan baru, kelengkapan kontrol ---------- */
+test('nomorTelepon: nomor lokal diubah ke format internasional', () => {
+  assert.equal(K.nomorTelepon('081234567890'), '+6281234567890');
+  assert.equal(K.nomorTelepon('0812-3456-7890'), '+6281234567890');
+  assert.equal(K.nomorTelepon('+62 812 3456 7890'), '+6281234567890');
+  assert.equal(K.nomorTelepon('6281234567890'), '+6281234567890');
+});
+test('nomorTelepon: mengambil nomor pertama bila ada dua, dan menolak yang bukan nomor', () => {
+  assert.equal(K.nomorTelepon('081234567890/08987654321'), '+6281234567890');
+  assert.equal(K.nomorTelepon('Pak Budi 0274 123456'), '+62274123456');
+  assert.equal(K.nomorTelepon(''), '');
+  assert.equal(K.nomorTelepon(null), '');
+  assert.equal(K.nomorTelepon('belum ada'), '');
+  assert.equal(K.nomorTelepon('12345'), '');
+});
+test('tautanKontak: telepon, WhatsApp hanya untuk seluler, peta dari nama dan alamat', () => {
+  const hp = K.tautanKontak({ nama: 'CV Maju', alamat: 'Jl. Kenanga 1', kontak: '081234567890' });
+  assert.equal(hp.tel, 'tel:+6281234567890');
+  assert.equal(hp.wa, 'https://wa.me/6281234567890');
+  assert.match(hp.peta, /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=CV%20Maju%20Jl\.%20Kenanga%201$/);
+  const rumah = K.tautanKontak({ nama: 'PT X', kontak: '0274 123456' });
+  assert.equal(rumah.tel, 'tel:+62274123456');
+  assert.equal(rumah.wa, '');
+  const kosong = K.tautanKontak({});
+  assert.deepEqual(kosong, { tel: '', wa: '', peta: '' });
+});
+test('tanggapanBaru: hanya tanggapan yang berisi dan belum dilihat pada versi itu', () => {
+  const items = [{ murid: { id: 'a' }, kejadian: [
+    { id: 'k1', tanggapan_panitia: 'Sudah dihubungi', diubah_pada: 't1' },
+    { id: 'k2', tanggapan_panitia: '', diubah_pada: 't1' },
+    { id: 'k3', tanggapan_panitia: 'Ok', diubah_pada: 't2' }
+  ] }];
+  assert.deepEqual(K.tanggapanBaru(items, {}).map((x) => x.kejadian.id), ['k1', 'k3']);
+  assert.deepEqual(K.tanggapanBaru(items, { k1: 't1', k3: 't1' }).map((x) => x.kejadian.id), ['k3']);
+  assert.deepEqual(K.tanggapanBaru(null, null), []);
+});
+test('kontrolBelumLengkap: daftar kolom yang masih kosong', () => {
+  assert.deepEqual(K.kontrolBelumLengkap({}), ['Status PKL', 'Jurnal', 'MoU', 'BA']);
+  assert.deepEqual(K.kontrolBelumLengkap({ status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah' }), []);
+  assert.deepEqual(K.kontrolBelumLengkap({ status_pkl: 'x', buku_jurnal: 'Sudah', mou: 'Draf ditinggal di DUDI', ba: 'Belum' }), ['MoU', 'BA']);
+  assert.deepEqual(K.kontrolBelumLengkap({ status_pkl: 'x', buku_jurnal: 'Sudah', mou: 'Ikut MoU teman satu tempat', ba: 'Sudah' }), []);
+});

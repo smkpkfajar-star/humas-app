@@ -146,6 +146,52 @@
     };
   }
 
+  /** Nomor telepon pertama pada teks bebas -> '+62...' (internasional), atau '' bila tidak ada. */
+  function nomorTelepon(teks) {
+    var m = String(teks == null ? '' : teks).match(/\+?\d[\d\s().-]{6,}\d/);
+    if (!m) return '';
+    var d = m[0].replace(/[^\d+]/g, '');
+    var internasional = d.charAt(0) === '+';
+    d = d.replace(/\+/g, '');
+    if (!internasional && d.indexOf('62') !== 0) d = d.charAt(0) === '0' ? '62' + d.slice(1) : '62' + d;
+    return d.length >= 10 && d.length <= 15 ? '+' + d : '';
+  }
+
+  /** Tautan hubungi untuk sebuah tempat PKL: {tel, wa, peta}; yang tidak tersedia berisi ''. WhatsApp hanya untuk nomor seluler (+628...). */
+  function tautanKontak(tempat) {
+    var t = tempat || {};
+    var no = nomorTelepon(t.kontak);
+    var cari = [isi(t.nama), isi(t.alamat)].filter(Boolean).join(' ');
+    return {
+      tel: no ? 'tel:' + no : '',
+      wa: /^\+628/.test(no) ? 'https://wa.me/' + no.slice(1) : '',
+      peta: cari ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(cari) : ''
+    };
+  }
+
+  /** Tanggapan panitia yang belum dibaca guru. items: [{murid, kejadian:[{id, tanggapan_panitia, diubah_pada}]}]; dilihat: {idKejadian: diubah_pada}. */
+  function tanggapanBaru(items, dilihat) {
+    var tanda = dilihat || {};
+    var hasil = [];
+    (items || []).forEach(function (it) {
+      (it.kejadian || []).forEach(function (k) {
+        if (isi(k.tanggapan_panitia) && tanda[k.id] !== k.diubah_pada) hasil.push({ murid: it.murid, kejadian: k });
+      });
+    });
+    return hasil;
+  }
+
+  /** Kolom kontrol yang belum lengkap pada seorang murid -> daftar label. */
+  function kontrolBelumLengkap(murid) {
+    var m = murid || {};
+    var belum = [];
+    if (!isi(m.status_pkl)) belum.push('Status PKL');
+    if (isi(m.buku_jurnal) !== 'Sudah') belum.push('Jurnal');
+    if (['Sudah TTD dan kembali', 'Ikut MoU teman satu tempat'].indexOf(isi(m.mou)) === -1) belum.push('MoU');
+    if (isi(m.ba) !== 'Sudah') belum.push('BA');
+    return belum;
+  }
+
   /** Pencarian teks biasa (bukan regex) pada nama, kelas, dan tempat. */
   function cari(daftar, kata) {
     var q = isi(kata).toLowerCase();
@@ -158,6 +204,7 @@
   }
 
   return {
+    nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
     aturPeriode: aturPeriode, OPSI: OPSI, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
     peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol,
     validasiKejadian: validasiKejadian, cari: cari, tanggalSah: tanggalSah

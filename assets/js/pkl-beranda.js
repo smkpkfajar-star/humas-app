@@ -14,6 +14,7 @@
   var semua = [];
   var peranSaya = 'pembimbing';
   var timerKabar = null;
+  var idSaya = '';
 
   function el(tag, kelas, teks) {
     var e = document.createElement(tag);
@@ -31,13 +32,13 @@
     try { return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); } catch (e) { return iso; }
   }
 
-  function kabar(teks) {
+  function kabar(teks, galat) {
     var k = $('kabar');
     k.textContent = teks;
-    k.className = 'kabar kabar--ok';
+    k.className = 'kabar ' + (galat ? 'kabar--galat' : 'kabar--ok');
     k.hidden = false;
     clearTimeout(timerKabar);
-    timerKabar = setTimeout(function () { k.hidden = true; }, 6000);
+    timerKabar = setTimeout(function () { k.hidden = true; }, galat ? 9000 : 6000);
   }
 
   function peringatan(item) {
@@ -54,6 +55,75 @@
       p.appendChild(a);
     });
     return p;
+  }
+
+  /* ---------- Hubungi tempat: telepon, WhatsApp, peta ---------- */
+  function tautanKontakTempat(g) {
+    var t = PKLKontrol.tautanKontak(g.tempat);
+    if (!t.tel && !t.wa && !t.peta) return null;
+    var w = el('div', 'tautan-kontak');
+    [['tel', 'Telepon', t.tel], ['wa', 'WhatsApp', t.wa], ['peta', 'Peta', t.peta]].forEach(function (x) {
+      if (!x[2]) return;
+      var a = el('a', 'tautan-kontak__a', x[1]);
+      a.href = x[2];
+      if (x[0] !== 'tel') { a.target = '_blank'; a.rel = 'noopener'; }
+      w.appendChild(a);
+    });
+    return w;
+  }
+
+  /* ---------- Kontrol murid cepat: ubah langsung tanpa membuka halaman detail ---------- */
+  var KONTROL = [['status_pkl', 'Status PKL', 'status_pkl'], ['buku_jurnal', 'Jurnal', 'yn'], ['mou', 'MoU', 'mou'], ['ba', 'BA', 'yn']];
+
+  function kontrolCepat(g) {
+    var d = el('details', 'kontrol-cepat');
+    var sum = el('summary');
+    sum.appendChild(el('span', 'kontrol-cepat__judul', 'Kontrol murid'));
+    var jml = el('span', 'tag');
+    sum.appendChild(jml);
+    d.appendChild(sum);
+    function hitung() {
+      var n = g.items.filter(function (it) { return PKLKontrol.kontrolBelumLengkap(it.murid).length; }).length;
+      jml.textContent = n ? n + ' belum lengkap' : 'Lengkap';
+      jml.className = 'tag' + (n ? '' : ' tag--ok');
+    }
+    hitung();
+    g.items.forEach(function (it) {
+      var baris = el('div', 'kontrol-cepat__murid');
+      baris.appendChild(el('span', 'kontrol-cepat__nama', it.murid.nama));
+      var kolom = el('div', 'kontrol-cepat__kolom');
+      KONTROL.forEach(function (k) {
+        var lab = el('label', 'kontrol-cepat__pilihan');
+        lab.appendChild(el('span', 'kontrol-cepat__label', k[1]));
+        var s = el('select', 'field__input field__input--polos');
+        s.setAttribute('aria-label', k[1] + ' ' + it.murid.nama);
+        var kosong = el('option', null, '— belum —');
+        kosong.value = '';
+        s.appendChild(kosong);
+        PKLKontrol.OPSI[k[2]].forEach(function (o) { var op = el('option', null, o); op.value = o; s.appendChild(op); });
+        s.value = it.murid[k[0]] || '';
+        s.addEventListener('change', function () {
+          var nilai = {};
+          nilai[k[0]] = s.value || null;
+          s.disabled = true;
+          PKLData.simpanKontrol(it.murid.id, nilai).then(function (baru) {
+            it.murid = Object.assign({}, it.murid, baru);
+            hitung();
+            kabar('Tersimpan: ' + k[1] + ' ' + it.murid.nama + '.');
+          }).catch(function (err) {
+            s.value = it.murid[k[0]] || '';
+            kabar((err && err.message) || 'Belum bisa menyimpan. Coba lagi.', true);
+          }).then(function () { s.disabled = false; });
+        });
+        lab.appendChild(s);
+        kolom.appendChild(lab);
+      });
+      baris.appendChild(kolom);
+      var bpjs = it.murid.bpjs;
+      if (bpjs) baris.appendChild(el('span', 'kontrol-cepat__bpjs tag' + (PKLKontrol.peringatanMurid({ bpjs: bpjs }, [], [], '2000-01-01').length ? '' : ' tag--ok'), 'BPJS: ' + bpjs));
+      d.appendChild(baris);
+    });
+    return d;
   }
 
   function kartu(g, beres) {
@@ -74,6 +144,9 @@
       return k;
     }
 
+    var hubungi = tautanKontakTempat(g);
+    if (hubungi) k.appendChild(hubungi);
+
     var berikut = el('p', 'tugas__berikut');
     berikut.appendChild(el('span', 'tugas__label', 'Berikutnya'));
     berikut.appendChild(el('strong', null, PKLMonitor.labelBerikutnya(st)));
@@ -85,6 +158,8 @@
     if (belumTerjun > 0 && belumTerjun < st.jumlah) info.push(belumTerjun + ' murid belum diterjunkan');
     k.appendChild(el('p', 'tugas__info', info.join(' · ')));
     k.appendChild(daftarNama(g));
+
+    k.appendChild(kontrolCepat(g));
 
     var catat = el('button', 'tombol tombol--utama tugas__btn', 'Catat kunjungan');
     catat.type = 'button';
@@ -98,9 +173,44 @@
     return k;
   }
 
+  /* ---------- Tanggapan panitia atas kejadian yang dilaporkan ---------- */
+  function kunciDilihat() { return 'pkl-tanggapan-dilihat:' + idSaya; }
+  function bacaDilihat() {
+    try { return JSON.parse(window.localStorage.getItem(kunciDilihat()) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function tulisDilihat(o) {
+    try { window.localStorage.setItem(kunciDilihat(), JSON.stringify(o)); } catch (e) { /* tanpa penyimpanan: muncul lagi saat dibuka */ }
+  }
+
+  function renderTanggapan() {
+    var baru = PKLKontrol.tanggapanBaru(semua, bacaDilihat());
+    var w = $('tanggapan');
+    w.hidden = !baru.length;
+    if (!baru.length) return;
+    $('tanggapan-judul').textContent = baru.length + ' tanggapan baru dari panitia';
+    var ul = $('tanggapan-daftar');
+    ul.textContent = '';
+    baru.forEach(function (x) {
+      var li = el('li');
+      var a = el('a', 'perhatian-daftar__nama', x.murid.nama + ' (' + x.murid.kelas + ')');
+      a.href = '/PKL/pembimbing/siswa/?id=' + encodeURIComponent(x.murid.id);
+      li.appendChild(a);
+      li.appendChild(document.createTextNode(' — ' + x.kejadian.kejadian.slice(0, 80) + (x.kejadian.kejadian.length > 80 ? '…' : '')));
+      li.appendChild(el('span', 'tanggapan-daftar__isi', 'Tanggapan: ' + x.kejadian.tanggapan_panitia));
+      ul.appendChild(li);
+    });
+    $('tanggapan-baca').onclick = function () {
+      var d = bacaDilihat();
+      baru.forEach(function (x) { d[x.kejadian.id] = x.kejadian.diubah_pada; });
+      tulisDilihat(d);
+      renderTanggapan();
+    };
+  }
+
   /* ---------- Gambar beranda ---------- */
   function render() {
     $('memuat').hidden = true;
+    renderTanggapan();
     var grup = PKLMonitor.kelompokTempat(semua);
     var dgnTempat = grup.filter(function (g) { return g.kunci; });
     var tanpa = grup.filter(function (g) { return !g.kunci; })[0];
@@ -188,6 +298,7 @@
 
   PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
     peranSaya = profil.peran;
+    idSaya = profil.id || '';
     var nama = String(profil.nama || profil.nomor_induk || '').split(',')[0].trim();
     $('h-sapa').textContent = nama ? 'Halo, ' + nama : 'Halo';
     PKLKepala.pasang(profil);

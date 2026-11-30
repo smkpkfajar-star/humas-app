@@ -33,7 +33,7 @@
   var KOLOM_MURID = 'id, nama, kelas, prodi, nis, pembimbing_id, tempat_id, buku_jurnal, tgl_ambil_jurnal, status_pkl, ' +
     'tgl_mulai_pkl, penyerahan_resmi, tgl_penyerahan, mou, ba, bpjs, kendala, tindak_lanjut, diperbarui_pada';
   var KOLOM_TEMPAT = 'id, nama, alamat, kontak, pendamping';
-  var KOLOM_KUNJUNGAN = 'id, siswa_id, pembimbing_id, tanggal, jenis, kehadiran, sikap, kesesuaian, catatan, tindak_lanjut, dibuat_pada, diubah_pada';
+  var KOLOM_KUNJUNGAN = '*'; /* semua kolom: juga bukti_path bila migrasi foto sudah dijalankan */
   var KOLOM_KEJADIAN = 'id, tanggal, siswa_id, pembimbing_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia, dibuat_pada, diubah_pada';
 
   function urutKunjungan(q) {
@@ -51,6 +51,46 @@
     if (root.PKLMonitor) root.PKLMonitor.aturPeriode({ mulai: p.mulai, selesai: p.selesai, maks: p.maks_kunjungan });
     if (root.PKLKontrol) root.PKLKontrol.aturPeriode({ mulai: p.mulai, selesai: p.selesai });
     return p;
+  }
+
+  /* ---------- Foto bukti kunjungan (Storage privat 'bukti-kunjungan') ---------- */
+  var BUKET_BUKTI = 'bukti-kunjungan';
+  var SISI_FOTO_MAKS = 1280;
+
+  /** Mengecilkan foto (sisi terpanjang 1280px, JPEG) agar hemat kuota dan cepat terkirim. -> Promise<Blob> */
+  function kecilkanFoto(file) {
+    return new Promise(function (ok, gagal) {
+      if (!file || !/^image\//.test(file.type)) { gagal(new Error('Berkas harus berupa foto.')); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var skala = Math.min(1, SISI_FOTO_MAKS / Math.max(img.naturalWidth, img.naturalHeight));
+        var kanvas = document.createElement('canvas');
+        kanvas.width = Math.max(1, Math.round(img.naturalWidth * skala));
+        kanvas.height = Math.max(1, Math.round(img.naturalHeight * skala));
+        kanvas.getContext('2d').drawImage(img, 0, 0, kanvas.width, kanvas.height);
+        kanvas.toBlob(function (b) { if (b) ok(b); else gagal(new Error('Foto tidak dapat diproses.')); }, 'image/jpeg', 0.8);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); gagal(new Error('Foto tidak dapat dibaca. Coba foto lain.')); };
+      img.src = url;
+    });
+  }
+
+  /** Mengunggah satu foto bukti ke folder milik pengguna. -> path di Storage */
+  async function unggahBukti(file) {
+    var blob = await kecilkanFoto(file);
+    var path = (await uid()) + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+    var up = await c().storage.from(BUKET_BUKTI).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+    if (up.error) throw new Error('Foto belum bisa diunggah. Hapus foto atau coba lagi.');
+    return path;
+  }
+
+  /** Alamat sementara (1 jam) untuk melihat foto bukti. */
+  async function urlBukti(path) {
+    var r = await c().storage.from(BUKET_BUKTI).createSignedUrl(path, 3600);
+    if (r.error || !r.data) throw new Error('Foto belum bisa dibuka.');
+    return r.data.signedUrl;
   }
 
   /** Terjemahan galat basis data menjadi pesan yang bisa dibaca pengguna. */
@@ -228,7 +268,7 @@
 
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: daftarSiswaBimbinganLama,
-    muatPeriode: muatPeriode, ambilSiswa: ambilSiswa, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
+    muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
     simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: ambilLaporan,
     tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
     kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya
