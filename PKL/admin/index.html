@@ -92,6 +92,61 @@
                     </form>
                 </div>
 
+                <div id="bantuan-area" hidden>
+                    <div class="tabs-garis" id="bantuan-tabs" role="tablist" aria-label="Status bantuan"></div>
+                    <div class="bantuan-daftar" id="bantuan-daftar"></div>
+                    <div class="halaman-wadah" id="bantuan-halaman" hidden></div>
+                </div>
+
+                <div id="pengingat-area" hidden>
+                    <div class="saring saring--pengingat">
+                        <div class="field">
+                            <label class="field__label" for="pengingat-ambang">Belum dikunjungi lebih dari</label>
+                            <div class="field__control">
+                                <select class="field__input field__input--polos" id="pengingat-ambang">
+                                    <option value="14">14 hari</option>
+                                    <option value="21">21 hari</option>
+                                    <option value="30" selected>30 hari</option>
+                                    <option value="45">45 hari</option>
+                                    <option value="60">60 hari</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="saring__aksi">
+                            <button type="button" class="tombol tombol--utama" id="pengingat-salin-semua" hidden>Salin semua pesan</button>
+                        </div>
+                    </div>
+                    <p class="section-note" id="pengingat-ringkas" role="status"></p>
+                    <div class="pengingat-daftar" id="pengingat-daftar"></div>
+                </div>
+
+                <div id="rekap-area" hidden>
+                    <div class="saring saring--pengingat">
+                        <div class="field">
+                            <label class="field__label" for="rekap-bentuk">Bentuk rekap</label>
+                            <div class="field__control">
+                                <select class="field__input field__input--polos" id="rekap-bentuk">
+                                    <option value="pembimbing">Per pembimbing</option>
+                                    <option value="kelas">Per kelas</option>
+                                    <option value="tempat">Per tempat PKL</option>
+                                    <option value="murid">Rinci per murid</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="saring__aksi">
+                            <button type="button" class="link-btn" id="rekap-unduh">Unduh CSV</button>
+                            <button type="button" class="tombol tombol--utama" id="rekap-cetak">Cetak</button>
+                        </div>
+                    </div>
+                    <div class="rekap-hasil" id="rekap-hasil">
+                        <h2 class="rekap-hasil__judul" id="rekap-judul"></h2>
+                        <p class="section-note" id="rekap-tanggal"></p>
+                        <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel rekap">
+                            <table class="tabel" id="rekap-tabel"></table>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="plot-area" hidden>
                     <div class="saring saring--plot">
                         <div class="field">
@@ -121,6 +176,7 @@
                 </div>
 
                 <div id="tabel-area" hidden>
+                    <p class="notice" id="riwayat-belum" role="status" hidden>Riwayat perubahan belum aktif. Jalankan <strong>supabase/migrasi-audit.sql</strong> di SQL Editor Supabase.</p>
                     <div class="tabs-garis" id="tabs-saring" role="tablist" aria-label="Saring data" hidden></div>
                     <div class="saring saring--admin">
                         <div class="field">

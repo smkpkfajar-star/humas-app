@@ -27,6 +27,8 @@
     menu: 'M3 12h18M3 6h18M3 18h18',
     plot: 'M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16',
     pengaturan: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+    lonceng: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
+    jam: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
     tepi: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',
     keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'
   };
@@ -38,7 +40,9 @@
     };
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
+      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng')] },
       { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
+      { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
       { judul: 'Data layanan', item: [
         d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'murid'), d('tempat', 'Tempat PKL', 'tempat'),
         d('kunjungan', 'Kunjungan', 'kunjungan'), d('kejadian', 'Kejadian', 'kejadian'), d('laporan', 'Laporan siswa', 'laporan')

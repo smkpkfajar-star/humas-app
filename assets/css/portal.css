@@ -1478,3 +1478,41 @@ body.rel-mini .panel { --rel-w: 72px; }
 .draf-info { grid-column: 1 / -1; margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: 10px; background: #FFF4E0; color: #8A5A00; font-size: .85rem; }
 .foto-bukti__input { width: 100%; font: inherit; font-size: .85rem; }
 .foto-bukti__img { display: block; width: 100%; max-height: 200px; margin-top: var(--sp-3); border: 1px solid var(--border); border-radius: 12px; object-fit: cover; }
+
+/* ==========================================================================
+   Fitur superadmin: antrean bantuan, pengingat keterlambatan, rekap & cetak
+   ========================================================================== */
+.saring--pengingat { grid-template-columns: minmax(0, 320px) 1fr; align-items: end; }
+@media (max-width: 640px) { .saring--pengingat { grid-template-columns: 1fr; } }
+.kosong-kartu { padding: var(--sp-6); border: 1px dashed var(--border); border-radius: 14px; text-align: center; color: var(--text-2); }
+
+.bantuan-daftar, .pengingat-daftar { display: grid; gap: var(--sp-4); }
+.bantuan, .pengingat { padding: var(--sp-5); border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+.bantuan__kepala, .pengingat__kepala { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.bantuan__judul { min-width: 0; }
+.bantuan__nama, .pengingat__nama { margin: 0; font-size: 1.05rem; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.bantuan__meta { margin: var(--sp-1) 0 0; font-size: .8rem; color: var(--text-2); }
+.bantuan__waktu { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: .8rem; color: var(--text-2); }
+.bantuan__isi { margin: var(--sp-4) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.bantuan__tindakan { margin: var(--sp-2) 0 0; font-size: .85rem; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bantuan .field { margin-top: var(--sp-4); }
+.bantuan__aksi { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-3); margin-top: var(--sp-4); }
+@media (max-width: 560px) { .bantuan__aksi .tombol { flex: 1 1 100%; } }
+
+.pengingat__daftar { display: grid; gap: var(--sp-2); margin: var(--sp-4) 0; padding: 0; list-style: none; font-size: .9rem; color: var(--text-2); }
+.pengingat__daftar strong { color: var(--text); }
+
+.rekap-hasil__judul { margin: 0 0 var(--sp-1); font-size: 1.15rem; letter-spacing: -.01em; }
+.rekap-hasil .section-note { margin-bottom: var(--sp-4); }
+#rekap-tabel { min-width: 760px; }
+
+@media print {
+  body * { visibility: hidden; }
+  #rekap-area .rekap-hasil, #rekap-area .rekap-hasil * { visibility: visible; }
+  #rekap-area .rekap-hasil { position: absolute; left: 0; top: 0; width: 100%; }
+  #rekap-area .tabel-bungkus { max-height: none; overflow: visible; border: 0; }
+  #rekap-tabel { min-width: 0; font-size: 10pt; }
+  #rekap-tabel th, #rekap-tabel td { padding: 4px 6px; border: 1px solid #999; }
+  #rekap-tabel thead { position: static; }
+  .panel { display: block; }
+}

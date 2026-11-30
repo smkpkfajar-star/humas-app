@@ -205,3 +205,103 @@ test('hitungTab dan SARING: jumlah per nilai untuk tab saring', () => {
   assert.deepEqual(A.hitungTab([{ jenis: 'penarikan' }, {}], A.SARING.kunjungan.ambil), { penarikan: 1, monitoring: 1 });
   for (const id of Object.keys(A.SARING)) assert.ok(A.SARING[id].opsi.length >= 2, id);
 });
+
+/* ---------- fitur superadmin: bantuan, pengingat, rekap, riwayat ---------- */
+const dasar = () => ({
+  periode: { mulai: '2026-11-23', selesai: '2027-05-23', maks_kunjungan: 10 },
+  profil: [{ id: 'g1', nama: 'Bu Ani, S.Pd.', peran: 'pembimbing' }, { id: 'g2', nama: 'Pak Budi', peran: 'pembimbing' }],
+  tempat: [{ id: 't1', nama: 'CV Maju' }, { id: 't2', nama: 'PT Sinar' }],
+  siswa: [
+    { id: 's1', nama: 'Andi', kelas: 'XII RPL 1', pembimbing_id: 'g1', tempat_id: 't1', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah', bpjs: 'Terdaftar' },
+    { id: 's2', nama: 'Citra', kelas: 'XII RPL 2', pembimbing_id: 'g1', tempat_id: 't1', buku_jurnal: 'Belum', mou: 'Belum', ba: 'Belum', bpjs: 'Belum terdaftar' },
+    { id: 's3', nama: 'Dewi', kelas: 'XII RPL 1', pembimbing_id: 'g2', tempat_id: 't2' }
+  ],
+  kunjungan: [
+    { siswa_id: 's1', jenis: 'penerjunan', tanggal: '2026-11-23' }, { siswa_id: 's1', jenis: 'monitoring', tanggal: '2026-12-20' },
+    { siswa_id: 's3', jenis: 'penerjunan', tanggal: '2026-11-23' }, { siswa_id: 's3', jenis: 'penarikan', tanggal: '2027-05-01' }
+  ],
+  kejadian: [
+    { id: 'k1', siswa_id: 's1', tanggal: '2026-12-01', butuh_bantuan: true, status: 'Proses', kejadian: 'Tempat tutup' },
+    { id: 'k2', siswa_id: 's2', tanggal: '2026-11-25', butuh_bantuan: true, status: 'Proses', kejadian: 'Sakit' },
+    { id: 'k3', siswa_id: 's2', tanggal: '2026-12-05', butuh_bantuan: true, status: 'Selesai', kejadian: 'Izin' },
+    { id: 'k4', siswa_id: 's1', tanggal: '2026-12-02', butuh_bantuan: false, status: 'Proses', kejadian: 'Biasa' }
+  ]
+});
+
+test('antreanBantuan: yang menunggu terlama dulu, hanya yang butuh bantuan', () => {
+  const a = A.antreanBantuan(dasar(), '2026-12-10');
+  assert.deepEqual(a.menunggu.map((x) => x.k.id), ['k2', 'k1']);
+  assert.deepEqual(a.selesai.map((x) => x.k.id), ['k3']);
+  assert.equal(a.menunggu[0].umur, 15);
+  assert.equal(a.menunggu[0].pembimbing, 'Bu Ani, S.Pd.');
+  assert.equal(a.menunggu[0].tempat, 'CV Maju');
+});
+test('umurHari tidak pernah negatif dan aman terhadap data kosong', () => {
+  assert.equal(A.umurHari('2026-12-10', '2026-12-01'), 0);
+  assert.equal(A.umurHari('', '2026-12-01'), 0);
+  assert.equal(A.umurHari('2026-12-01', '2026-12-11'), 10);
+});
+test('keterlambatan: sejak kunjungan terakhir atau awal masa PKL, yang ditarik dilewati', () => {
+  const r = A.keterlambatan(dasar(), '2027-01-30', 30);
+  assert.deepEqual(r.map((g) => g.nama), ['Bu Ani, S.Pd.']);
+  assert.equal(r[0].jumlah, 2);
+  assert.equal(r[0].tempat[0].nama, 'CV Maju');
+  assert.equal(r[0].tempat[0].jumlah, 2);
+  assert.equal(r[0].tempat[0].hari, 68);
+  assert.equal(r[0].tempat[0].terakhir, '');
+});
+test('keterlambatan: ambang lebih besar menyaring yang belum cukup lama', () => {
+  assert.equal(A.keterlambatan(dasar(), '2027-01-30', 60)[0].jumlah, 1);
+  assert.deepEqual(A.keterlambatan(dasar(), '2026-12-01', 30), []);
+});
+test('pesanPengingat memuat nama pendek, tempat, dan jumlah hari', () => {
+  const g = A.keterlambatan(dasar(), '2027-01-30', 30)[0];
+  const pesan = A.pesanPengingat(g, '2027-01-30', 30);
+  assert.match(pesan, /^Yth\. Bapak\/Ibu Bu Ani,/);
+  assert.match(pesan, /1\. CV Maju - 2 murid, belum pernah dikunjungi/);
+  assert.match(pesan, /lebih dari 30 hari/);
+  assert.match(pesan, /30 Jan 2027/);
+});
+test('rekapKelompok: hitungan per pembimbing', () => {
+  const r = A.rekapKelompok(dasar(), 'pembimbing');
+  assert.equal(r.judul[0], 'Pembimbing');
+  const ani = r.baris.find((b) => b[0] === 'Bu Ani, S.Pd.');
+  assert.deepEqual(ani.slice(1), ['2', '1', '1', '0', '1', '1', '1', '1', '1']);
+  const budi = r.baris.find((b) => b[0] === 'Pak Budi');
+  assert.deepEqual(budi.slice(1, 6), ['1', '1', '0', '1', '0']);
+});
+test('rekapKelompok per kelas dan per tempat mengelompokkan dengan benar', () => {
+  assert.deepEqual(A.rekapKelompok(dasar(), 'kelas').baris.map((b) => [b[0], b[1]]), [['XII RPL 1', '2'], ['XII RPL 2', '1']]);
+  assert.deepEqual(A.rekapKelompok(dasar(), 'tempat').baris.map((b) => [b[0], b[1]]), [['CV Maju', '2'], ['PT Sinar', '1']]);
+});
+test('rekapMurid: satu baris per murid urut kelas lalu nama, memuat tanggal dan kuota', () => {
+  const r = A.rekapMurid(dasar());
+  assert.deepEqual(r.baris.map((b) => b[0]), ['Andi', 'Dewi', 'Citra']);
+  const andi = r.baris[0];
+  assert.equal(andi[3], 'CV Maju');
+  assert.equal(andi[5], '2026-11-23');
+  assert.equal(andi[6], '1');
+  assert.equal(andi[8], '2/10');
+  assert.equal(r.judul.length, andi.length);
+});
+test('ringkasAudit: tambah, hapus, ganti sandi, dan ubah dengan nama pembimbing/tempat', () => {
+  const kon = { profil: { g1: { nama: 'Bu Ani' }, g2: { nama: 'Pak Budi' } }, tempat: { t1: { nama: 'CV Maju' } } };
+  assert.equal(A.ringkasAudit({ aksi: 'INSERT', tabel: 'kunjungan' }, kon), 'Menambah kunjungan');
+  assert.equal(A.ringkasAudit({ aksi: 'DELETE', tabel: 'siswa' }, kon), 'Menghapus murid');
+  assert.equal(A.ringkasAudit({ aksi: 'SANDI', tabel: 'profil' }, kon), 'Kata sandi diganti');
+  const u = A.ringkasAudit({ aksi: 'UPDATE', tabel: 'siswa', perubahan: { pembimbing_id: ['g1', 'g2'], tempat_id: [null, 't1'], buku_jurnal: ['Belum', 'Sudah'] } }, kon);
+  assert.match(u, /Pembimbing: Bu Ani → Pak Budi/);
+  assert.match(u, /Tempat PKL: \(kosong\) → CV Maju/);
+  assert.match(u, /Jurnal: Belum → Sudah/);
+});
+test('ringkasAudit meringkas perubahan yang terlalu banyak', () => {
+  const p = {};
+  for (let i = 1; i <= 7; i++) p['kolom' + i] = ['a', 'b'];
+  assert.match(A.ringkasAudit({ aksi: 'UPDATE', tabel: 'siswa', perubahan: p }, null), /\(\+3 lagi\)$/);
+});
+test('tglIndo dan waktuLokal memformat tanggal dan waktu', () => {
+  assert.equal(A.tglIndo('2026-12-05'), '5 Des 2026');
+  assert.equal(A.tglIndo(''), '');
+  assert.match(A.waktuLokal('2026-12-05T03:04:05Z'), /^2026-12-0[45] \d{2}:\d{2}$/);
+  assert.equal(A.waktuLokal('bukan waktu'), 'bukan waktu');
+});
