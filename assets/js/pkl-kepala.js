@@ -116,6 +116,69 @@
     b.textContent = String(teks);
   };
 
+  /* Peran dikira dari alamat halaman agar bentuk kerangka sama dengan menu aslinya (admin: /PKL/admin/). */
+  function peranDariAlamat() {
+    return String(root.location.pathname || '').indexOf('/PKL/admin/') === 0 ? 'admin' : 'pembimbing';
+  }
+
+  function skel(kelas) { return el('span', 'skel ' + kelas); }
+
+  /**
+   * Memasang kerangka panel (sidebar berkilau + bilah atas) SEGERA, sebelum masuk diverifikasi,
+   * supaya halaman tidak melompat. pasang() lalu mengisi kerangka ini dengan menu sebenarnya.
+   */
+  api.kerangka = function () {
+    var main = document.querySelector('main');
+    if (!main || document.querySelector('.panel')) return;
+    var admin = peranDariAlamat() === 'admin';
+    var lama = document.querySelector('header.top');
+    if (lama) lama.hidden = true;
+    document.body.classList.add('panel-aktif');
+
+    var rel = el('aside', 'rel rel--memuat');
+    rel.id = 'rel';
+    rel.setAttribute('aria-busy', 'true');
+    rel.setAttribute('aria-label', 'Menu utama');
+    var merek = el('div', 'rel__merek');
+    merek.appendChild(skel('skel--logo'));
+    var teks = el('span', 'rel__teks rel__teks--memuat');
+    teks.appendChild(skel('skel--teks skel--w80'));
+    teks.appendChild(skel('skel--teks skel--w60'));
+    merek.appendChild(teks);
+    rel.appendChild(merek);
+    var nav = el('div', 'rel__nav');
+    nav.setAttribute('aria-hidden', 'true');
+    (admin ? menuAdmin() : menuPembimbing()).forEach(function (grup) {
+      nav.appendChild(skel('skel--grup'));
+      grup.item.forEach(function () { nav.appendChild(skel('skel--item')); });
+    });
+    rel.appendChild(nav);
+    var pengguna = el('div', 'rel__pengguna');
+    pengguna.setAttribute('aria-hidden', 'true');
+    pengguna.appendChild(skel('skel--avatar'));
+    var info = el('span', 'rel__info');
+    info.appendChild(skel('skel--teks skel--w80'));
+    info.appendChild(skel('skel--teks skel--w60'));
+    pengguna.appendChild(info);
+    rel.appendChild(pengguna);
+    rel.appendChild(el('span', 'sr-only', 'Memuat menu'));
+
+    var isi = el('div', 'panel__isi');
+    var bar = el('div', 'panel__bar panel__bar--memuat');
+    bar.setAttribute('aria-hidden', 'true');
+    bar.appendChild(skel('skel--menu'));
+    bar.appendChild(skel('skel--teks skel--judul-bar'));
+    bar.appendChild(el('span', 'panel__bar-ruang'));
+    var panel = el('div', 'panel');
+    main.parentNode.insertBefore(panel, main);
+    isi.appendChild(bar);
+    var foot = document.querySelector('footer.foot');
+    isi.appendChild(main);
+    if (foot) isi.appendChild(foot);
+    panel.appendChild(rel);
+    panel.appendChild(isi);
+  };
+
   api.pasang = function (profil) {
     try {
       pasangPanel(profil);
@@ -124,26 +187,24 @@
       var h = document.querySelector('header.top');
       if (h) h.hidden = false;
       document.body.classList.remove('panel-aktif');
+      document.body.classList.add('panel-gagal');
       if (root.console) root.console.error('Panel PKL gagal dipasang', e);
     }
   };
 
   function pasangPanel(profil) {
-    if (document.body.classList.contains('panel-aktif')) return;
-    var main = document.querySelector('main');
-    if (!main) return;
+    api.kerangka();
+    var rel = document.getElementById('rel');
+    if (!rel || rel.getAttribute('data-siap')) return;
     var admin = profil.peran === 'admin';
     peranSaya = profil.peran;
     var nama = profil.nama || profil.nomor_induk || '—';
 
-    var lama = document.querySelector('header.top');
-    if (lama) lama.hidden = true;
-    document.body.classList.add('panel-aktif');
-
-    /* ----- sidebar ----- */
-    var rel = el('aside', 'rel');
-    rel.id = 'rel';
-    rel.setAttribute('aria-label', 'Menu utama');
+    /* ----- sidebar: isi kerangka dengan menu sebenarnya ----- */
+    rel.textContent = '';
+    rel.className = 'rel';
+    rel.removeAttribute('aria-busy');
+    rel.setAttribute('data-siap', '1');
     var merek = el('a', 'rel__merek');
     merek.href = admin ? '/PKL/admin/' : '/PKL/pembimbing/';
     var logo = el('img');
@@ -210,8 +271,11 @@
     rel.appendChild(tepi);
 
     /* ----- bilah atas (layar kecil) + latar tutup ----- */
-    var isi = el('div', 'panel__isi');
-    var bar = el('div', 'panel__bar');
+    var panel = document.querySelector('.panel');
+    var bar = document.querySelector('.panel__bar');
+    bar.textContent = '';
+    bar.className = 'panel__bar';
+    bar.removeAttribute('aria-hidden');
     var burger = el('button', 'panel__menu');
     burger.type = 'button';
     burger.setAttribute('aria-label', 'Buka menu');
@@ -233,20 +297,12 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('rel-buka')) buka(false); });
     nav.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) buka(false); });
 
-    /* ----- susun ulang: sidebar | (bilah atas, main, footer) ----- */
-    var panel = el('div', 'panel');
-    main.parentNode.insertBefore(panel, main);
-    isi.appendChild(bar);
-    var foot = document.querySelector('footer.foot');
-    isi.appendChild(main);
-    if (foot) isi.appendChild(foot);
-    panel.appendChild(rel);
-    panel.appendChild(isi);
     panel.appendChild(latar);
 
     tandaiAktif();
     root.addEventListener('hashchange', tandaiAktif);
   }
 
+  api.kerangka();
   return api;
 });

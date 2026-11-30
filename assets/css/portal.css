@@ -1586,3 +1586,27 @@ body.rel-mini .panel { --rel-w: 72px; }
 .tugas__lengkapi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px dashed #F2D49B; border-radius: 12px; background: #FFFBF2; }
 .tugas__lengkapi-teks { font-size: .85rem; color: #8A5A00; }
 .tugas > .link-btn { align-self: flex-start; }
+
+/* ==========================================================================
+   Shimmer panel: kerangka sidebar dan bilah atas yang tampil sebelum menu asli siap
+   (bentuknya mengikuti menu admin atau pembimbing)
+   ========================================================================== */
+.rel--memuat { pointer-events: none; }
+.rel--memuat .rel__merek { gap: 10px; }
+.rel__teks--memuat { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.rel--memuat .rel__teks--memuat .skel--teks { height: 10px; }
+.rel--memuat .rel__nav { display: grid; align-content: start; gap: var(--sp-2); overflow: hidden; }
+.skel--logo { flex: none; width: 30px; height: 30px; border-radius: 8px; }
+.skel--grup { width: 38%; height: 9px; margin: var(--sp-4) var(--sp-3) var(--sp-1); }
+.rel--memuat .rel__nav > .skel--grup:first-child { margin-top: var(--sp-2); }
+.skel--item { height: 38px; border-radius: 8px; }
+.skel--avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+.rel--memuat .rel__info { display: grid; gap: 6px; }
+.rel--memuat .rel__info .skel--teks { height: 10px; }
+.panel__bar--memuat .skel--menu { width: 40px; height: 40px; border-radius: 50%; }
+.panel__bar--memuat .skel--judul-bar { justify-self: center; width: 130px; height: 14px; }
+@media (min-width: 900px) { body.rel-mini .rel--memuat { overflow: hidden; } }
+
+/* bila panel gagal dipasang: kembali ke tampilan sederhana tanpa sidebar */
+.panel-gagal .rel, .panel-gagal .panel__bar, .panel-gagal .rel__latar { display: none; }
+.panel-gagal .panel { display: block; }
