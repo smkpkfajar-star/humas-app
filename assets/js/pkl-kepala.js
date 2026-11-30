@@ -27,6 +27,7 @@
     menu: 'M3 12h18M3 6h18M3 18h18',
     plot: 'M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16',
     pengaturan: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+    tepi: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',
     keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'
   };
 
@@ -158,6 +159,7 @@
       grup.item.forEach(function (it) {
         var a = el('a', 'rel__item');
         a.href = it.href;
+        a.title = it.label;
         a.appendChild(ikon(it.ikon));
         a.appendChild(el('span', 'rel__label', it.label));
         tautan[it.id] = a;
@@ -177,6 +179,7 @@
     keluar.setAttribute('aria-label', 'Keluar dari Layanan PKL');
     keluar.title = 'Keluar';
     keluar.appendChild(ikon('keluar'));
+    keluar.appendChild(el('span', 'rel__keluar-teks', 'Keluar'));
     keluar.addEventListener('click', function () {
       root.PKLAuth.keluar().catch(function () { /* tetap keluar di sisi browser */ }).then(function () {
         root.location.replace('/PKL/masuk/');
@@ -184,6 +187,23 @@
     });
     pengguna.appendChild(keluar);
     rel.appendChild(pengguna);
+
+    /* tombol di tepi: kecilkan sidebar jadi ikon saja (laptop); pilihan diingat di browser ini */
+    var tepi = el('button', 'rel__tepi');
+    tepi.type = 'button';
+    tepi.setAttribute('aria-controls', 'rel');
+    tepi.appendChild(ikon('tepi'));
+    function aturMini(mini) {
+      document.body.classList.toggle('rel-mini', mini);
+      tepi.setAttribute('aria-label', mini ? 'Lebarkan menu' : 'Kecilkan menu');
+      tepi.setAttribute('aria-expanded', String(!mini));
+      try { root.localStorage.setItem('pkl-rel-mini', mini ? '1' : '0'); } catch (e) { /* tanpa penyimpanan: tetap jalan */ }
+    }
+    tepi.addEventListener('click', function () { aturMini(!document.body.classList.contains('rel-mini')); });
+    var awalMini = false;
+    try { awalMini = root.localStorage.getItem('pkl-rel-mini') === '1'; } catch (e) { /* abaikan */ }
+    aturMini(awalMini);
+    rel.appendChild(tepi);
 
     /* ----- bilah atas (layar kecil) + latar tutup ----- */
     var isi = el('div', 'panel__isi');
@@ -196,6 +216,7 @@
     burger.appendChild(ikon('menu'));
     bar.appendChild(burger);
     bar.appendChild(el('span', 'panel__bar-judul', admin ? 'Panel Super Admin' : 'Panel Pembimbing'));
+    bar.appendChild(el('span', 'panel__bar-ruang'));
     var latar = el('div', 'rel__latar');
 
     function buka(ya) {

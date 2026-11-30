@@ -809,6 +809,27 @@
       badan.appendChild(r);
     });
     t.appendChild(badan);
+    var kw = $('kartu-baris');
+    kw.textContent = '';
+    pg.baris.forEach(function (x) {
+      var a = el('article', 'kartu-baris');
+      var judul = el('button', 'kartu-baris__judul', x.teks[0] || '(kosong)');
+      judul.type = 'button';
+      a.appendChild(judul);
+      x.teks.forEach(function (v, i) {
+        if (i === 0 || v === '') return;
+        var ps = el('div', 'kartu-baris__pasang');
+        ps.appendChild(el('span', 'kartu-baris__label', tab.kolom[i][0]));
+        var nilai = el('span', 'kartu-baris__nilai');
+        var jenis = tab.kolom[i][2];
+        if (jenis) nilai.appendChild(el('span', 'lencana lencana--' + kelasLencana(jenis, v), v));
+        else nilai.textContent = v.length > 140 ? v.slice(0, 140) + '…' : v;
+        ps.appendChild(nilai);
+        a.appendChild(ps);
+      });
+      a.addEventListener('click', function () { buka(tab.id, x.r); });
+      kw.appendChild(a);
+    });
     $('jumlah').textContent = lolos.length === semuaBaris.length ? semuaBaris.length + ' baris' : lolos.length + ' dari ' + semuaBaris.length + ' baris';
     $('tidak-hasil').hidden = lolos.length > 0 || !semuaBaris.length;
     root.PKLHalaman.pasang($('halaman'), {
@@ -817,21 +838,28 @@
     });
   }
 
+  /** Deretan angka bergaris. items: [[label, nilai, perhatian?]] */
+  function strip(items) {
+    var dl = el('dl', 'strip');
+    items.forEach(function (x) {
+      var d = el('div', 'strip__sel');
+      var dt = el('dt', 'strip__label');
+      if (x[2] && x[1] > 0) dt.appendChild(el('span', 'strip__titik', ''));
+      dt.appendChild(document.createTextNode(x[0]));
+      d.appendChild(dt);
+      d.appendChild(el('dd', 'strip__nilai', String(x[1])));
+      dl.appendChild(d);
+    });
+    return dl;
+  }
+
   function gambarRingkas() {
     var w = $('ringkas');
     w.textContent = '';
     var angka = ringkasAdmin(data);
     [['Data layanan', false], ['Perlu ditindaklanjuti', true]].forEach(function (g) {
-      var baris = angka.filter(function (x) { return !!x[2] === g[1]; });
       w.appendChild(el('h2', 'ringkas-judul', g[0]));
-      var u = el('ul', 'ringkas ringkas--besar');
-      baris.forEach(function (x) {
-        var li = el('li', x[2] && x[1] > 0 ? 'ringkas--perhatian' : '');
-        li.appendChild(el('strong', null, String(x[1])));
-        li.appendChild(el('span', null, x[0]));
-        u.appendChild(li);
-      });
-      w.appendChild(u);
+      w.appendChild(strip(angka.filter(function (x) { return !!x[2] === g[1]; })));
     });
     gambarProgres(w);
   }

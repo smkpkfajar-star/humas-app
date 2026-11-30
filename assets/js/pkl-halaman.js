@@ -69,12 +69,12 @@
     nav.appendChild(el('span', 'halaman__info', 'Menampilkan ' + p.awal + '–' + p.akhir + ' dari ' + p.total + ' ' + satuan));
 
     var kanan = el('div', 'halaman__kanan');
-    if (o.pilihanUkuran && o.pilihanUkuran.length && p.total > o.pilihanUkuran[0]) {
+    if (o.pilihanUkuran && o.pilihanUkuran.length) {
       var lab = el('label', 'halaman__ukuran');
-      lab.appendChild(document.createTextNode('Per halaman '));
       var s = el('select');
+      s.setAttribute('aria-label', 'Baris per halaman');
       o.pilihanUkuran.forEach(function (u) {
-        var op = el('option', null, String(u));
+        var op = el('option', null, u + ' / halaman');
         op.value = String(u);
         s.appendChild(op);
       });

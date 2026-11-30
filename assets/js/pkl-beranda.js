@@ -108,17 +108,25 @@
     var beres = urut.filter(function (g) { return PKLMonitor.statusTempat(g).selesai; });
 
     $('kosong').hidden = semua.length > 0;
-    $('progres').hidden = !dgnTempat.length;
     $('ringkas-teks').textContent = semua.length
       ? semua.length + ' murid · ' + dgnTempat.length + ' tempat PKL' + (tanpa ? ' · ' + tanpa.items.length + ' murid belum punya tempat' : '')
       : 'Belum ada murid bimbingan.';
 
-    if (dgnTempat.length) {
-      var terjun = dgnTempat.filter(function (g) { return PKLMonitor.statusTempat(g).semuaDiterjunkan; }).length;
-      $('progres-judul').textContent = 'Penerjunan';
-      $('progres-angka').textContent = terjun + ' dari ' + dgnTempat.length + ' tempat sudah diterjunkan';
-      $('progres-isi').style.width = Math.round((terjun / dgnTempat.length) * 100) + '%';
-    }
+    var terjun = dgnTempat.filter(function (g) { return PKLMonitor.statusTempat(g).semuaDiterjunkan; }).length;
+    var perhatianN = semua.filter(function (it) { return peringatan(it).length > 0; }).length;
+    var st = $('strip');
+    st.hidden = !semua.length;
+    st.textContent = '';
+    [['Murid', semua.length, false], ['Tempat PKL', dgnTempat.length, false],
+      ['Sudah diterjunkan', terjun + ' dari ' + dgnTempat.length, false], ['Perlu perhatian', perhatianN, true]].forEach(function (x) {
+      var d = el('div', 'strip__sel');
+      var dt = el('dt', 'strip__label');
+      if (x[2] && x[1] > 0) dt.appendChild(el('span', 'strip__titik', ''));
+      dt.appendChild(document.createTextNode(x[0]));
+      d.appendChild(dt);
+      d.appendChild(el('dd', 'strip__nilai', String(x[1])));
+      st.appendChild(d);
+    });
 
     var bermasalah = semua.filter(function (it) { return peringatan(it).length > 0; });
     var p = $('perhatian');

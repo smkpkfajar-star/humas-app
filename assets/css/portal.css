@@ -1282,3 +1282,120 @@ form.dlg__isi .dlg__kaki { margin: var(--sp-2) calc(var(--sp-5) * -1) calc(var(-
 .perhatian-daftar__nama { font-weight: 600; color: inherit; }
 .perhatian-daftar__nama:hover { text-decoration: underline; }
 .perhatian-daftar__nama:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+
+/* ==========================================================================
+   Gaya dashboard (mengacu pada tata letak panel admin SPMB), dengan warna dan font PKL:
+   sidebar putih bergaris, deretan angka bergaris, tabel selang-seling, kartu di HP,
+   formulir sebagai panel geser dari kanan, notifikasi di bawah tengah.
+   Sengaja paling akhir agar menimpa aturan sebelumnya.
+   ========================================================================== */
+.panel { --shadow: none; --rel-w: 264px; grid-template-columns: var(--rel-w) minmax(0, 1fr); transition: grid-template-columns .2s var(--ease); }
+body.rel-mini .panel { --rel-w: 72px; }
+.panel__isi { background: #fff; }
+
+/* ---------- Sidebar putih bergaris ---------- */
+.rel { overflow: visible; background: #fff; color: var(--text); border-right: 1px solid var(--border); }
+.rel__merek { height: 60px; padding: 0 var(--sp-5); gap: 10px; border-bottom: 0; color: var(--text); }
+.rel__merek img { width: 30px; height: 30px; padding: 0; border-radius: 8px; background: none; }
+.rel__judul { font-size: .95rem; letter-spacing: -.01em; }
+.rel__sub { font-size: .75rem; color: var(--text-2); }
+.rel__nav { min-height: 0; overflow-x: hidden; overflow-y: auto; padding: var(--sp-2) var(--sp-3) var(--sp-4); }
+.rel__grup { margin: var(--sp-4) var(--sp-3) var(--sp-1); font-size: .68rem; letter-spacing: .08em; color: var(--text-2); }
+.rel__grup:first-child { margin-top: var(--sp-2); }
+.rel__item { min-height: 40px; border-radius: 8px; color: var(--text-2); font-weight: 500; }
+.rel__item:hover { background: var(--bg); color: var(--text); }
+.rel__item--aktif, .rel__item--aktif:hover { background: var(--brand-tint); color: var(--brand); font-weight: 600; }
+.rel__item--aktif::before { display: none; }
+.rel__lencana { background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); color: var(--text-2); font-weight: 600; }
+.rel__item--aktif .rel__lencana { background: #fff; color: var(--brand); }
+.rel__pengguna { gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border); }
+.rel__avatar { background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); color: var(--text); font-size: .8rem; }
+.rel__nama { color: var(--text); font-size: .85rem; }
+.rel__peran { color: var(--text-2); }
+.rel__keluar { display: inline-flex; align-items: center; gap: 6px; width: auto; height: 36px; padding: 0 var(--sp-3); border-radius: 8px; background: transparent; color: var(--text-2); font: inherit; font-size: .8rem; font-weight: 600; }
+.rel__keluar:hover { background: var(--bg); color: var(--text); }
+.rel__merek:focus-visible, .rel__item:focus-visible, .rel__keluar:focus-visible, .rel__tepi:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.rel__tepi { display: none; }
+
+@media (min-width: 900px) {
+  .rel__tepi { position: absolute; top: 72px; right: -14px; z-index: 5; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: #fff; color: var(--text-2); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); cursor: pointer; }
+  .rel__tepi:hover { border-color: var(--brand); background: var(--brand); color: #fff; }
+  .rel__tepi svg { width: 16px; height: 16px; transition: transform .2s var(--ease); }
+  body.rel-mini .rel__tepi svg { transform: scaleX(-1); }
+  body.rel-mini .rel__teks, body.rel-mini .rel__label, body.rel-mini .rel__lencana, body.rel-mini .rel__info, body.rel-mini .rel__keluar-teks { display: none; }
+  body.rel-mini .rel__merek { justify-content: center; padding: 0; }
+  body.rel-mini .rel__nav { padding-inline: var(--sp-2); }
+  body.rel-mini .rel__item { justify-content: center; padding: 0; }
+  body.rel-mini .rel__grup { height: 0; margin: var(--sp-3) var(--sp-3) 0; overflow: hidden; border-top: 1px solid var(--border); font-size: 0; }
+  body.rel-mini .rel__grup:first-child { display: none; }
+  body.rel-mini .rel__pengguna { flex-direction: column; padding: var(--sp-3) var(--sp-2); }
+}
+
+/* ---------- Bilah atas di HP ---------- */
+@media (max-width: 899px) {
+  .panel__bar { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--sp-3); background: #fff; color: var(--text); border-bottom: 1px solid var(--border); box-shadow: none; }
+  .panel__bar-judul { text-align: center; font-weight: 600; letter-spacing: -.01em; }
+  .panel__menu { justify-self: start; border-radius: 50%; background: #fff; color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  .panel__menu:hover { background: var(--bg); }
+  .panel__menu:focus-visible { outline-color: var(--brand); }
+  .rel { box-shadow: none; }
+  .rel-buka .rel { box-shadow: 8px 0 32px rgba(0, 0, 0, .18); }
+}
+
+/* ---------- Deretan angka bergaris ---------- */
+.strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 var(--sp-5); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+.strip__sel { padding: var(--sp-4) var(--sp-5); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.strip__label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .8125rem; color: var(--text-2); }
+.strip__titik { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #DC2626; }
+.strip__nilai { margin: var(--sp-2) 0 0; font-size: 1.75rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) { .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.beranda .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) { .beranda .strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Tabel: baris selang-seling, kolom pertama menempel ---------- */
+.tabel tbody tr { background: #fff; }
+.tabel tbody tr:nth-child(even) { background: #F8FAF9; }
+.tabel tbody tr:hover, .tabel__baris:hover { background: #EEF6F1; }
+#tabel td:first-child, #tabel .tabel__baris:hover td:first-child { background: inherit; }
+.tabel-bungkus { border-radius: 12px; }
+
+/* ---------- Kartu per baris di HP (menggantikan tabel) ---------- */
+.kartu-baris-daftar { display: none; }
+@media (max-width: 767px) {
+  #tabel-area .tabel-bungkus { display: none; }
+  .kartu-baris-daftar { display: block; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+  .kartu-baris { padding: var(--sp-4); border-bottom: 1px solid var(--border); cursor: pointer; }
+  .kartu-baris:last-child { border-bottom: 0; }
+  .kartu-baris:active { background: var(--bg); }
+  .kartu-baris__judul { display: block; width: 100%; margin: 0 0 var(--sp-2); padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1rem; font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+  .kartu-baris__judul:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
+  .kartu-baris__pasang { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 5px 0; font-size: .875rem; }
+  .kartu-baris__label { flex: none; font-size: .8rem; color: var(--text-2); }
+  .kartu-baris__nilai { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+}
+
+/* ---------- Pagination ---------- */
+.halaman__info { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .78rem; }
+.halaman__btn { min-width: 36px; height: 36px; border-radius: 8px; font-weight: 500; }
+.halaman__ukuran select { border-radius: 8px; }
+@media (max-width: 640px) { .halaman__ukuran { display: inline-flex; } }
+
+/* ---------- Formulir sebagai panel geser dari kanan ---------- */
+.dlg { --dlg-pad: var(--sp-5); }
+@media (max-width: 560px) { .dlg { --dlg-pad: var(--sp-4); } }
+.dlg__isi { padding: var(--dlg-pad); }
+.dlg:has(> form) { position: fixed; inset: 0 0 0 auto; width: min(448px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border: 0; border-left: 1px solid var(--border); border-radius: 0; box-shadow: -12px 0 40px rgba(0, 0, 0, .12); animation: geser-panel .18s ease-out; }
+.dlg:has(> form) .dlg__kepala { border-radius: 0; background: #fff; }
+.dlg:has(> form) > form.dlg__isi { flex: 1; min-height: 0; align-content: start; grid-template-columns: minmax(0, 1fr); padding-bottom: 0; }
+.dlg:has(> form) .dlg__kaki { position: sticky; bottom: 0; z-index: 1; margin: var(--sp-3) calc(var(--dlg-pad) * -1) 0; padding: var(--sp-3) var(--dlg-pad) calc(var(--sp-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: #fff; }
+.dlg::backdrop { background: rgba(0, 0, 0, .3); }
+@keyframes geser-panel { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- Notifikasi di bawah tengah ---------- */
+.kabar, .panel__isi .kabar { position: fixed; bottom: 20px; left: 50%; z-index: 90; width: min(448px, calc(100% - 32px)); margin: 0 !important; padding: var(--sp-3) var(--sp-5); transform: translateX(-50%); border: 0; border-radius: 14px; background: #171717; color: #fff; font-weight: 600; text-align: center; box-shadow: 0 8px 30px rgba(0, 0, 0, .2); }
+.kabar--ok { background: #171717; color: #fff; }
+.kabar--galat { background: #B42318; color: #fff; }
+.kabar[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .panel, .dlg:has(> form) { transition: none; animation: none; } }
