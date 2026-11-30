@@ -69,7 +69,10 @@
                 <div class="kuota__bar" aria-hidden="true"><span class="kuota__isi" id="progres-isi"></span></div>
             </div>
 
-            <a class="beranda__perhatian" id="perhatian" href="/PKL/pembimbing/tabel/?filter=perhatian" hidden></a>
+            <details class="beranda__perhatian" id="perhatian" hidden>
+                <summary id="perhatian-judul"></summary>
+                <ul class="perhatian-daftar" id="perhatian-daftar"></ul>
+            </details>
 
             <div class="notice" id="kosong" role="status" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -87,7 +90,6 @@
                 <div class="tugas-daftar" id="beres-daftar"></div>
             </details>
 
-            <p class="beranda__tautan"><a class="link-btn" href="/PKL/pembimbing/tabel/">Lihat tabel kunjungan lengkap</a></p>
         </section>
     </main>
 

@@ -48,8 +48,7 @@
   function menuPembimbing() {
     return [
       { judul: 'Bimbingan saya', item: [
-        { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' },
-        { id: 'tabel', label: 'Tabel kunjungan', ikon: 'kunjungan', href: '/PKL/pembimbing/tabel/' }
+        { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' }
       ] }
     ];
   }
@@ -61,9 +60,8 @@
       var h = String(lok.hash || '').replace('#', '');
       return h || 'ringkasan';
     }
-    if (path.indexOf('/PKL/pembimbing/tabel') === 0) return 'tabel';
     if (path.replace(/\/+$/, '') === '/PKL/pembimbing') return 'beranda';
-    if (path.indexOf('/PKL/pembimbing/') === 0) return peran === 'admin' ? '' : 'tabel';
+    if (path.indexOf('/PKL/pembimbing/') === 0) return peran === 'admin' ? '' : 'beranda';
     return '';
   }
 

@@ -1,7 +1,7 @@
 /* ==========================================================================
    Beranda pembimbing (/PKL/pembimbing/): "apa yang perlu saya lakukan sekarang?"
    Tempat PKL yang perlu dikunjungi (dengan jenis kunjungan berikutnya), satu tombol
-   Catat kunjungan, dan daftar yang sudah beres. Tabel lengkap ada di /PKL/pembimbing/tabel/.
+   Catat kunjungan, dan daftar yang sudah beres. 
    Guru melihat muridnya; panitia (admin) semua. Pembatasan oleh RLS.
    Semua teks dari database lewat textContent.
    Butuh: supabase-js, supabase-config.js, pkl-auth.js, pkl-data.js, pkl-monitor.js,
@@ -120,10 +120,20 @@
       $('progres-isi').style.width = Math.round((terjun / dgnTempat.length) * 100) + '%';
     }
 
-    var perhatian = semua.filter(function (it) { return peringatan(it).length > 0; }).length;
+    var bermasalah = semua.filter(function (it) { return peringatan(it).length > 0; });
     var p = $('perhatian');
-    p.hidden = !perhatian;
-    p.textContent = perhatian + ' murid perlu perhatian. Lihat daftarnya';
+    p.hidden = !bermasalah.length;
+    $('perhatian-judul').textContent = bermasalah.length + ' murid perlu perhatian';
+    var lp = $('perhatian-daftar');
+    lp.textContent = '';
+    bermasalah.forEach(function (it) {
+      var li = el('li');
+      var a = el('a', 'perhatian-daftar__nama', it.murid.nama + ' (' + it.murid.kelas + ')');
+      a.href = '/PKL/pembimbing/siswa/?id=' + encodeURIComponent(it.murid.id);
+      li.appendChild(a);
+      li.appendChild(document.createTextNode(': ' + peringatan(it).join('; ')));
+      lp.appendChild(li);
+    });
 
     var w = $('tugas');
     w.textContent = '';

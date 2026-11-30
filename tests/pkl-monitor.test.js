@@ -181,24 +181,6 @@ test('validasiKunjungan menyertakan jenis (bawaan monitoring) di nilai', () => {
   assert.equal(M.validasiKunjungan(sah, '2026-08-01').nilai.jenis, 'monitoring');
 });
 
-/* ---------- susunan kolom tabel kunjungan ---------- */
-test('slotKunjungan: penerjunan, monitoring berurutan tanggal, penarikan', () => {
-  const s = M.slotKunjungan([
-    { id: 'c', jenis: 'monitoring', tanggal: '2026-12-20' },
-    { id: 'a', jenis: 'penerjunan', tanggal: '2026-11-23' },
-    { id: 'd', jenis: 'penarikan', tanggal: '2027-05-01' },
-    { id: 'b', jenis: 'monitoring', tanggal: '2026-12-05' }
-  ]);
-  assert.equal(s.penerjunan.id, 'a');
-  assert.deepEqual(s.monitoring.map((k) => k.id), ['b', 'c']);
-  assert.equal(s.penarikan.id, 'd');
-});
-test('slotKunjungan: tanpa kunjungan kosong; tanpa jenis dianggap monitoring', () => {
-  assert.deepEqual(M.slotKunjungan([]), { penerjunan: null, monitoring: [], penarikan: null });
-  assert.deepEqual(M.slotKunjungan(null), { penerjunan: null, monitoring: [], penarikan: null });
-  assert.equal(M.slotKunjungan([{ id: 'x', tanggal: '2026-12-01' }]).monitoring.length, 1);
-});
-
 /* ---------- tugas per tempat (beranda guru) ---------- */
 const mur = (id, kunj) => ({ murid: { id, tempat_id: 't' }, tempat: { id: 't', nama: 'T' }, kunjungan: kunj || [] });
 const grupDari = (items, nama, terakhir) => ({ kunci: nama, tempat: { id: nama, nama }, items, terakhir: terakhir || '' });

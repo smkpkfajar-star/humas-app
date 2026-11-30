@@ -1145,36 +1145,6 @@ form.dlg__isi .dlg__kaki { margin: var(--sp-2) calc(var(--sp-5) * -1) calc(var(-
   .dlg__isi { padding: var(--sp-4); }
 }
 
-/* ==========================================================================
-   Tabel kunjungan (/PKL/pembimbing/): murid per tempat PKL x penerjunan, monitoring, penarikan
-   ========================================================================== */
-.tkj-bungkus { max-height: 78vh; }
-.tkj { min-width: 860px; border-collapse: separate; border-spacing: 0; }
-.tkj th, .tkj td { text-align: center; }
-.tkj thead { position: sticky; top: 0; z-index: 2; }
-.tkj thead th { padding: var(--sp-3) var(--sp-2); white-space: nowrap; background: #F1F6F3; }
-.tkj thead tr:nth-child(2) th { padding: var(--sp-2); }
-.tkj__murid { text-align: left; }
-.tkj .tkj__murid { position: sticky; left: 0; z-index: 1; min-width: 220px; max-width: 280px; padding-left: var(--sp-5); box-shadow: 1px 0 0 var(--border); }
-.tkj thead .tkj__murid { z-index: 3; background: #F1F6F3; }
-.tkj tbody th.tkj__murid { background: var(--surface); color: var(--text); font-size: .875rem; letter-spacing: 0; text-transform: none; white-space: normal; }
-.tkj tbody tr:hover th.tkj__murid { background: #F5FAF7; }
-.tkj__nama { display: block; font-weight: 600; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.tkj__nama:hover { color: var(--brand); text-decoration: underline; }
-.tkj__nama:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
-.tkj__meta { display: block; margin-top: 2px; font-size: .75rem; font-weight: 400; color: var(--text-2); }
-.tkj .tag--perhatian { display: inline-block; margin-top: var(--sp-1); }
-.tkj__sel { min-width: 72px; padding: var(--sp-3) var(--sp-2); }
-.tkj__tgl { display: inline-block; padding: 3px 10px; border: 1px solid #B7D8C8; border-radius: 999px; background: #E6F2EC; color: #165239; font-size: .75rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.tkj__tgl:hover { background: #D5EBDF; }
-.tkj__tgl:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.tkj__kosong { color: #B8C2BB; }
-.tkj__grup th { padding: 0; background: var(--brand-tint); border-top: 1px solid var(--brand-border); border-bottom: 1px solid var(--brand-border); text-align: left; text-transform: none; letter-spacing: 0; font-size: .9rem; color: var(--text); }
-.tkj tbody .tkj__grup th { position: static; background: var(--brand-tint); }
-.tkj__grup-isi { position: sticky; left: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); width: min(100%, 92vw); box-sizing: border-box; padding: var(--sp-3) var(--sp-5); }
-.tkj__grup-judul { display: flex; flex-direction: column; min-width: 0; }
-.tkj__grup-ket { font-size: .78rem; font-weight: 400; color: var(--text-2); overflow-wrap: anywhere; }
-.tkj tbody tr:not(.tkj__grup):hover td { background: #F5FAF7; }
 
 /* ==========================================================================
    Tampilan HP / layar kecil: area sentuh, dialog lembar bawah, tabel kunjungan
@@ -1192,22 +1162,6 @@ form.dlg__isi .dlg__kaki { margin: var(--sp-2) calc(var(--sp-5) * -1) calc(var(-
 }
 
 @media (max-width: 640px) {
-  /* ---- tabel kunjungan -> satu kartu per murid ---- */
-  .tkj-bungkus { max-height: none; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .tkj { display: block; min-width: 0; }
-  .tkj thead { display: none; }
-  .tkj tbody { display: block; }
-  .tkj tbody tr.tkj__grup { display: block; margin: var(--sp-5) 0 var(--sp-3); }
-  .tkj tbody tr.tkj__grup:first-child { margin-top: 0; }
-  .tkj__grup th { display: block; border: 1px solid var(--brand-border); border-radius: 14px; }
-  .tkj__grup-isi { position: static; width: auto; flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); }
-  .tkj__grup-judul { flex: 1 1 100%; }
-  .tkj__grup-isi .tombol { width: 100%; }
-  .tkj tbody tr:not(.tkj__grup) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 var(--sp-3); overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--border); box-shadow: var(--shadow); }
-  .tkj tbody tr:not(.tkj__grup) > th.tkj__murid { grid-column: 1 / -1; position: static; min-width: 0; max-width: none; padding: var(--sp-3) var(--sp-4); box-shadow: none; text-align: left; }
-  .tkj tbody tr:not(.tkj__grup) > td.tkj__sel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); min-width: 0; padding: var(--sp-2) var(--sp-1); background: var(--surface); }
-  .tkj tbody tr:not(.tkj__grup) > td.tkj__sel::before { content: attr(data-label); font-size: .62rem; font-weight: 600; letter-spacing: .02em; color: var(--text-2); text-align: center; line-height: 1.2; }
-  .tkj tbody tr:not(.tkj__grup):hover td, .tkj tbody tr:not(.tkj__grup):hover th.tkj__murid { background: var(--surface); }
 
   /* ---- area sentuh minimal ~44px, huruf isian 16px (mencegah zoom otomatis di iOS) ---- */
   .tombol { min-height: 44px; }
@@ -1320,3 +1274,11 @@ form.dlg__isi .dlg__kaki { margin: var(--sp-2) calc(var(--sp-5) * -1) calc(var(-
   .tugas { padding: var(--sp-4); }
   .beranda__progres { padding: var(--sp-4); }
 }
+
+/* Beranda: lipatan "perlu perhatian" (menggantikan tautan ke tabel) */
+.beranda__perhatian > summary { cursor: pointer; list-style-position: inside; }
+.beranda__perhatian > summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+.perhatian-daftar { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; font-size: .85rem; font-weight: 400; line-height: 1.5; color: #7A271A; }
+.perhatian-daftar__nama { font-weight: 600; color: inherit; }
+.perhatian-daftar__nama:hover { text-decoration: underline; }
+.perhatian-daftar__nama:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
