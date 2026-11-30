@@ -1399,3 +1399,21 @@ body.rel-mini .panel { --rel-w: 72px; }
 .kabar[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .panel, .dlg:has(> form) { transition: none; animation: none; } }
+
+/* ==========================================================================
+   Tab saring bergaris bawah dengan jumlah, dan kepala kolom yang bisa diurutkan
+   ========================================================================== */
+.tabs-garis { display: flex; gap: var(--sp-5); margin: 0 0 var(--sp-4); overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+.tabs-garis::-webkit-scrollbar { display: none; }
+.tab-garis { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-bottom: -1px; padding: 0 0 var(--sp-3); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-2); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; }
+.tab-garis:hover { color: var(--text); }
+.tab-garis[aria-selected="true"] { border-bottom-color: var(--brand); color: var(--text); font-weight: 600; }
+.tab-garis:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+.tab-garis__n { padding: 1px 8px; border-radius: 999px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); font-size: .72rem; font-weight: 600; color: var(--text-2); }
+.tab-garis[aria-selected="true"] .tab-garis__n { background: var(--brand-tint); box-shadow: inset 0 0 0 1px var(--brand-border); color: var(--brand); }
+
+.th-urut { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; cursor: pointer; }
+.th-urut:hover { color: var(--text); }
+.th-urut:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
+.th-urut__panah { font-size: .85em; opacity: .55; }
+.tabel th[aria-sort="ascending"] .th-urut__panah, .tabel th[aria-sort="descending"] .th-urut__panah { color: var(--brand); opacity: 1; }

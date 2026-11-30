@@ -78,6 +78,33 @@
       });
   }
 
+  /** Pembanding untuk mengurutkan sel tabel: angka secara angka, selain itu menurut abjad (angka alami); kosong di akhir. */
+  function bandingkan(a, b, arah) {
+    var x = a == null ? '' : String(a), y = b == null ? '' : String(b);
+    if (x === '' && y === '') return 0;
+    if (x === '') return 1;
+    if (y === '') return -1;
+    var angka = /^-?\d+(\.\d+)?$/;
+    var hasil = angka.test(x) && angka.test(y) ? Number(x) - Number(y) : x.localeCompare(y, 'id', { numeric: true, sensitivity: 'base' });
+    return arah === 'desc' ? -hasil : hasil;
+  }
+
+  /** Jumlah baris per nilai untuk tab saring. -> { nilai: jumlah } */
+  function hitungTab(baris, ambil) {
+    var h = {};
+    baris.forEach(function (r) { var v = ambil(r); h[v] = (h[v] || 0) + 1; });
+    return h;
+  }
+
+  /** Tab saring per tabel: ambil(baris) -> nilai; opsi [[nilai, label]]. */
+  var SARING = {
+    profil: { ambil: function (r) { return r.peran; }, opsi: [['pembimbing', 'Pembimbing'], ['admin', 'Super Admin']] },
+    siswa: { ambil: function (r) { return r.prodi || ''; }, opsi: PRODI.map(function (p) { return [p, p]; }).concat([['', 'Tanpa prodi']]) },
+    kunjungan: { ambil: function (r) { return r.jenis || 'monitoring'; }, opsi: [['penerjunan', 'Penerjunan'], ['monitoring', 'Monitoring'], ['penarikan', 'Penarikan']] },
+    kejadian: { ambil: function (r) { return r.status; }, opsi: [['Proses', 'Proses'], ['Selesai', 'Selesai']] },
+    laporan: { ambil: function (r) { return r.status; }, opsi: [['draf', 'Draf'], ['dikirim', 'Dikirim'], ['perlu_revisi', 'Perlu revisi'], ['disetujui', 'Disetujui']] }
+  };
+
   /** Jumlah murid berbeda yang punya kunjungan berjenis tertentu. */
   function jmlMurid(kunjungan, jenis) {
     var s = {};
@@ -366,7 +393,7 @@
   }
 
   var api = {
-    kelasLencana: kelasLencana, progresPembimbing: progresPembimbing,
+    kelasLencana: kelasLencana, progresPembimbing: progresPembimbing, bandingkan: bandingkan, hitungTab: hitungTab, SARING: SARING,
     selCsv: selCsv, barisCsv: barisCsv, cocok: cocok, ringkasAdmin: ringkasAdmin,
     definisiTab: definisiTab, buatKonteks: buatKonteks, barisTab: barisTab,
     definisiForm: definisiForm, periksaForm: periksaForm, pesanGalat: pesanGalat, sandiAcak: sandiAcak,
@@ -391,7 +418,7 @@
   var BISA_TAMBAH = { profil: 1, siswa: 1, tempat: 1, kunjungan: 1, kejadian: 1 };
   var BISA_UBAH = BISA_TAMBAH;
   var NAMA_BARIS = { profil: 'akun', siswa: 'murid', tempat: 'tempat PKL', kunjungan: 'kunjungan', kejadian: 'kejadian', laporan: 'laporan' };
-  var data = null, konteks = null, tabs = definisiTab(), aktif = 'ringkasan', barisAktif = [], terpilih = {}, hal = 1, halP = 1, ukuran = 25;
+  var data = null, konteks = null, tabs = definisiTab(), aktif = 'ringkasan', barisAktif = [], terpilih = {}, hal = 1, halP = 1, ukuran = 25, tabSaring = '', urut = { kolom: -1, arah: 'asc' };
 
   function el(tag, kelas, teks) {
     var e = document.createElement(tag);
@@ -755,6 +782,26 @@
   /* ---------- Gambar tabel ---------- */
   function tabAktif() { return tabs.filter(function (t) { return t.id === aktif; })[0]; }
 
+  function gambarTabSaring(tab) {
+    var w = $('tabs-saring');
+    var def = SARING[tab.id];
+    w.textContent = '';
+    w.hidden = !def;
+    if (!def) return;
+    var hitung = hitungTab(data[tab.id], def.ambil);
+    var semuaN = data[tab.id].length;
+    var daftar = [['', 'Semua', semuaN]].concat(def.opsi.filter(function (o) { return hitung[o[0]] || o[0] === tabSaring; }).map(function (o) { return [o[0], o[1], hitung[o[0]] || 0]; }));
+    daftar.forEach(function (x) {
+      var b = el('button', 'tab-garis', x[1]);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(x[0] === tabSaring));
+      b.appendChild(el('span', 'tab-garis__n', String(x[2])));
+      b.addEventListener('click', function () { tabSaring = x[0]; hal = 1; gambar(); });
+      w.appendChild(b);
+    });
+  }
+
   function gambar() {
     var tab = tabAktif();
     $('h-admin').textContent = tab.judul;
@@ -770,10 +817,14 @@
     $('btn-tambah').textContent = '+ Tambah ' + NAMA_BARIS[aktif];
 
     var kata = $('f-cari').value;
-    var semuaBaris = data[tab.id].map(function (r) {
+    gambarTabSaring(tab);
+    var def = SARING[tab.id];
+    var sumber = def && tabSaring ? data[tab.id].filter(function (r) { return def.ambil(r) === tabSaring; }) : data[tab.id];
+    var semuaBaris = sumber.map(function (r) {
       return { r: r, teks: tab.kolom.map(function (k) { var v = k[1](r, konteks); return v == null ? '' : String(v); }) };
     });
     var lolos = semuaBaris.filter(function (x) { return cocok(x.teks, kata); });
+    if (urut.kolom >= 0) lolos.sort(function (a, b) { return bandingkan(a.teks[urut.kolom], b.teks[urut.kolom], urut.arah); });
     barisAktif = lolos.map(function (x) { return x.teks; });
 
     var pg = root.PKLHalaman.potong(lolos, hal, ukuran);
@@ -782,7 +833,24 @@
     t.textContent = '';
     var kep = el('thead');
     var tr = el('tr');
-    tab.kolom.forEach(function (k) { var th = el('th', null, k[0]); th.scope = 'col'; tr.appendChild(th); });
+    tab.kolom.forEach(function (k, i) {
+      var th = el('th');
+      th.scope = 'col';
+      var aktifUrut = urut.kolom === i;
+      th.setAttribute('aria-sort', aktifUrut ? (urut.arah === 'asc' ? 'ascending' : 'descending') : 'none');
+      var tombolUrut = el('button', 'th-urut');
+      tombolUrut.type = 'button';
+      tombolUrut.appendChild(document.createTextNode(k[0]));
+      tombolUrut.appendChild(el('span', 'th-urut__panah', aktifUrut ? (urut.arah === 'asc' ? '↑' : '↓') : '↕'));
+      tombolUrut.addEventListener('click', function (e) {
+        e.stopPropagation();
+        urut = { kolom: i, arah: aktifUrut && urut.arah === 'asc' ? 'desc' : 'asc' };
+        hal = 1;
+        gambar();
+      });
+      th.appendChild(tombolUrut);
+      tr.appendChild(th);
+    });
     kep.appendChild(tr);
     t.appendChild(kep);
     var badan = el('tbody');
@@ -1081,6 +1149,8 @@
       aktif = dariHash();
       hal = 1;
       halP = 1;
+      tabSaring = '';
+      urut = { kolom: -1, arah: 'asc' };
       $('f-cari').value = '';
       gambar();
     });

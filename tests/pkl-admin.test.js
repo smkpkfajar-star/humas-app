@@ -184,3 +184,24 @@ test('progresPembimbing: tanpa tabel periode memakai batas 10', () => {
   const d = { periode: null, profil: [{ id: 'g', nama: 'X', peran: 'pembimbing' }], siswa: [{ id: 's', pembimbing_id: 'g' }], kunjungan: [] };
   assert.equal(A.progresPembimbing(d)[0].kapasitas, 10);
 });
+
+test('bandingkan: angka diurutkan sebagai angka, teks menurut abjad, kosong selalu di akhir', () => {
+  assert.ok(A.bandingkan('9', '10', 'asc') < 0);
+  assert.ok(A.bandingkan('9', '10', 'desc') > 0);
+  assert.ok(A.bandingkan('Andi', 'budi', 'asc') < 0);
+  assert.ok(A.bandingkan('XII RPL 2', 'XII RPL 10', 'asc') < 0);
+  assert.ok(A.bandingkan('', 'a', 'asc') > 0);
+  assert.ok(A.bandingkan('', 'a', 'desc') > 0);
+  assert.equal(A.bandingkan('', '', 'asc'), 0);
+});
+test('bandingkan: urutan naik lalu dibalik memberi hasil terbalik', () => {
+  const data = ['10', '2', '33', '1'];
+  assert.deepEqual(data.slice().sort((a, b) => A.bandingkan(a, b, 'asc')), ['1', '2', '10', '33']);
+  assert.deepEqual(data.slice().sort((a, b) => A.bandingkan(a, b, 'desc')), ['33', '10', '2', '1']);
+});
+test('hitungTab dan SARING: jumlah per nilai untuk tab saring', () => {
+  const baris = [{ peran: 'admin' }, { peran: 'pembimbing' }, { peran: 'pembimbing' }];
+  assert.deepEqual(A.hitungTab(baris, A.SARING.profil.ambil), { admin: 1, pembimbing: 2 });
+  assert.deepEqual(A.hitungTab([{ jenis: 'penarikan' }, {}], A.SARING.kunjungan.ambil), { penarikan: 1, monitoring: 1 });
+  for (const id of Object.keys(A.SARING)) assert.ok(A.SARING[id].opsi.length >= 2, id);
+});
