@@ -683,10 +683,17 @@
   }
 
   async function muatUlang() {
-    data = await muatSemua();
-    konteks = buatKonteks(data);
-    pasangLencana();
-    gambar();
+    var garis = el('div', 'loadbar'); /* garis proses tipis; data lama tetap tampil selama dimuat ulang */
+    garis.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(garis);
+    try {
+      data = await muatSemua();
+      konteks = buatKonteks(data);
+      pasangLencana();
+      gambar();
+    } finally {
+      garis.remove();
+    }
   }
 
   var selesai_ = function (teks) { return selesai(teks); };
@@ -1122,7 +1129,9 @@
 
   function muat() {
     $('galat').hidden = true;
+    $('memuat').hidden = false;
     muatSemua().then(function (d) {
+      $('memuat').hidden = true;
       data = d;
       konteks = buatKonteks(d);
       $('panel').hidden = false;
@@ -1130,6 +1139,7 @@
       pasangLencana();
       gambar();
     }).catch(function () {
+      $('memuat').hidden = true;
       tampilGalat('Data belum bisa dimuat. Periksa koneksi Anda.');
     });
   }

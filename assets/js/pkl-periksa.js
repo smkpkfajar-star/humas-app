@@ -36,6 +36,7 @@
     } catch (e) { return ''; }
   }
   function galat(pesan) {
+    if (pesan) $('memuat').hidden = true;
     $('galat').textContent = pesan || '';
     $('galat').hidden = !pesan;
   }
@@ -52,6 +53,7 @@
   }
 
   function tidakAda() {
+    $('memuat').hidden = true;
     $('isi-halaman').hidden = true;
     $('tidak-ada').hidden = false;
   }
@@ -115,6 +117,7 @@
   function render() {
     var l = data.laporan;
     $('tidak-ada').hidden = true;
+    $('memuat').hidden = true;
     $('isi-halaman').hidden = false;
     $('h-laporan').textContent = 'Laporan PKL — ' + (data.siswa ? data.siswa.nama : '');
     var st = $('status');

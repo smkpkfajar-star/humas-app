@@ -100,6 +100,7 @@
 
   /* ---------- Gambar beranda ---------- */
   function render() {
+    $('memuat').hidden = true;
     var grup = PKLMonitor.kelompokTempat(semua);
     var dgnTempat = grup.filter(function (g) { return g.kunci; });
     var tanpa = grup.filter(function (g) { return !g.kunci; })[0];
@@ -175,6 +176,7 @@
       semua = hasil;
       render();
     }).catch(function () {
+      $('memuat').hidden = true;
       $('ringkas-teks').textContent = '';
       tampilGalat('Tugas belum bisa dimuat. Periksa koneksi Anda.');
     });

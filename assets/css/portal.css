@@ -1417,3 +1417,29 @@ body.rel-mini .panel { --rel-w: 72px; }
 .th-urut:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
 .th-urut__panah { font-size: .85em; opacity: .55; }
 .tabel th[aria-sort="ascending"] .th-urut__panah, .tabel th[aria-sort="descending"] .th-urut__panah { color: var(--brand); opacity: 1; }
+
+/* ==========================================================================
+   Shimmer: kerangka berkilau saat data belum termuat; garis proses saat memuat ulang
+   ========================================================================== */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.skel { display: block; border-radius: 8px; background: linear-gradient(90deg, #EEF2EF 0%, #DDE5E0 50%, #EEF2EF 100%); background-size: 200% 100%; animation: kilau 1.3s ease-in-out infinite; }
+@keyframes kilau { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.skel--teks { height: 12px; width: 55%; }
+.skel--judul { height: 26px; width: min(240px, 70%); }
+.skel--angka { height: 28px; width: 45%; margin-top: var(--sp-3); }
+.skel--baris { height: 44px; }
+.skel--kartu { height: 172px; border-radius: 18px; }
+.memuat { display: grid; gap: var(--sp-5); }
+.memuat[hidden] { display: none; }
+.memuat__baris { display: grid; gap: var(--sp-2); }
+.memuat__kartu-daftar { display: grid; gap: var(--sp-4); }
+.memuat__halaman { display: grid; gap: var(--sp-5); max-width: 900px; }
+.memuat__form { display: grid; gap: var(--sp-3); padding: var(--sp-6); border: 1px solid var(--border); border-radius: 18px; background: #fff; }
+.strip--memuat .strip__sel { min-height: 88px; }
+@media (min-width: 900px) { .memuat__kartu-daftar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.loadbar { position: fixed; inset: 0 0 auto 0; z-index: 95; height: 2px; overflow: hidden; pointer-events: none; }
+.loadbar::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--brand), transparent); animation: geser-bar 1s ease-in-out infinite; }
+@keyframes geser-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+@media (prefers-reduced-motion: reduce) { .skel, .loadbar::after { animation: none; } }

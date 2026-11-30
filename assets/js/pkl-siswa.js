@@ -32,10 +32,10 @@
     if (!iso) return '';
     try { return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; }
   }
-  function galat(pesan) { $('galat').textContent = pesan || ''; $('galat').hidden = !pesan; }
+  function galat(pesan) { if (pesan) $('memuat').hidden = true; $('galat').textContent = pesan || ''; $('galat').hidden = !pesan; }
   function pesanForm(idEl, pesan) { $(idEl).textContent = pesan || ''; $(idEl).hidden = !pesan; }
   function tampilError(idEl, pesan) { var e = $(idEl); if (!e) return; e.textContent = pesan || ''; e.hidden = !pesan; }
-  function tidakAda() { $('isi-halaman').hidden = true; $('tidak-ada').hidden = false; }
+  function tidakAda() { $('memuat').hidden = true; $('isi-halaman').hidden = true; $('tidak-ada').hidden = false; }
   function sibuk(tombol, ya, teksAsli) {
     tombol.disabled = ya;
     tombol.classList.toggle('is-loading', ya);
@@ -54,6 +54,7 @@
   function renderIdentitas() {
     var m = data.murid;
     $('tidak-ada').hidden = true;
+    $('memuat').hidden = true;
     $('isi-halaman').hidden = false;
     $('h-siswa').textContent = m.nama;
     $('identitas').textContent = [m.kelas, m.prodi, m.nis].filter(Boolean).join(' · ');
