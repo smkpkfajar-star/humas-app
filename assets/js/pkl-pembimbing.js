@@ -52,8 +52,9 @@
   }
 
   /* ---------- Tabel kunjungan: murid per tempat PKL x penerjunan, monitoring 1..N, penarikan ---------- */
-  function selKunjungan(k) {
+  function selKunjungan(k, label) {
     var td = el('td', 'tkj__sel');
+    td.setAttribute('data-label', label); /* dipakai tampilan kartu di HP */
     if (!k) {
       td.appendChild(el('span', 'tkj__kosong', '–'));
       return td;
@@ -84,9 +85,9 @@
       nama.appendChild(p);
     }
     tr.appendChild(nama);
-    tr.appendChild(selKunjungan(slot.penerjunan));
-    for (var i = 0; i < maksM; i++) tr.appendChild(selKunjungan(slot.monitoring[i] || null));
-    tr.appendChild(selKunjungan(slot.penarikan));
+    tr.appendChild(selKunjungan(slot.penerjunan, 'Penerjunan'));
+    for (var i = 0; i < maksM; i++) tr.appendChild(selKunjungan(slot.monitoring[i] || null, 'Monitoring ' + (i + 1)));
+    tr.appendChild(selKunjungan(slot.penarikan, 'Penarikan'));
     return tr;
   }
 

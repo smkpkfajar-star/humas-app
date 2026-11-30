@@ -1175,3 +1175,87 @@ form.dlg__isi .dlg__kaki { margin: var(--sp-2) calc(var(--sp-5) * -1) calc(var(-
 .tkj__grup-judul { display: flex; flex-direction: column; min-width: 0; }
 .tkj__grup-ket { font-size: .78rem; font-weight: 400; color: var(--text-2); overflow-wrap: anywhere; }
 .tkj tbody tr:not(.tkj__grup):hover td { background: #F5FAF7; }
+
+/* ==========================================================================
+   Tampilan HP / layar kecil: area sentuh, dialog lembar bawah, tabel kunjungan
+   jadi kartu, pagination, formulir. Sengaja di akhir agar menimpa aturan lain.
+   ========================================================================== */
+
+/* kolom pertama tabel admin menempel saat digeser ke samping */
+#tabel th:first-child, #tabel td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
+#tabel thead th:first-child { z-index: 3; background: #F1F6F3; }
+#tabel .tabel__baris:hover td:first-child { background: #F5FAF7; }
+
+@media (max-width: 899px) {
+  .panel__bar { padding-top: env(safe-area-inset-top); min-height: calc(56px + env(safe-area-inset-top)); }
+  .rel { overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+}
+
+@media (max-width: 640px) {
+  /* ---- tabel kunjungan -> satu kartu per murid ---- */
+  .tkj-bungkus { max-height: none; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .tkj { display: block; min-width: 0; }
+  .tkj thead { display: none; }
+  .tkj tbody { display: block; }
+  .tkj tbody tr.tkj__grup { display: block; margin: var(--sp-5) 0 var(--sp-3); }
+  .tkj tbody tr.tkj__grup:first-child { margin-top: 0; }
+  .tkj__grup th { display: block; border: 1px solid var(--brand-border); border-radius: 14px; }
+  .tkj__grup-isi { position: static; width: auto; flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); }
+  .tkj__grup-judul { flex: 1 1 100%; }
+  .tkj__grup-isi .tombol { width: 100%; }
+  .tkj tbody tr:not(.tkj__grup) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 var(--sp-3); overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--border); box-shadow: var(--shadow); }
+  .tkj tbody tr:not(.tkj__grup) > th.tkj__murid { grid-column: 1 / -1; position: static; min-width: 0; max-width: none; padding: var(--sp-3) var(--sp-4); box-shadow: none; text-align: left; }
+  .tkj tbody tr:not(.tkj__grup) > td.tkj__sel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); min-width: 0; padding: var(--sp-2) var(--sp-1); background: var(--surface); }
+  .tkj tbody tr:not(.tkj__grup) > td.tkj__sel::before { content: attr(data-label); font-size: .62rem; font-weight: 600; letter-spacing: .02em; color: var(--text-2); text-align: center; line-height: 1.2; }
+  .tkj tbody tr:not(.tkj__grup):hover td, .tkj tbody tr:not(.tkj__grup):hover th.tkj__murid { background: var(--surface); }
+
+  /* ---- area sentuh minimal ~44px, huruf isian 16px (mencegah zoom otomatis di iOS) ---- */
+  .tombol { min-height: 44px; }
+  .tombol--kecil { min-height: 40px; }
+  .field__input, select.field__input, textarea.field__input, .halaman__ukuran select { font-size: 16px; }
+  .field__input:not(textarea) { min-height: 46px; }
+  .field__cek { padding: var(--sp-2) 0; }
+  .field__cek input, .tabel input[type="checkbox"] { width: 22px; height: 22px; }
+  .halaman__btn { min-width: 40px; height: 40px; }
+  .link-btn { padding: var(--sp-2) 0; }
+
+  /* ---- pagination di tengah, tanpa pilihan jumlah per halaman ---- */
+  .halaman { flex-direction: column; justify-content: center; text-align: center; }
+  .halaman__kanan { justify-content: center; }
+  .halaman__ukuran { display: none; }
+
+  /* ---- ringkasan 2 kolom lebih ringkas ---- */
+  .ringkas { gap: var(--sp-3); }
+  .ringkas--besar li { padding: var(--sp-4); }
+  .ringkas--besar strong { font-size: 1.5rem; }
+  .ringkas-judul { margin-top: var(--sp-5); }
+
+  /* ---- judul & bilah cari ---- */
+  .panel__isi .section-title { font-size: 1.35rem; }
+  .panel__isi .saring { padding: var(--sp-4); margin-bottom: var(--sp-4); }
+  .saring__aksi { flex-wrap: wrap; justify-content: space-between; }
+  .saring__aksi .tombol--utama { flex: 1 1 100%; }
+
+  /* ---- dialog menjadi lembar dari bawah ---- */
+  .dlg { width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+  .dlg__kepala { border-radius: 20px 20px 0 0; }
+  form.dlg__isi { padding-bottom: 0; }
+  form.dlg__isi .dlg__kaki { position: sticky; bottom: 0; z-index: 1; margin: var(--sp-2) calc(var(--sp-4) * -1) 0; padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom)); background: var(--surface); flex-wrap: wrap; }
+  form.dlg__isi .dlg__kaki .tombol { flex: 1 1 auto; }
+  .dlg__kiri { flex: 1 1 100%; margin-right: 0; }
+  .dlg__kiri .tombol { flex: 1 1 auto; }
+  .dlg > .dlg__kaki { padding-bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); }
+  .dlg__rincian { grid-template-columns: 1fr; gap: var(--sp-1); }
+  .dlg__rincian dd { margin-bottom: var(--sp-3); }
+}
+
+@media (max-width: 480px) {
+  .seg--4 { grid-template-columns: 1fr 1fr; }
+  .seg--3 .seg__opt span { font-size: .78rem; padding: 0 2px; }
+  .kuota { padding: var(--sp-4); }
+  .langkah-baris .langkah { white-space: normal; }
+  .panel__isi #isi-halaman .btn-primary { width: 100%; }
+  .aksi-baris { flex-direction: column; }
+  .aksi-baris .btn-primary { margin-left: 0; }
+  .aksi-baris .tombol { width: 100%; }
+}
