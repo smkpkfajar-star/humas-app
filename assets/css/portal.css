@@ -1701,3 +1701,24 @@ dialog.dlg, dialog.dlg *, dialog.dlg *::before, dialog.dlg *::after { border-rad
 .ringkas-judul { padding-left: var(--sp-3); border-left: 4px solid var(--brand); }
 .dlg__kepala { border-top: 4px solid var(--brand); }
 .kabar, .panel__isi .kabar { box-shadow: 6px 6px 0 rgba(0, 0, 0, .18); }
+
+/* ==========================================================================
+   Halaman masuk dan halaman publik DUDI diselaraskan dengan gaya tegas panel
+   (sudut tajam, garis aksen, bayangan keras)
+   ========================================================================== */
+.login-page *:not(.spinner), .login-page *::before, .login-page *::after,
+.dudi *:not(.spinner), .dudi *::before, .dudi *::after { border-radius: 0 !important; }
+.login__panel { border-top: 4px solid var(--brand); box-shadow: 6px 6px 0 rgba(30, 107, 75, .10); }
+.login-page .btn-primary { box-shadow: 3px 3px 0 rgba(22, 82, 57, .30); }
+.login-page .btn-primary:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(22, 82, 57, .35); }
+.login-page .btn-primary:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(22, 82, 57, .35); }
+
+.dudi { background-color: #F3F7F4; background-image: radial-gradient(rgba(30, 107, 75, .09) 1px, transparent 1px); background-size: 22px 22px; }
+.dudi__atas { position: relative; overflow: hidden; border-bottom: 0; color: #fff; background: linear-gradient(115deg, #134B34 0%, #1E6B4B 55%, #2A8A61 100%); }
+.dudi__atas::after { content: ''; position: absolute; top: -70px; right: -40px; width: 200px; height: 200px; border: 30px solid rgba(255, 255, 255, .07); transform: rotate(45deg); }
+.dudi__atas-isi { position: relative; z-index: 1; padding-top: var(--sp-4); padding-bottom: var(--sp-4); }
+.dudi__atas-isi img { padding: 3px; background: #fff; }
+.dudi__atas-isi span { color: rgba(255, 255, 255, .82); }
+.dudi__kartu { border-left: 4px solid var(--brand); box-shadow: 5px 5px 0 rgba(30, 107, 75, .09); }
+.dudi .tombol--utama { box-shadow: 3px 3px 0 rgba(22, 82, 57, .30); }
+.dudi .tombol--utama:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(22, 82, 57, .35); }
