@@ -56,6 +56,18 @@
     return r.data.signedUrl;
   }
 
+  /** Siswa: apakah sudah ditugaskan ke pembimbing? (baris bimbingan miliknya terlihat oleh RLS) */
+  async function punyaPembimbing() {
+    var rows = cek(await c().from('bimbingan').select('pembimbing_id').eq('siswa_id', await uid()));
+    return rows.length > 0;
+  }
+
+  /** Siswa: status laporannya sendiri ('draf' | 'dikirim' | ...) atau null bila belum ada. */
+  async function statusLaporanSaya() {
+    var l = cek(await c().from('laporan').select('status').eq('siswa_id', await uid()).maybeSingle());
+    return l ? l.status : null;
+  }
+
   /** Siswa: unggah .docx lalu simpan/perbarui baris laporan berstatus "dikirim". */
   async function kirimLaporan(arg) {
     var id = await uid();
@@ -81,6 +93,6 @@
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, ambilLaporan: ambilLaporan,
     tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
-    kirimLaporan: kirimLaporan
+    kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya
   };
 })(window);
