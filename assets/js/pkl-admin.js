@@ -1505,34 +1505,53 @@
 
   /** Daftar isian jadwal monitoring ke-1 sampai ke-(batas - 2); nilai diambil dari database. */
   function gambarJadwalMonitoring(maks) {
-    var wadah = $('jm-daftar');
+    var badan = $('jm-daftar');
     var ada = {};
     (data.jadwalMonitoring || []).forEach(function (r) { ada[r.urutan] = r; });
     var lama = {};
     for (var k = 1; k <= 48; k++) if ($('jm-' + k + '-mulai')) lama[k] = [$('jm-' + k + '-mulai').value, $('jm-' + k + '-selesai').value];
-    wadah.textContent = '';
+    badan.textContent = '';
     for (var n = 1; n <= maks; n++) {
-      var item = document.createElement('div');
-      item.className = 'jadwal__item';
-      var nama = document.createElement('span');
-      nama.className = 'jadwal__nama';
-      nama.textContent = 'Monitoring ke-' + n;
-      var baris = document.createElement('div');
-      baris.className = 'jadwal__baris';
-      var a = document.createElement('input'), z = document.createElement('input'), sd = document.createElement('span');
-      a.type = z.type = 'date';
-      a.className = z.className = 'field__input field__input--polos';
-      a.id = 'jm-' + n + '-mulai';
-      z.id = 'jm-' + n + '-selesai';
-      a.setAttribute('aria-label', 'Monitoring ke-' + n + ' mulai tanggal');
-      z.setAttribute('aria-label', 'Monitoring ke-' + n + ' sampai tanggal');
-      sd.textContent = 'sampai';
-      sd.setAttribute('aria-hidden', 'true');
-      a.value = lama[n] ? lama[n][0] : (ada[n] ? ada[n].mulai : '');
-      z.value = lama[n] ? lama[n][1] : (ada[n] ? ada[n].selesai : '');
-      baris.appendChild(a); baris.appendChild(sd); baris.appendChild(z);
-      item.appendChild(nama); item.appendChild(baris);
-      wadah.appendChild(item);
+      var tr = document.createElement('tr');
+      tr.className = 'jadwal__item';
+      tr.setAttribute('data-jadwal', 'monitoring-' + n);
+      var th = document.createElement('th');
+      th.scope = 'row';
+      th.className = 'jadwal__nama';
+      th.textContent = 'Monitoring ke-' + n;
+      tr.appendChild(th);
+      ['mulai', 'selesai'].forEach(function (sisi, i) {
+        var td = document.createElement('td');
+        var inp = document.createElement('input');
+        inp.type = 'date';
+        inp.className = 'field__input field__input--polos';
+        inp.id = 'jm-' + n + '-' + sisi;
+        inp.setAttribute('aria-label', 'Monitoring ke-' + n + (i ? ' sampai tanggal' : ' mulai tanggal'));
+        inp.value = lama[n] ? lama[n][i] : (ada[n] ? ada[n][sisi] : '');
+        td.appendChild(inp);
+        tr.appendChild(td);
+      });
+      var ts = document.createElement('td');
+      ts.className = 'jadwal__kolom-status';
+      var st = document.createElement('span');
+      st.className = 'jadwal__status';
+      ts.appendChild(st);
+      tr.appendChild(ts);
+      badan.appendChild(tr);
+    }
+    segarkanStatusJadwal();
+  }
+
+  /** Label status tiap baris jadwal: Ikut masa PKL / Diatur / Lengkapi tanggal. */
+  function segarkanStatusJadwal() {
+    var baris = document.querySelectorAll('#form-pengaturan tr[data-jadwal]');
+    for (var i = 0; i < baris.length; i++) {
+      var inp = baris[i].querySelectorAll('input');
+      var st = baris[i].querySelector('.jadwal__status');
+      if (!inp.length || !st) continue;
+      var m = inp[0].value, z = inp[1].value;
+      st.className = 'jadwal__status' + (m && z ? ' jadwal__status--atur' : (m || z ? ' jadwal__status--lengkapi' : ''));
+      st.textContent = m && z ? 'Diatur' : (m || z ? 'Lengkapi tanggal' : 'Ikut masa PKL');
     }
   }
 
@@ -1556,6 +1575,7 @@
       $('j-' + j + '-mulai').value = p['jadwal_' + j + '_mulai'] || '';
       $('j-' + j + '-selesai').value = p['jadwal_' + j + '_selesai'] || '';
     });
+    segarkanStatusJadwal();
   }
 
   function simpanPengaturan(e) {
@@ -1912,6 +1932,7 @@
     $('plot-tujuan').addEventListener('change', gambarPlot);
     $('plot-pindah').addEventListener('click', pindahkan);
     $('form-pengaturan').addEventListener('submit', simpanPengaturan);
+    $('form-pengaturan').addEventListener('input', segarkanStatusJadwal);
     $('p-maks').addEventListener('input', function () {
       var m = Number($('p-maks').value);
       if (Number.isInteger(m) && m >= 3 && m <= 50) { $('p-ringkas').textContent = ringkasanBatas(m); gambarJadwalMonitoring(m - 2); }

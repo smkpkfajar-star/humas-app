@@ -1978,10 +1978,38 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .tombol--pdf svg { flex: none; }
 @media (max-width: 640px) { .banner__tindakan, .banner__tindakan .tombol { width: 100%; } }
 
-/* ---------- Jadwal kunjungan di Pengaturan PKL ---------- */
-.jadwal { border: 0; padding: 0; margin: 0; min-width: 0; }
-.jadwal__baris { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
-.jadwal__baris .field__input { flex: 1 1 150px; min-width: 0; }
-.jadwal__daftar { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); }
-.jadwal__item { display: grid; gap: var(--sp-1); }
-.jadwal__nama { font-weight: 600; }
+/* ---------- Pengaturan PKL: blok-blok dan tabel jadwal kunjungan ---------- */
+.pengaturan { display: grid; gap: var(--sp-5); max-width: 920px; }
+.blok { border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); padding: 24px; display: grid; gap: var(--sp-4); align-content: start; }
+.blok__kepala { display: grid; gap: 4px; }
+.blok__judul { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.blok__ket { margin: 0; color: var(--text-2); font-size: .875rem; }
+.blok__isi--kisi { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.pengaturan__kaki { display: flex; justify-content: flex-end; }
+.tabel--jadwal th, .tabel--jadwal td { vertical-align: middle; }
+.tabel--jadwal tbody th { background: transparent; position: static; text-transform: none; letter-spacing: 0; font-size: .875rem; font-weight: 600; color: var(--text); white-space: nowrap; }
+.tabel--jadwal td { min-width: 150px; }
+.tabel--jadwal td.jadwal__kolom-status { min-width: 130px; }
+.tabel--jadwal .field__input { min-height: 40px; }
+.tabel--jadwal tbody + tbody th, .tabel--jadwal tbody + tbody td { border-top: 0; }
+.tabel--jadwal tbody:not(:first-of-type) tr:first-child th, .tabel--jadwal tbody:not(:first-of-type) tr:first-child td { border-top: 1px solid var(--border); }
+.jadwal__status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; background: #EEF2EF; color: var(--text-2); }
+.jadwal__status--atur { background: var(--brand-tint); color: var(--brand-hover); }
+.jadwal__status--lengkapi { background: #FFF4E0; color: #8A5A00; }
+/* di HP setiap baris jadwal menjadi kartu kecil: nama di atas, dua tanggal berdampingan */
+.tabel--jadwal tbody tr, .tabel--jadwal tbody tr:nth-child(even), .tabel--jadwal tbody tr:hover { background: transparent; }
+.tabel--jadwal tbody th { border-bottom: 1px solid #EEF2EF; }
+.tabel--jadwal tbody:last-of-type tr:last-child th, .tabel--jadwal tbody:last-of-type tr:last-child td { border-bottom: 0; }
+@media (max-width: 640px) {
+  .blok { padding: var(--sp-4); border-radius: 14px; }
+  .pengaturan__kaki .tombol { width: 100%; }
+  .tabel-bungkus--jadwal { max-height: none; overflow: visible; border: 0; box-shadow: none; background: transparent; }
+  .tabel--jadwal, .tabel--jadwal tbody { display: block; }
+  .tabel--jadwal thead { display: none; }
+  .tabel--jadwal tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .tabel--jadwal tbody th, .tabel--jadwal tbody td { display: block; padding: 0; border: 0; min-width: 0; max-width: none; }
+  .tabel--jadwal tbody th { grid-column: 1 / -1; }
+  .tabel--jadwal .jadwal__kolom-status { display: none; }
+  .tabel--jadwal td input { width: 100%; }
+}
+}
