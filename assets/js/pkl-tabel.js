@@ -574,6 +574,7 @@
       var r = el('tr', (b.terlambat ? 'tabel__telat' : '') + (b.tahap === 'selesai' ? ' tabel__selesai' : ''));
       kolom.forEach(function (k) {
         var td = el('td', k.tetap ? 'tabel__tetap' : null);
+        td.setAttribute('data-label', k.label);
         if (k.jenis) {
           sel(td, b, k, milik);
         } else if (k.ubah && milik) {

@@ -2031,3 +2031,39 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
   .dlg .foto-bukti__img { max-height: 260px; }
   .dlg__kaki .tombol { min-height: 48px; }
 }
+
+/* ==========================================================================
+   Tabel monitoring di HP: tiap murid menjadi satu kartu (tanpa geser ke samping).
+   Label kolom diambil dari data-label. Pilihan dan isian dibuat besar agar mudah ditekan.
+   ========================================================================== */
+@media (max-width: 640px) {
+  #tabel-bungkus { max-height: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
+  #tabel-kontrol, #tabel-kontrol tbody { display: block; width: 100%; min-width: 0; }
+  #tabel-kontrol thead { display: none; }
+  #tabel-kontrol tbody tr { display: block; margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-4) var(--sp-3); border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  #tabel-kontrol tbody tr.tabel__telat { border-left: 4px solid #D92D20; }
+  #tabel-kontrol tbody tr.tabel__selesai { background: var(--bg); }
+  #tabel-kontrol td { display: block; min-width: 0 !important; padding: var(--sp-2) 0; border: 0; border-bottom: 1px solid var(--garis-lembut, var(--border)); background: transparent !important; box-shadow: none !important; }
+  #tabel-kontrol td:last-child { border-bottom: 0; }
+  #tabel-kontrol td::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: .74rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--text-2); }
+  #tabel-kontrol td.tabel__tetap { position: static; padding-top: var(--sp-2); font-size: 1.02rem; font-weight: 700; }
+  #tabel-kontrol td.tabel__tetap::before { content: none; }
+  #tabel-kontrol td.tabel__sel { padding: var(--sp-2) 0; }
+  #tabel-kontrol .sel { min-height: 48px; padding: var(--sp-2) var(--sp-3); font-size: 16px; }
+  #tabel-kontrol .sel--teks { min-width: 0; min-height: 96px; }
+  .saring--tabel .field__input, .saring--tabel select { min-height: 48px; font-size: 16px; }
+  .saring--tabel .saring__pilih { grid-template-columns: 1fr; }
+  .tab-garis { min-height: 44px; }
+  .strip { grid-template-columns: 1fr 1fr; }
+}
+
+/* Beranda dan halaman Murid pembimbing di HP: tombol besar, isian tidak memicu zoom. */
+@media (max-width: 560px) {
+  .tugas__btn, .tugas .tombol, .tugas .btn-primary, #btn-catat-baru { min-height: 48px; width: 100%; }
+  .tugas__lengkapi .tombol { min-height: 44px; }
+  .link-btn { min-height: 44px; padding-inline: var(--sp-2); }
+  #riwayat .link-btn, #riwayat .tombol { min-height: 44px; }
+  .panel__isi .field__input, .panel__isi textarea, .panel__isi select { font-size: 16px; }
+  .panel__isi .seg__opt span { min-height: 48px; }
+  .kontrol-cepat select { min-height: 48px; font-size: 16px; }
+}
