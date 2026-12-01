@@ -21,7 +21,12 @@ const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/p
   klik(w, d.querySelector('#tabs [data-tab="semua"]'));
 
   /* wawasan: grafik progres, perlu perhatian, kunjungan per bulan; penyaring status */
-  cek('wawasan: kartu grafik progres (batang), perlu perhatian, dan kunjungan per bulan tampil', d.querySelectorAll('#wawasan .wcard').length === 3 && d.querySelectorAll('#wawasan .batang').length === 3 && d.querySelectorAll('#wawasan .kolom-grafik__kol').length === 6, String(d.querySelectorAll('#wawasan .wcard').length));
+  cek('wawasan: satu panel dengan tiga tampilan (Progres, Perlu perhatian, Per bulan); awalnya donat + 3 batang', d.querySelectorAll('#wawasan .wpanel').length === 1 && d.querySelectorAll('#wawasan .wsegmen__tombol').length === 3 && !!d.querySelector('#wawasan .donat') && d.querySelectorAll('#wawasan .batang').length === 3);
+  klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)));
+  cek('wawasan: tampilan Per bulan memuat grafik batang 6 bulan', d.querySelectorAll('#wawasan .grafik__batang').length === 6 && [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)).getAttribute('aria-selected') === 'true');
+  klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Perlu perhatian/.test(x.textContent)));
+  cek('wawasan: tampilan Perlu perhatian memuat daftar atau pesan terkendali', !!d.querySelector('#wawasan .wdaftar, #wawasan .wkosong'));
+  klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Progres/.test(x.textContent)));
   const statusOpsi = [...d.querySelectorAll('#f-status option')].map((o) => o.textContent);
   cek('filter: pilihan status bimbingan tersedia', statusOpsi.includes('Terlambat dikunjungi') && statusOpsi.includes('Belum diterjunkan'), statusOpsi.join('|'));
   const semuaBaris = d.querySelectorAll('#tabel tbody tr').length;

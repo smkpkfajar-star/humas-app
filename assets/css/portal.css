@@ -2429,3 +2429,54 @@ dialog.dlg--langkah .dlg__tutup { flex: none; margin: -4px -8px 0 var(--sp-3); }
 
 /* Anti-kedip: sebelum kerangka panel dipasang JS, header lama dan isi halaman disembunyikan (bukan ditampilkan lalu berpindah). */
 html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { visibility: hidden; }
+
+/* ==========================================================================
+   Panel ringkasan tunggal (progres / perlu perhatian / per bulan) di atas tabel pembimbing.
+   ========================================================================== */
+.wawasan { display: block; }
+.wpanel { border: 1px solid var(--border); border-radius: 8px; background: #fff; overflow: hidden; }
+.wpanel__kepala { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--border); background: #FAFAFA; }
+.wsegmen { display: inline-flex; padding: 3px; background: #EFEFEF; border-radius: 8px; gap: 2px; max-width: 100%; overflow-x: auto; }
+.wsegmen__tombol { min-height: 32px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font: inherit; font-size: .8125rem; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.wsegmen__tombol:hover { color: var(--text); }
+.wsegmen__tombol[aria-selected="true"] { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.wpanel__isi { padding: var(--sp-5); min-height: 218px; }
+.wprogres { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: var(--sp-6); align-items: center; }
+.wprogres__kiri { display: grid; justify-items: center; gap: var(--sp-3); }
+.wprogres__kanan { display: grid; gap: var(--sp-4); }
+.donat { position: relative; width: 150px; height: 150px; }
+.donat__svg { width: 100%; height: 100%; }
+.donat__ruas { transition: stroke-dasharray .5s var(--ease); }
+.donat__tengah { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.1; }
+.donat__tengah strong { font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; }
+.donat__tengah span { font-size: .75rem; color: var(--text-2); }
+.legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; list-style: none; font-size: .8125rem; }
+.legenda__baris { display: inline-flex; align-items: center; gap: 6px; }
+.legenda__titik { width: 9px; height: 9px; border-radius: 50%; }
+.legenda__label { color: var(--text-2); }
+.batang__jalur { height: 10px; background: #F0F1F3; border-radius: 5px; }
+.batang__isi { border-radius: 5px; animation: tumbuh-lebar .6s var(--ease) both; }
+.batang__label { font-weight: 600; font-size: .875rem; }
+.batang__nilai { font-size: .8125rem; }
+@keyframes tumbuh-lebar { from { width: 0 !important; } }
+@keyframes tumbuh-tinggi { from { transform: scaleY(0); } }
+.grafik { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.grafik__batang { transform-box: fill-box; transform-origin: bottom; animation: tumbuh-tinggi .5s var(--ease) both; }
+.grafik__sumbu { font-size: 9px; fill: #8A8A8A; }
+.grafik__nilai { font-size: 10.5px; font-weight: 600; fill: #171717; }
+.grafik__label { font-size: 10.5px; fill: #737373; }
+.grafik__label--ini { fill: #171717; font-weight: 700; }
+.wdaftar__baris { gap: var(--sp-3); padding: var(--sp-3) 0; }
+.wdaftar__nama strong { font-weight: 600; }
+.wdaftar__lencana { flex: none; min-width: 44px; padding: 3px 9px; border-radius: 6px; background: #F4F4F5; color: var(--text-2); font-size: .75rem; font-weight: 700; text-align: center; }
+.wdaftar__lencana--bahaya { background: #FEE2E2; color: #B91C1C; }
+.wdaftar__lencana--waspada { background: #FEF3C7; color: #92400E; }
+.wdaftar__lencana--ok { background: #DCFCE7; color: #15803D; }
+.wkosong { display: grid; justify-items: center; gap: 4px; padding: var(--sp-6) 0; text-align: center; }
+.wkosong strong { font-size: 1rem; }
+.wkosong p { margin: 0; color: var(--text-2); font-size: .875rem; }
+@media (max-width: 760px) {
+  .wprogres { grid-template-columns: 1fr; gap: var(--sp-5); }
+  .wpanel__kepala, .wpanel__isi { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+}
+@media (prefers-reduced-motion: reduce) { .batang__isi, .grafik__batang, .donat__ruas, .wsegmen__tombol { animation: none; transition: none; } }

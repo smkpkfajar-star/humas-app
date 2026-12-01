@@ -107,3 +107,18 @@ test('ringkasProgres, perluPerhatian, dan kunjunganPerBulan untuk grafik', () =>
   assert.deepEqual(bln.map((x) => x.jumlah), [0, 0, 0, 1, 0, 2]);
   assert.equal(bln[5].label, 'Des');
 });
+
+test('bagiStatus: lengkap / sebagian / belum untuk donat', () => {
+  const b = (c) => ({ item: { murid: {}, tempat: null }, c });
+  const bim = [
+    b({ lengkap: true, penerjunan: { ya: true }, monitoring: { n: 8 }, penarikan: { ya: true } }),
+    b({ lengkap: false, penerjunan: { ya: true }, monitoring: { n: 0 }, penarikan: { ya: false } }),
+    b({ lengkap: false, penerjunan: { ya: false }, monitoring: { n: 0 }, penarikan: { ya: false } })
+  ];
+  assert.deepEqual(C.bagiStatus(bim, 'bimbingan'), { lengkap: 1, sebagian: 1, belum: 1 });
+  const dat = [
+    b({ lengkap: false, status: { ya: true }, jurnal: { ya: false }, mou: { ya: false }, ba: { ya: false }, tempat: { ya: false } }),
+    b({ lengkap: false, status: { ya: false }, jurnal: { ya: false }, mou: { ya: false }, ba: { ya: false }, tempat: { ya: false } })
+  ];
+  assert.deepEqual(C.bagiStatus(dat, 'data'), { lengkap: 0, sebagian: 1, belum: 1 });
+});
