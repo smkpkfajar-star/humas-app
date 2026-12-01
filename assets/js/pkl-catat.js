@@ -156,16 +156,33 @@
       aktif.forEach(function (c) { c.checked = !penuh; });
       labelSemua();
     });
-    cek.forEach(function (c) { c.addEventListener('change', labelSemua); });
-    /* Tanggal mengikuti jadwal jenis kunjungan yang diatur superadmin. */
+    cek.forEach(function (c) { c.addEventListener('change', function () { labelSemua(); aturTanggal(); }); });
+    /* Tanggal mengikuti jadwal jenis kunjungan yang diatur superadmin (monitoring: per urutan, per murid terpilih). */
     function aturTanggal() {
-      var w = PKLMonitor.jendela(jenis.value);
-      var maks = hariIni < w.selesai ? hariIni : w.selesai;
-      tgl.min = w.mulai;
+      var j = jenis.value, daftar = [];
+      if (j === 'monitoring') {
+        g.items.forEach(function (it, i) {
+          if (cek[i].disabled || !cek[i].checked) return;
+          var q = PKLMonitor.kuota(it.kunjungan);
+          daftar.push({ urutan: q.monitoring + 1, w: PKLMonitor.jendela('monitoring', q.monitoring + 1) });
+        });
+        if (!daftar.length) daftar.push({ urutan: 0, w: PKLMonitor.jendela('monitoring', 0) });
+      } else daftar.push({ urutan: 0, w: PKLMonitor.jendela(j) });
+      var mulai = daftar.map(function (x) { return x.w.mulai; }).sort()[0];
+      var selesai = daftar.map(function (x) { return x.w.selesai; }).sort().slice(-1)[0];
+      var khusus = daftar.some(function (x) { return x.w.khusus; });
+      var maks = hariIni < selesai ? hariIni : selesai;
+      tgl.min = mulai;
       tgl.max = maks;
-      if (tgl.value && (tgl.value < w.mulai || tgl.value > maks)) tgl.value = hariIni < w.mulai ? w.mulai : maks;
-      bantuTgl.hidden = !w.khusus;
-      bantuTgl.textContent = w.khusus ? 'Jadwal ' + (PKLMonitor.labelJenis(jenis.value) || '').toLowerCase() + ': ' + w.mulai.split('-').reverse().join('/') + ' sampai ' + w.selesai.split('-').reverse().join('/') + '.' : '';
+      if (tgl.value && (tgl.value < mulai || tgl.value > maks)) tgl.value = hariIni < mulai ? mulai : maks;
+      var fmt = function (t) { return t.split('-').reverse().join('/'); };
+      var unik = {};
+      daftar.forEach(function (x) { unik[(x.urutan || 0) + '|' + x.w.mulai + '|' + x.w.selesai] = x; });
+      var baris = Object.keys(unik).map(function (k) { return unik[k]; }).filter(function (x) { return x.w.khusus; }).map(function (x) {
+        return 'Jadwal ' + (PKLMonitor.labelJenis(j) || '').toLowerCase() + (x.urutan ? ' ke-' + x.urutan : '') + ': ' + fmt(x.w.mulai) + ' sampai ' + fmt(x.w.selesai) + '.';
+      });
+      bantuTgl.hidden = !khusus || !baris.length;
+      bantuTgl.textContent = baris.join(' ');
     }
     jenis.addEventListener('change', function () { segarkan(true); aturTanggal(); });
     set.appendChild(semuaBtn);

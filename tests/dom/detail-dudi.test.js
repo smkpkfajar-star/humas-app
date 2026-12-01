@@ -69,7 +69,8 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   /* ============ detail murid: tanggal mengikuti jadwal jenis kunjungan ============ */
   {
     const db = buatDb();
-    Object.assign(db.pkl_periode[0], { jadwal_monitoring_mulai: '2026-12-07', jadwal_monitoring_selesai: '2027-04-30', jadwal_penarikan_mulai: '2027-05-10', jadwal_penarikan_selesai: '2027-05-23' });
+    Object.assign(db.pkl_periode[0], { jadwal_penarikan_mulai: '2027-05-10', jadwal_penarikan_selesai: '2027-05-23' });
+    db.pkl_jadwal_monitoring.push({ urutan: 1, mulai: '2026-12-07', selesai: '2026-12-20' }, { urutan: 2, mulai: '2027-01-04', selesai: '2027-01-31' });
     const guru = db.profil.find((p) => p.id === 'g1');
     const { w, d, galat } = await bukaHalaman({
       file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: guru, db,
@@ -80,7 +81,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     const tgl = d.getElementById('f-tanggal');
     const sebelum = db.kunjungan.filter((k) => k.siswa_id === 's1').length;
     pilih('monitoring');
-    cek('jadwal monitoring: batas tanggal formulir mengikuti jadwal dan keterangan tampil', tgl.min === '2026-12-07' && tgl.max === '2026-12-20' && d.getElementById('f-tanggal-jadwal').hidden === false && /07\/12\/2026 sampai 30\/04\/2027/.test(d.getElementById('f-tanggal-jadwal').textContent), tgl.min + ' ' + tgl.max);
+    cek('jadwal monitoring: murid sudah punya 1 monitoring -> batas tanggal mengikuti jadwal monitoring ke-2', tgl.min === '2027-01-04' && d.getElementById('f-tanggal-jadwal').hidden === false && /Jadwal monitoring ke-2: 04\/01\/2027 sampai 31\/01\/2027/.test(d.getElementById('f-tanggal-jadwal').textContent), tgl.min + ' ' + tgl.max + ' ' + d.getElementById('f-tanggal-jadwal').textContent);
     tgl.value = '2026-12-01';
     d.getElementById('form-kunjungan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
     cek('jadwal monitoring: tanggal sebelum jadwal ditolak di formulir', await tunggu(() => /baru dibuka 07\/12\/2026/.test(d.getElementById('e-tanggal').textContent), 2000), d.getElementById('e-tanggal').textContent);

@@ -480,14 +480,17 @@
   bangunPilihan('g-jenis', 'jenis', PKLMonitor.JENIS.map(function (j) { return { nilai: j.nilai, label: j.label }; }));
   /* Tanggal kunjungan mengikuti jadwal jenis yang dipilih (diatur superadmin). */
   function aturTanggalJadwal() {
-    var w = PKLMonitor.jendela(nilaiRadio('jenis') || 'monitoring');
+    var j = nilaiRadio('jenis') || 'monitoring';
+    var urutan = 0;
+    if (j === 'monitoring' && data) urutan = PKLMonitor.kuota(data.kunjungan, ubahKunjungan).monitoring + 1;
+    var w = PKLMonitor.jendela(j, urutan);
     var maks = hariIni() < w.selesai ? hariIni() : w.selesai;
     var f = $('f-tanggal');
     f.min = w.mulai;
     f.max = maks;
     if (!ubahKunjungan && f.value && (f.value < w.mulai || f.value > maks)) f.value = hariIni() < w.mulai ? w.mulai : maks;
     var b = $('f-tanggal-jadwal');
-    if (b) { b.hidden = !w.khusus; b.textContent = w.khusus ? 'Jadwal ' + (nilaiRadio('jenis') || 'monitoring') + ': ' + w.mulai.split('-').reverse().join('/') + ' sampai ' + w.selesai.split('-').reverse().join('/') + '.' : ''; }
+    if (b) { b.hidden = !w.khusus; b.textContent = w.khusus ? 'Jadwal ' + j + (urutan ? ' ke-' + urutan : '') + ': ' + w.mulai.split('-').reverse().join('/') + ' sampai ' + w.selesai.split('-').reverse().join('/') + '.' : ''; }
   }
 
   $('g-jenis').addEventListener('change', function () { aturTanggalJadwal(); if (data) renderTeman(); });

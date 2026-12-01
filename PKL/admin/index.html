@@ -101,12 +101,9 @@
                                 </div>
                             </fieldset>
                             <fieldset class="field field--lebar jadwal">
-                                <legend class="field__label">Jadwal Monitoring</legend>
-                                <div class="jadwal__baris">
-                                    <input class="field__input field__input--polos" id="j-monitoring-mulai" type="date" aria-label="Jadwal monitoring mulai tanggal">
-                                    <span aria-hidden="true">sampai</span>
-                                    <input class="field__input field__input--polos" id="j-monitoring-selesai" type="date" aria-label="Jadwal monitoring sampai tanggal">
-                                </div>
+                                <legend class="field__label">Jadwal Monitoring (satu per satu)</legend>
+                                <p class="field__bantu" id="jm-bantu">Atur tanggal tiap monitoring. Monitoring yang dikosongkan mengikuti masa PKL.</p>
+                                <div class="jadwal__daftar" id="jm-daftar"></div>
                             </fieldset>
                             <fieldset class="field field--lebar jadwal">
                                 <legend class="field__label">Jadwal Penarikan</legend>

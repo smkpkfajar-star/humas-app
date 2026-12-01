@@ -52,7 +52,8 @@ function buatDb() {
       { id: 'j2', tanggal: '2026-11-26', siswa_id: 's1', pembimbing_id: 'g1', kejadian: 'Izin sakit', tindakan: '', butuh_bantuan: true, status: 'Selesai', tanggapan_panitia: 'Sudah ditangani', dibuat_pada: '2026-11-26T00:00:00Z', diubah_pada: '2026-11-27T00:00:00Z' }
     ],
     laporan: [], catatan: [], bimbingan: [],
-    pkl_periode: [{ id: true, mulai: '2026-10-01', selesai: '2027-05-23', maks_kunjungan: 10, jadwal_penerjunan_mulai: null, jadwal_penerjunan_selesai: null, jadwal_monitoring_mulai: null, jadwal_monitoring_selesai: null, jadwal_penarikan_mulai: null, jadwal_penarikan_selesai: null }],
+    pkl_jadwal_monitoring: [],
+    pkl_periode: [{ id: true, mulai: '2026-10-01', selesai: '2027-05-23', maks_kunjungan: 10, jadwal_penerjunan_mulai: null, jadwal_penerjunan_selesai: null, jadwal_penarikan_mulai: null, jadwal_penarikan_selesai: null }],
     tempat_tautan: [],
     audit_log: [
       { id: 1, waktu: '2026-12-01T03:00:00Z', pelaku: 'a1', pelaku_nama: 'Super Admin', aksi: 'UPDATE', tabel: 'siswa', baris_id: 's1', subjek: 'Andi', perubahan: { pembimbing_id: ['g2', 'g1'] }, data: null },

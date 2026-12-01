@@ -27,7 +27,8 @@
   /* Bawaan; nilai sebenarnya dimuat dari tabel pkl_periode (aturPeriode). */
   var periode = { mulai: '2026-11-23', selesai: '2027-05-23', maks: 10 };
   /* Jadwal per jenis kunjungan (diatur superadmin); null = ikut masa PKL. */
-  var jadwal = { penerjunan: null, monitoring: null, penarikan: null };
+  var jadwal = { penerjunan: null, penarikan: null };
+  var jadwalMon = {};   /* urutan monitoring -> {mulai, selesai}; monitoring diatur satu per satu */
   var MAKS_CATATAN = 4000;
   var MAKS_TINDAK = 2000;
 
@@ -86,19 +87,38 @@
     var m = Number(p.maks);
     if (Number.isInteger(m) && m >= 3 && m <= 50) periode.maks = m;
     if (p.jadwal !== undefined) {
-      ['penerjunan', 'monitoring', 'penarikan'].forEach(function (j) {
-        var w = p.jadwal && p.jadwal[j];
+      var rentang = function (w) {
         var ok = w && tanggalSah(String(w.mulai)) && tanggalSah(String(w.selesai)) && String(w.selesai) >= String(w.mulai);
-        jadwal[j] = ok ? { mulai: String(w.mulai), selesai: String(w.selesai) } : null;
+        return ok ? { mulai: String(w.mulai), selesai: String(w.selesai) } : null;
+      };
+      var jd = p.jadwal || {};
+      jadwal.penerjunan = rentang(jd.penerjunan);
+      jadwal.penarikan = rentang(jd.penarikan);
+      jadwalMon = {};
+      Object.keys(jd.monitoring || {}).forEach(function (u) {
+        var n = Number(u), r = rentang(jd.monitoring[u]);
+        if (Number.isInteger(n) && n >= 1 && r) jadwalMon[n] = r;
       });
     }
   }
   function ambilPeriode() { return { mulai: periode.mulai, selesai: periode.selesai, maks: periode.maks }; }
 
-  /** Rentang tanggal yang boleh dipakai untuk satu jenis kunjungan: {mulai, selesai, khusus}. khusus=true bila diatur superadmin. */
-  function jendela(jenis) {
-    var w = jadwal[jenis];
+  /**
+   * Rentang tanggal yang boleh dipakai: {mulai, selesai, khusus}. khusus=true bila diatur superadmin.
+   * Untuk monitoring, urutan = monitoring ke-berapa (1, 2, ...).
+   */
+  function jendela(jenis, urutan) {
+    var w = jenis === 'monitoring' ? jadwalMon[urutan] : jadwal[jenis];
     return w ? { mulai: w.mulai, selesai: w.selesai, khusus: true } : { mulai: periode.mulai, selesai: periode.selesai, khusus: false };
+  }
+
+  /** Monitoring ke-berapa bila dicatat pada tanggal itu (menurut urutan tanggal, sama seperti database). */
+  function urutanMonitoring(kunjungan, tanggal, kecualiId) {
+    var n = 1;
+    (kunjungan || []).forEach(function (k) {
+      if (k.id !== kecualiId && (k.jenis || 'monitoring') === 'monitoring' && String(k.tanggal).slice(0, 10) <= tanggal) n++;
+    });
+    return n;
   }
 
   function tglId(iso) { var a = String(iso).split('-'); return a[2] + '/' + a[1] + '/' + a[0]; }
@@ -222,8 +242,9 @@
     var jenis = String(i.jenis || 'monitoring');
     if (!labelJenis(jenis)) galat.jenis = 'Pilih jenis kunjungan.';
     if (aturan && !galat.tanggal && !galat.jenis) {
-      var jd = jendela(jenis);
-      var nama = (labelJenis(jenis) || '').toLowerCase();
+      var urutMon = jenis === 'monitoring' ? urutanMonitoring(aturan.kunjungan, tanggal, aturan.kecualiId) : 0;
+      var jd = jendela(jenis, urutMon);
+      var nama = (labelJenis(jenis) || '').toLowerCase() + (urutMon ? ' ke-' + urutMon : '');
       if (tanggal < periode.mulai) galat.tanggal = 'Tanggal sebelum masa PKL (mulai ' + tglId(periode.mulai) + ').';
       else if (tanggal > periode.selesai) galat.tanggal = 'Tanggal melewati masa PKL (berakhir ' + tglId(periode.selesai) + ').';
       else if (jd.khusus && tanggal < jd.mulai) galat.tanggal = 'Jadwal ' + nama + ' baru dibuka ' + tglId(jd.mulai) + ' (jadwal ' + tglId(jd.mulai) + ' sampai ' + tglId(jd.selesai) + ').';
@@ -286,7 +307,7 @@
   }
 
   return {
-    JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, jendela: jendela, kuota: kuota,
+    JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, jendela: jendela, urutanMonitoring: urutanMonitoring, kuota: kuota,
     statusTempat: statusTempat, labelBerikutnya: labelBerikutnya, urutkanTugas: urutkanTugas, alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
     kelompokTempat: kelompokTempat, SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
     labelSkala: labelSkala, labelKehadiran: labelKehadiran, perluPerhatian: perluPerhatian,

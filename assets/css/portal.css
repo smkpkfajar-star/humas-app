@@ -1982,3 +1982,6 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .jadwal { border: 0; padding: 0; margin: 0; min-width: 0; }
 .jadwal__baris { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
 .jadwal__baris .field__input { flex: 1 1 150px; min-width: 0; }
+.jadwal__daftar { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); }
+.jadwal__item { display: grid; gap: var(--sp-1); }
+.jadwal__nama { font-weight: 600; }

@@ -722,6 +722,8 @@
     kunci.forEach(function (k, i) { d[k] = hasil[i]; });
     var pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan, ' + KOLOM_JADWAL).limit(1);
     if (pr.error) pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1); /* migrasi jadwal belum dijalankan */
+    var jm = await klien().from('pkl_jadwal_monitoring').select('urutan, mulai, selesai').order('urutan');
+    d.jadwalMonitoring = jm.error ? null : (jm.data || []); /* null: migrasi jadwal belum dijalankan */
     var rw = await klien().from('audit_log').select('id, waktu, pelaku_nama, aksi, tabel, baris_id, subjek, perubahan, data').order('waktu', { ascending: false }).range(0, 999);
     d.riwayat = rw.error ? [] : rw.data;
     d.riwayatAda = !rw.error;
@@ -1469,8 +1471,8 @@
   }
 
   /* ---------- Pengaturan masa PKL & batas kunjungan ---------- */
-  var KOLOM_JADWAL = 'jadwal_penerjunan_mulai, jadwal_penerjunan_selesai, jadwal_monitoring_mulai, jadwal_monitoring_selesai, jadwal_penarikan_mulai, jadwal_penarikan_selesai';
-  var JENIS_JADWAL = ['penerjunan', 'monitoring', 'penarikan'];
+  var KOLOM_JADWAL = 'jadwal_penerjunan_mulai, jadwal_penerjunan_selesai, jadwal_penarikan_mulai, jadwal_penarikan_selesai';
+  var JENIS_JADWAL = ['penerjunan', 'penarikan'];
 
   /** Membaca rentang jadwal dari isian; mengembalikan {nilai, pesan}. Kosong = ikut masa PKL. */
   function bacaJadwal(mulai, selesai) {
@@ -1486,7 +1488,52 @@
       nilai['jadwal_' + j + '_mulai'] = m;
       nilai['jadwal_' + j + '_selesai'] = s;
     });
-    return { nilai: nilai, pesan: pesan };
+    var maks = Number($('p-maks').value) - 2, daftarMon = [], sebelumnya = '';
+    for (var n = 1; n <= maks; n++) {
+      var mm = $('jm-' + n + '-mulai').value, ss = $('jm-' + n + '-selesai').value;
+      if (!mm && !ss) continue;
+      if (pesan) break;
+      if (!tanggalSah(mm) || !tanggalSah(ss)) pesan = 'Jadwal monitoring ke-' + n + ': isi kedua tanggal, atau kosongkan keduanya.';
+      else if (ss < mm) pesan = 'Jadwal monitoring ke-' + n + ': tanggal sampai tidak boleh sebelum tanggal mulai.';
+      else if (mm < mulai || ss > selesai) pesan = 'Jadwal monitoring ke-' + n + ' harus berada dalam masa PKL (' + mulai + ' sampai ' + selesai + ').';
+      else if (sebelumnya && mm < sebelumnya) pesan = 'Jadwal monitoring ke-' + n + ' tidak boleh dimulai sebelum monitoring sebelumnya.';
+      sebelumnya = mm;
+      daftarMon.push({ urutan: n, mulai: mm, selesai: ss });
+    }
+    return { nilai: nilai, monitoring: daftarMon, maks: maks, pesan: pesan };
+  }
+
+  /** Daftar isian jadwal monitoring ke-1 sampai ke-(batas - 2); nilai diambil dari database. */
+  function gambarJadwalMonitoring(maks) {
+    var wadah = $('jm-daftar');
+    var ada = {};
+    (data.jadwalMonitoring || []).forEach(function (r) { ada[r.urutan] = r; });
+    var lama = {};
+    for (var k = 1; k <= 48; k++) if ($('jm-' + k + '-mulai')) lama[k] = [$('jm-' + k + '-mulai').value, $('jm-' + k + '-selesai').value];
+    wadah.textContent = '';
+    for (var n = 1; n <= maks; n++) {
+      var item = document.createElement('div');
+      item.className = 'jadwal__item';
+      var nama = document.createElement('span');
+      nama.className = 'jadwal__nama';
+      nama.textContent = 'Monitoring ke-' + n;
+      var baris = document.createElement('div');
+      baris.className = 'jadwal__baris';
+      var a = document.createElement('input'), z = document.createElement('input'), sd = document.createElement('span');
+      a.type = z.type = 'date';
+      a.className = z.className = 'field__input field__input--polos';
+      a.id = 'jm-' + n + '-mulai';
+      z.id = 'jm-' + n + '-selesai';
+      a.setAttribute('aria-label', 'Monitoring ke-' + n + ' mulai tanggal');
+      z.setAttribute('aria-label', 'Monitoring ke-' + n + ' sampai tanggal');
+      sd.textContent = 'sampai';
+      sd.setAttribute('aria-hidden', 'true');
+      a.value = lama[n] ? lama[n][0] : (ada[n] ? ada[n].mulai : '');
+      z.value = lama[n] ? lama[n][1] : (ada[n] ? ada[n].selesai : '');
+      baris.appendChild(a); baris.appendChild(sd); baris.appendChild(z);
+      item.appendChild(nama); item.appendChild(baris);
+      wadah.appendChild(item);
+    }
   }
 
   function ringkasanBatas(maks) {
@@ -1503,6 +1550,8 @@
     $('p-selesai').value = p.selesai;
     $('p-maks').value = p.maks_kunjungan;
     $('p-ringkas').textContent = ringkasanBatas(p.maks_kunjungan);
+    $('jm-daftar').textContent = '';
+    gambarJadwalMonitoring(p.maks_kunjungan - 2);
     JENIS_JADWAL.forEach(function (j) {
       $('j-' + j + '-mulai').value = p['jadwal_' + j + '_mulai'] || '';
       $('j-' + j + '-selesai').value = p['jadwal_' + j + '_selesai'] || '';
@@ -1530,9 +1579,23 @@
       galat.textContent = 'Jadwal belum bisa disimpan: jalankan supabase/migrasi-jadwal.sql di Supabase SQL Editor terlebih dahulu.';
       galat.hidden = false; tombolSimpan.disabled = false; return;
     }
+    if (data.jadwalMonitoring === null && jd.monitoring.length) {
+      galat.textContent = 'Jadwal belum bisa disimpan: jalankan supabase/migrasi-jadwal.sql di Supabase SQL Editor terlebih dahulu.';
+      galat.hidden = false; tombolSimpan.disabled = false; return;
+    }
     klien().from('pkl_periode').update(ubah).eq('id', true).select('id').then(function (r) {
       if (r.error) throw r.error;
       if (!r.data || !r.data.length) throw new Error('Pengaturan tidak dapat diubah.');
+      if (data.jadwalMonitoring === null) return null;
+      /* jadwal monitoring: hapus yang lama lalu tulis ulang sesuai isian (baris kosong = ikut masa PKL) */
+      var semuaUrutan = [];
+      for (var n = 1; n <= 48; n++) semuaUrutan.push(n);
+      return klien().from('pkl_jadwal_monitoring').delete().in('urutan', semuaUrutan).then(function (h) {
+        if (h.error) throw h.error;
+        if (!jd.monitoring.length) return null;
+        return klien().from('pkl_jadwal_monitoring').insert(jd.monitoring).then(function (i) { if (i.error) throw i.error; });
+      });
+    }).then(function () {
       return selesai_('Pengaturan disimpan.');
     }).catch(function (err) {
       galat.textContent = pesanGalat(err);
@@ -1849,6 +1912,10 @@
     $('plot-tujuan').addEventListener('change', gambarPlot);
     $('plot-pindah').addEventListener('click', pindahkan);
     $('form-pengaturan').addEventListener('submit', simpanPengaturan);
+    $('p-maks').addEventListener('input', function () {
+      var m = Number($('p-maks').value);
+      if (Number.isInteger(m) && m >= 3 && m <= 50) { $('p-ringkas').textContent = ringkasanBatas(m); gambarJadwalMonitoring(m - 2); }
+    });
     $('pengingat-ambang').addEventListener('change', function () { ambangHari = Number($('pengingat-ambang').value) || 30; gambarPengingat(); });
     $('pengingat-salin-semua').addEventListener('click', function () {
       var hari = hariIniLokal();

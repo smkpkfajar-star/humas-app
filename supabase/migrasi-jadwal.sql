@@ -1,25 +1,39 @@
 -- ==========================================================================
--- Migrasi jadwal kunjungan: superadmin menetapkan rentang tanggal yang BOLEH dipakai
--- untuk setiap jenis kunjungan (penerjunan, monitoring, penarikan). Kunjungan di luar
--- rentang ditolak oleh database, siapa pun yang mencatatnya.
+-- Migrasi jadwal kunjungan: superadmin menetapkan rentang tanggal yang BOLEH dipakai untuk
+-- penerjunan, penarikan, dan setiap monitoring (monitoring ke-1, ke-2, ... diatur satu per satu).
+-- Kunjungan di luar rentang ditolak oleh database, siapa pun yang mencatatnya.
 -- Rentang kosong = ikut masa PKL (pkl_periode.mulai sampai selesai).
 -- Jalankan di Supabase -> SQL Editor, SETELAH migrasi-kuota-kunjungan.sql. Aman diulang.
 -- ==========================================================================
 
 alter table public.pkl_periode add column if not exists jadwal_penerjunan_mulai  date;
 alter table public.pkl_periode add column if not exists jadwal_penerjunan_selesai date;
-alter table public.pkl_periode add column if not exists jadwal_monitoring_mulai  date;
-alter table public.pkl_periode add column if not exists jadwal_monitoring_selesai date;
 alter table public.pkl_periode add column if not exists jadwal_penarikan_mulai   date;
 alter table public.pkl_periode add column if not exists jadwal_penarikan_selesai  date;
 
--- Setiap rentang diisi lengkap (mulai dan selesai) atau dikosongkan, dan tidak terbalik.
+-- Penerjunan dan penarikan: satu rentang. Diisi lengkap (mulai dan selesai) atau dikosongkan, tidak terbalik.
 alter table public.pkl_periode drop constraint if exists pkl_jadwal_ck;
 alter table public.pkl_periode add constraint pkl_jadwal_ck check (
   ((jadwal_penerjunan_mulai is null) = (jadwal_penerjunan_selesai is null) and (jadwal_penerjunan_mulai is null or jadwal_penerjunan_selesai >= jadwal_penerjunan_mulai))
-  and ((jadwal_monitoring_mulai is null) = (jadwal_monitoring_selesai is null) and (jadwal_monitoring_mulai is null or jadwal_monitoring_selesai >= jadwal_monitoring_mulai))
   and ((jadwal_penarikan_mulai is null) = (jadwal_penarikan_selesai is null) and (jadwal_penarikan_mulai is null or jadwal_penarikan_selesai >= jadwal_penarikan_mulai))
 );
+
+-- Monitoring: diatur SATU PER SATU. Baris urutan N = rentang tanggal untuk monitoring ke-N.
+-- Monitoring tanpa baris jadwal mengikuti masa PKL.
+create table if not exists public.pkl_jadwal_monitoring (
+  urutan  smallint primary key check (urutan between 1 and 48),
+  mulai   date not null,
+  selesai date not null,
+  check (selesai >= mulai)
+);
+revoke all on public.pkl_jadwal_monitoring from anon;
+grant select, insert, update, delete on public.pkl_jadwal_monitoring to authenticated;
+alter table public.pkl_jadwal_monitoring enable row level security;
+drop policy if exists jadwal_monitoring_baca on public.pkl_jadwal_monitoring;
+create policy jadwal_monitoring_baca on public.pkl_jadwal_monitoring for select to authenticated using (true);
+drop policy if exists jadwal_monitoring_admin on public.pkl_jadwal_monitoring;
+create policy jadwal_monitoring_admin on public.pkl_jadwal_monitoring for all to authenticated
+  using (public.peran_saya() = 'admin') with check (public.peran_saya() = 'admin');
 
 -- ---------- Pemicu kuota + jadwal ----------
 create or replace function public.jaga_kuota_kunjungan()
@@ -28,7 +42,7 @@ declare
   p public.pkl_periode%rowtype;
   n int; m int; pen int; tar int;
   tmin date; tmax date;
-  wmulai date; wselesai date; label text;
+  wmulai date; wselesai date; label text; urut int;
 begin
   select * into p from public.pkl_periode limit 1;
   if not found then return new; end if;
@@ -45,7 +59,11 @@ begin
     elsif new.jenis = 'penarikan' then
       wmulai := p.jadwal_penarikan_mulai; wselesai := p.jadwal_penarikan_selesai; label := 'penarikan';
     else
-      wmulai := p.jadwal_monitoring_mulai; wselesai := p.jadwal_monitoring_selesai; label := 'monitoring';
+      -- monitoring ke-N menurut urutan tanggal (monitoring lain yang tanggalnya sama atau lebih awal + 1)
+      select count(*) + 1 into urut from public.kunjungan
+       where siswa_id = new.siswa_id and jenis = 'monitoring' and id is distinct from new.id and tanggal <= new.tanggal;
+      select j.mulai, j.selesai into wmulai, wselesai from public.pkl_jadwal_monitoring j where j.urutan = urut;
+      label := 'monitoring ke-' || urut;
     end if;
     if wmulai is not null and (new.tanggal < wmulai or new.tanggal > wselesai) then
       raise exception 'Jadwal % hanya boleh pada tanggal % sampai %', label,
