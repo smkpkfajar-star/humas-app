@@ -2069,121 +2069,31 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 }
 
 /* ==========================================================================
-   Shimmer di HP: tabel kerangka menjadi kartu agar tidak terpotong / meluber ke samping.
+   Tabel admin: kolom nama dibekukan di kiri, kolom Aksi dibekukan di kanan; sisanya digeser ke samping.
+   Nama tidak turun ke baris bawah (satu baris, dipotong dengan …). Di HP tetap tabel (bukan kartu).
    ========================================================================== */
-@media (max-width: 640px) {
-  .tabel-bungkus--memuat { border: 0; background: transparent; box-shadow: none; }
-  .skel-tabel, .skel-tabel tbody { display: block; width: 100%; min-width: 0; }
-  .skel-tabel thead { display: none; }
-  .skel-tabel tbody tr { display: block; margin: 0 0 var(--sp-3); padding: var(--sp-4); border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-  .skel-tabel td, .skel-tabel td.tabel__tetap { display: block; position: static; min-width: 0; height: auto !important; padding: var(--sp-1) 0; border: 0; box-shadow: none; background: transparent; }
-  .skel-tabel td:nth-child(n + 4) { display: none; }
-  .skel-tabel td .skel, .skel-tabel td:nth-child(n) .skel { width: 70%; }
-  .skel-tabel td:nth-child(1) .skel { width: 55%; height: 18px; }
-  .skel-tabel td:nth-child(2) .skel { width: 35%; }
-  .skel-tabel td:nth-child(3) .skel { width: 85%; height: 28px; border-radius: 999px; }
-  .memuat__halaman, .memuat, .hasil, #isi-halaman { min-width: 0; max-width: 100%; }
-  .memuat .strip, .memuat__varian > .strip { grid-template-columns: 1fr 1fr; }
-  .skel-blok, .skel-kartu { padding: var(--sp-4); }
-  .skel--tombol-sedang { width: 84px; }
-  .skel-halaman .skel--teks { width: 90px; }
-}
+#tabel-area .tabel-bungkus { display: block !important; max-height: 72vh; overflow: auto; }
+.kartu-baris-daftar { display: none !important; }
+.tabel-bungkus .tabel:not(.tabel--jadwal) { width: max-content; min-width: 100%; }
+.tabel-bungkus .tabel:not(.tabel--jadwal) th, .tabel-bungkus .tabel:not(.tabel--jadwal) td { white-space: nowrap; }
+.tabel-bungkus .tabel:not(.tabel--jadwal) td { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.tabel-bungkus .tabel:not(.tabel--jadwal) td .tabel__teks { display: block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; -webkit-line-clamp: unset; }
+.tabel-bungkus .tabel:not(.tabel--jadwal) thead th { position: sticky; top: 0; z-index: 4; background: #FAFBFA; }
 
-/* ==========================================================================
-   Semua tabel panel (rekap, plot, wali kelas, progres, ringkasan) menjadi kartu di HP.
-   Label sel diisi otomatis oleh pkl-kepala.js (data-label). Tabel kontrol punya aturan sendiri di atas.
-   ========================================================================== */
-@media (max-width: 640px) {
-  .tabel-bungkus:has(> table.tabel--kartu:not(#tabel-kontrol)) { max-height: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
-  table.tabel--kartu:not(#tabel-kontrol), table.tabel--kartu:not(#tabel-kontrol) tbody { display: block; width: 100%; min-width: 0; }
-  table.tabel--kartu:not(#tabel-kontrol) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  table.tabel--kartu:not(#tabel-kontrol) tbody tr { display: block; margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-4); border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-  table.tabel--kartu:not(#tabel-kontrol) td { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); min-width: 0 !important; max-width: none; padding: var(--sp-2) 0; border: 0; border-bottom: 1px solid var(--garis-lembut, var(--border)); background: transparent !important; box-shadow: none !important; position: static !important; text-align: right; overflow-wrap: anywhere; white-space: normal; }
-  table.tabel--kartu:not(#tabel-kontrol) td:last-child { border-bottom: 0; }
-  table.tabel--kartu:not(#tabel-kontrol) td::before { content: attr(data-label); flex: none; max-width: 45%; font-size: .74rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--text-2); text-align: left; }
-  table.tabel--kartu:not(#tabel-kontrol) td[data-label=""]::before { content: none; }
-  table.tabel--kartu:not(#tabel-kontrol) td:first-child { justify-content: flex-start; padding-top: var(--sp-3); font-size: 1.02rem; font-weight: 700; text-align: left; }
-  table.tabel--kartu:not(#tabel-kontrol) td:first-child::before { content: none; }
-  table.tabel--kartu:not(#tabel-kontrol) td select, table.tabel--kartu:not(#tabel-kontrol) td input:not([type="checkbox"]), table.tabel--kartu:not(#tabel-kontrol) td button { min-height: 44px; font-size: 16px; }
-  table.tabel--kartu:not(#tabel-kontrol) td select { width: 100%; }
-  table.tabel--kartu:not(#tabel-kontrol) td input[type="checkbox"] { width: 22px; height: 22px; }
-  table.tabel--kartu:not(#tabel-kontrol) td.tabel__cek { justify-content: flex-start; }
-  table.tabel--kartu:not(#tabel-kontrol) td.tabel__cek::before { content: none; }
-}
+/* kolom pertama (nama) beku di kiri */
+.tabel-bungkus .tabel:not(.tabel--jadwal) th:first-child, .tabel-bungkus .tabel:not(.tabel--jadwal) td:first-child { position: sticky; left: 0; z-index: 3; min-width: 150px; max-width: 240px; background: #fff; box-shadow: 1px 0 0 var(--border); }
+.tabel-bungkus .tabel:not(.tabel--jadwal) thead th:first-child { z-index: 6; background: #FAFBFA; }
+.tabel-bungkus .tabel:not(.tabel--jadwal) tbody tr:nth-child(even) td:first-child, .tabel-bungkus .tabel:not(.tabel--jadwal) tbody tr:nth-child(even) td.tabel__aksi-kolom { background: #F8FAF9; }
+.tabel-bungkus .tabel:not(.tabel--jadwal) tbody tr:hover td:first-child, .tabel-bungkus .tabel:not(.tabel--jadwal) tbody tr:hover td.tabel__aksi-kolom { background: #EEF6F1; }
+.tabel-bungkus .tabel:not(.tabel--jadwal) td:first-child .tabel__buka { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Anti-kedip: sebelum kerangka panel dipasang JS, header lama dan isi halaman disembunyikan (bukan ditampilkan lalu berpindah). */
-html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { visibility: hidden; }
-/* Beranda: spanduk sapaan langsung tampil; kerangka kepala shimmer tidak lagi ikut (hindari dua kepala bersamaan). */
-#kepala + .memuat .memuat__kepala { display: none; }
-#kepala .banner__teks { min-height: 4.2em; }
-#kepala #ringkas-teks:empty::before { content: '\00a0'; }
+/* kolom Aksi beku di kanan */
+.tabel-bungkus .tabel:not(.tabel--jadwal) th.tabel__aksi-kolom, .tabel-bungkus .tabel:not(.tabel--jadwal) td.tabel__aksi-kolom { position: sticky; right: 0; z-index: 3; width: 1%; min-width: 84px; text-align: center; background: #fff; box-shadow: -1px 0 0 var(--border); }
+.tabel-bungkus .tabel:not(.tabel--jadwal) thead th.tabel__aksi-kolom { z-index: 6; background: #FAFBFA; }
 
-/* ==========================================================================
-   Rute hari ini (pembimbing), Kelas saya (wali kelas), kunjungan langkah demi langkah.
-   Sengaja sederhana: satu kolom, banyak ruang, satu tombol utama per kartu. Status = titik + kata.
-   ========================================================================== */
-.panel :is(.titik, .titik::before, .rute__status::before, .langkah__bar, .langkah__bar-isi) { border-radius: 999px !important; }
-
-.rute { display: grid; gap: var(--sp-4); max-width: 640px; margin: 0; padding: 0; list-style: none; }
-.rute__kartu { display: grid; gap: var(--sp-2); padding: var(--sp-5); border: 1px solid var(--border); background: #fff; }
-.rute__nama { margin: 0; font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.rute__status { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9rem; font-weight: 600; }
-.rute__status::before { content: ''; flex: none; width: 9px; height: 9px; background: currentColor; }
-.rute__status--bahaya { color: #B42318; }
-.rute__status--waspada { color: #9A5B00; }
-.rute__status--aman { color: var(--brand); }
-.rute__murid { margin: 0; font-size: .88rem; color: var(--text-2); overflow-wrap: anywhere; }
-.rute__mulai { width: 100%; min-height: 50px; margin-top: var(--sp-3); font-size: 1rem; }
-.rute__hubungi { margin-top: var(--sp-2); }
-.rute__hubungi summary { cursor: pointer; padding: var(--sp-2) 0; font-size: .9rem; font-weight: 600; color: var(--brand); }
-.rute__tautan-daftar { display: grid; gap: var(--sp-2); padding-top: var(--sp-2); }
-.rute__tautan { display: flex; align-items: center; min-height: 44px; padding: 0 var(--sp-4); border: 1px solid var(--border); color: var(--text); font-size: .92rem; text-decoration: none; }
-.rute__tautan:hover { border-color: var(--brand); color: var(--brand); }
-.rute-tunggu { max-width: 640px; margin: var(--sp-5) 0; }
-.rute-tunggu summary { cursor: pointer; font-weight: 600; color: var(--text-2); }
-.rute-tunggu__daftar { margin: var(--sp-2) 0 0; padding-left: var(--sp-5); color: var(--text-2); }
-
-.titik { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; }
-.titik::before { content: ''; flex: none; width: 9px; height: 9px; background: currentColor; }
-.titik--bahaya { color: #B42318; }
-.titik--waspada { color: #9A5B00; }
-.titik--aman { color: var(--brand); }
-.titik--kecil { margin-top: 6px; }
-.walas-kelas { max-width: 640px; }
-.kelas-kartu { margin: 0 0 var(--sp-4); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); background: #fff; }
-.kelas-kartu__atas { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-2); }
-.kelas-kartu__nama { margin: 0; font-size: 1.05rem; font-weight: 700; }
-.kelas-kartu__hitung { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
-.kelas-murid { margin: 0; padding: 0; list-style: none; }
-.kelas-murid__baris { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--border); }
-.kelas-murid__teks { display: grid; min-width: 0; }
-.kelas-murid__teks small { color: var(--text-2); overflow-wrap: anywhere; }
-
-/* Kunjungan langkah demi langkah */
-.dlg--langkah { width: min(480px, calc(100vw - 24px)); }
-.langkah__bar { height: 3px; background: var(--bg); }
-.langkah__bar-isi { display: block; height: 100%; width: 0; background: var(--brand); transition: width .2s; }
-.langkah__badan { display: grid; gap: var(--sp-4); align-content: start; min-height: 280px; padding: var(--sp-5); overflow-y: auto; }
-.langkah__tanya { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
-.langkah__bantu, .langkah__ringkas { margin: 0; font-size: .88rem; color: var(--text-2); }
-.langkah__galat { margin: 0 var(--sp-5) var(--sp-3); }
-.langkah-opsi { display: grid; gap: var(--sp-3); }
-.langkah-opsi--2 { grid-template-columns: 1fr 1fr; }
-.langkah-opsi__tombol { display: grid; place-items: center; align-content: center; gap: 2px; min-height: 72px; padding: var(--sp-3); border: 1px solid var(--border); background: #fff; color: var(--text); font: inherit; font-size: 1.05rem; cursor: pointer; }
-.langkah-opsi__tombol span { font-size: .8rem; color: var(--text-2); }
-.langkah-opsi__tombol:active { background: var(--brand-tint); }
-.langkah-opsi__tombol--pilih { border-color: var(--brand); background: var(--brand-tint); }
-.langkah-opsi__tombol:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.langkah-murid { display: flex; align-items: center; gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); cursor: pointer; }
-.langkah-murid input { width: 22px; height: 22px; accent-color: var(--brand); }
-.langkah-murid span { display: grid; min-width: 0; }
-.langkah-murid small { color: var(--text-2); }
-.langkah-murid--mati { opacity: .55; cursor: not-allowed; }
-.langkah__kaki .tombol { min-height: 50px; flex: 1 1 auto; }
-@media (max-width: 560px) {
-  .dlg--langkah { width: 100%; max-width: 100%; max-height: 94dvh; margin: auto 0 0; }
-  .langkah__badan { min-height: 300px; padding: var(--sp-4); }
-  .rute__kartu, .kelas-kartu { padding: var(--sp-4); }
-  .dlg--langkah textarea { font-size: 16px; }
-}
-@media (prefers-reduced-motion: reduce) { .langkah__bar-isi { transition: none; } }
+/* tabel plot pembimbing: kolom pertama = kotak centang, nama murid (kolom 2) ikut beku */
+#plot-tabel th:first-child, #plot-tabel td:first-child { min-width: 44px; max-width: 44px; }
+#plot-tabel th:nth-child(2), #plot-tabel td:nth-child(2) { position: sticky; left: 44px; z-index: 3; min-width: 150px; max-width: 240px; background: #fff; box-shadow: 1px 0 0 var(--border); }
+#plot-tabel thead th:nth-child(2) { z-index: 6; background: #FAFBFA; }
+#plot-tabel tbody tr:nth-child(even) td:nth-child(2) { background: #F8FAF9; }
+#plot-tabel tbody tr:hover td:nth-child(2) { background: #EEF6F1; }

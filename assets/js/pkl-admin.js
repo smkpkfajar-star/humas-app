@@ -1173,6 +1173,10 @@
       th.appendChild(tombolUrut);
       tr.appendChild(th);
     });
+    /* kolom Aksi di ujung kanan: dibekukan (sticky) bersama kolom nama di kiri */
+    var thAksi = el('th', 'tabel__aksi-kolom', 'Aksi');
+    thAksi.scope = 'col';
+    tr.appendChild(thAksi);
     kep.appendChild(tr);
     t.appendChild(kep);
     var badan = el('tbody');
@@ -1195,6 +1199,12 @@
         } else td.textContent = v;
         r.appendChild(td);
       });
+      var tdAksi = el('td', 'tabel__aksi-kolom');
+      var bAksi = el('button', 'tombol tombol--kecil', tab.id === 'laporan' || tab.id === 'riwayat' ? 'Lihat' : 'Ubah');
+      bAksi.type = 'button';
+      bAksi.setAttribute('aria-label', bAksi.textContent + ' ' + (x.teks[0] || 'baris ini'));
+      tdAksi.appendChild(bAksi);
+      r.appendChild(tdAksi);
       r.addEventListener('click', function () { buka(tab.sumber || tab.id, x.r); });
       badan.appendChild(r);
     });

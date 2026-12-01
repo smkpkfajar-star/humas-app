@@ -349,34 +349,6 @@
     if (root.PKLData && root.PKLData.kelasWalasSaya) root.PKLData.kelasWalasSaya().then(terap).catch(function () { /* migrasi belum ada: tanpa fitur wali kelas */ });
   }
 
-  /* Tabel lebar jadi kartu di HP (lewat CSS): tiap sel diberi label dari kepala kolomnya.
-     Dijalankan ulang otomatis setiap tabel digambar ulang oleh halaman. #tabel-kontrol punya tampilan kartu sendiri. */
-  function labelKolomTabel() {
-    var daftar = document.querySelectorAll('table.tabel:not(.tabel--jadwal):not(#tabel-kontrol)');
-    Array.prototype.forEach.call(daftar, function (t) {
-      var kepala = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.replace(/\s+/g, ' ').trim(); });
-      var baris = t.querySelectorAll('tbody tr');
-      if (!kepala.length || !baris.length) return;
-      t.classList.add('tabel--kartu');
-      Array.prototype.forEach.call(baris, function (tr) {
-        if (tr.getAttribute('data-berlabel')) return;
-        Array.prototype.forEach.call(tr.children, function (td, i) { if (td.tagName === 'TD' && !td.hasAttribute('data-label')) td.setAttribute('data-label', kepala[i] || ''); });
-        tr.setAttribute('data-berlabel', '1');
-      });
-    });
-  }
-  if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
-    var terjadwal = false;
-    var jalankan = function () { terjadwal = false; try { labelKolomTabel(); } catch (e) { /* abaikan */ } };
-    var pantau = new MutationObserver(function () {
-      if (terjadwal) return;
-      terjadwal = true;
-      (root.requestAnimationFrame || root.setTimeout)(jalankan, 16);
-    });
-    if (document.body) pantau.observe(document.body, { childList: true, subtree: true });
-    else document.addEventListener('DOMContentLoaded', function () { pantau.observe(document.body, { childList: true, subtree: true }); jalankan(); });
-  }
-
   api.kerangka();
   return api;
 });
