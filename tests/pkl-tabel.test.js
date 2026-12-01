@@ -281,3 +281,38 @@ test('teksPdf: sel biasa dan kosong', () => {
   assert.equal(T.teksPdf({ kendala: null }, { k: 'kendala' }), '');
   assert.equal(T.teksPdf({ tgl_mulai_pkl: '2026-11-23' }, { k: 'tgl_mulai_pkl' }), '23/11/2026');
 });
+
+/* ---------- tab status: kolom "Rincian" ---------- */
+test('kolomUntuk: tab status mengganti 5 kolom tahap dengan satu kolom Rincian; Semua dan Berkas tidak berubah', () => {
+  const semua = T.kolomUntuk('monitoring', 'pembimbing', '').map((k) => k.k);
+  assert.ok(['tahap', 'penerjunan_tgl', 'monitoring', 'terakhir', 'berikutnya'].every((k) => semua.includes(k)));
+  for (const [tahap, judul] of [['belum', 'Menunggu penerjunan'], ['monitoring', 'Progres monitoring'], ['selesai', 'Penarikan']]) {
+    const kol = T.kolomUntuk('monitoring', 'pembimbing', tahap);
+    assert.deepEqual(kol.map((k) => k.k), ['nama', 'kelas', 'tempat_nama', 'rincian', 'status_pkl', 'kendala', 'tindak_lanjut', 'aksi']);
+    assert.equal(kol.find((k) => k.k === 'rincian').label, judul);
+    assert.equal(kol.find((k) => k.k === 'rincian').tahap, tahap);
+  }
+  assert.equal(T.kolomUntuk('berkas', 'pembimbing', 'monitoring').some((k) => k.k === 'rincian'), false);
+  assert.equal(T.kolomUntuk('monitoring', 'admin', 'belum')[2].k, 'pembimbing_nama');
+  assert.equal(T.kolomUntuk('monitoring', 'pembimbing', 'ngawur').some((k) => k.k === 'rincian'), false);
+});
+
+test('rincian: isi tiap tab status', () => {
+  const b = g('2027-01-10');
+  const per = (n) => b.find((x) => x.nama === n);
+  assert.deepEqual(T.rincian(per('Dewi'), 'belum'), { utama: 'Belum diterjunkan', sub: ['Terlambat sejak mulai PKL'], telat: true });
+  const andi = T.rincian(per('Andi'), 'monitoring');
+  assert.equal(andi.utama, 'Monitoring 2 dari 8');
+  assert.ok(andi.sub.includes('Terakhir 10/12/2026 (31 hari lalu)') && andi.sub.includes('Terlambat') && andi.sub.some((x) => /^Berikutnya: /.test(x)));
+  const eko = T.rincian(per('Eko'), 'selesai');
+  assert.match(eko.utama, /^Ditarik \d{2}\/\d{2}\/\d{4}$/);
+  assert.ok(eko.sub.some((x) => /monitoring dilakukan$/.test(x)) && eko.telat === false);
+});
+
+test('PDF dengan tab status: kolom Rincian, subjudul dan teks sel', () => {
+  const sp = T.spesifikasiPdf(T.saring(g('2027-01-10'), { tahap: 'monitoring' }), { tab: 'monitoring', tahap: 'monitoring', peran: 'pembimbing', kunjunganAda: true, syarat: 'status sedang berlangsung', jumlahSemua: 5, urut: 'Prioritas', pembimbing: 'Bu S' });
+  assert.ok(sp.kepala.includes('Progres monitoring') && !sp.kepala.includes('Tahap'));
+  assert.equal(sp.subjudul, 'Murid dengan status: Sedang berlangsung');
+  const i = sp.kepala.indexOf('Progres monitoring');
+  assert.match(sp.baris.find((r) => r[0] === 'Andi')[i], /^Monitoring 2 dari 8 · Terakhir 10\/12\/2026 \(31 hari lalu\) · Terlambat · Berikutnya: /);
+});

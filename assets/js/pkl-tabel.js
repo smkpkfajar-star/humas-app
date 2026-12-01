@@ -203,9 +203,40 @@
     return !!(isi(o.kata) || o.kelas || o.tahap || o.status || o.tindak || o.pembimbing);
   }
 
-  /** Kolom yang tampil untuk tab dan peran tertentu. */
-  function kolomUntuk(tab, peran) {
-    return (tab === 'berkas' ? KOLOM_BERKAS : KOLOM_MONITORING).filter(function (k) { return !k.hanyaAdmin || peran === 'admin'; });
+  /* Tab status di tab Monitoring: satu kolom "Rincian" menggantikan lima kolom tahap dan berganti isi sesuai tab. */
+  var LABEL_TAB_TAHAP = { '': 'Semua', belum: 'Belum dikerjakan', monitoring: 'Sedang berlangsung', selesai: 'Sudah dikerjakan' };
+  var JUDUL_RINCIAN = { belum: 'Menunggu penerjunan', monitoring: 'Progres monitoring', selesai: 'Penarikan' };
+  var KOLOM_DIGANTI = { tahap: 1, penerjunan_tgl: 1, monitoring: 1, terakhir: 1, berikutnya: 1 };
+
+  /** Kolom yang tampil untuk tab, peran, dan (tab Monitoring) tab status tertentu. */
+  function kolomUntuk(tab, peran, tahap) {
+    var daftar = (tab === 'berkas' ? KOLOM_BERKAS : KOLOM_MONITORING).filter(function (k) { return !k.hanyaAdmin || peran === 'admin'; });
+    if (tab === 'berkas' || !JUDUL_RINCIAN[tahap]) return daftar;
+    var hasil = [], sudah = false;
+    daftar.forEach(function (k) {
+      if (!KOLOM_DIGANTI[k.k]) { hasil.push(k); return; }
+      if (!sudah) { hasil.push({ k: 'rincian', label: JUDUL_RINCIAN[tahap], jenis: 'rincian', tahap: tahap }); sudah = true; }
+    });
+    return hasil;
+  }
+
+  /** Isi kolom "Rincian" menurut tab status: { utama, sub: [teks], telat: bool }. */
+  function rincian(b, tahap) {
+    var n = b.monitoring_jumlah, maks = b.monitoring_maks;
+    var sub = [];
+    if (tahap === 'belum') {
+      if (b.terlambat) sub.push('Terlambat sejak mulai PKL');
+      return { utama: 'Belum diterjunkan', sub: sub, telat: !!b.terlambat };
+    }
+    if (tahap === 'selesai') {
+      if (b.penerjunan_tgl) sub.push('Penerjunan ' + tglId(b.penerjunan_tgl));
+      sub.push(n + ' monitoring dilakukan');
+      return { utama: 'Ditarik ' + (b.penarikan_tgl ? tglId(b.penarikan_tgl) : ''), sub: sub, telat: false };
+    }
+    if (b.terakhir) sub.push('Terakhir ' + tglId(b.terakhir) + ' (' + teksHariLalu(b.hariTerakhir) + ')');
+    if (b.terlambat) sub.push('Terlambat');
+    if (b.berikutnya) sub.push('Berikutnya: ' + b.berikutnya);
+    return { utama: 'Monitoring ' + n + (maks ? ' dari ' + maks : ''), sub: sub, telat: !!b.terlambat };
   }
 
   /** Teks "n hari lalu" / "hari ini". */
@@ -218,6 +249,7 @@
     var tanpa = !b.adaKunjungan;
     switch (k.k) {
       case 'tahap': return tanpa ? '—' : LABEL_TAHAP[b.tahap];
+      case 'rincian': { if (tanpa) return '—'; var r = rincian(b, k.tahap); return [r.utama].concat(r.sub).join(' · '); }
       case 'penerjunan_tgl': return tanpa ? '—' : (b.penerjunan_tgl ? tglId(b.penerjunan_tgl) : 'Belum');
       case 'monitoring': return tanpa ? '—' : b.monitoring_jumlah + (b.monitoring_maks ? ' dari ' + b.monitoring_maks : '');
       case 'terakhir':
@@ -238,7 +270,7 @@
    */
   function spesifikasiPdf(daftar, o) {
     var tab = o.tab === 'berkas' ? 'berkas' : 'monitoring';
-    var kolom = kolomUntuk(tab, o.peran).filter(function (k) { return k.jenis !== 'aksi'; });
+    var kolom = kolomUntuk(tab, o.peran, o.tahap).filter(function (k) { return k.jenis !== 'aksi'; });
     var h = hitungMonitoring(daftar);
     var kartu = [['Murid', daftar.length]];
     if (tab === 'monitoring' && o.kunjunganAda) {
@@ -252,7 +284,7 @@
     return {
       id: tab === 'berkas' ? 'tabel-berkas' : 'tabel-monitoring',
       judul: tab === 'berkas' ? 'Berkas Penerjunan Murid' : (o.peran === 'admin' ? 'Tabel Monitoring Seluruh Murid' : 'Tabel Monitoring Murid Bimbingan'),
-      subjudul: tab === 'berkas' ? 'Jurnal, penyerahan, MoU, BA, dan BPJS' : 'Tahap, kunjungan terakhir, dan kunjungan berikutnya',
+      subjudul: tab === 'berkas' ? 'Jurnal, penyerahan, MoU, BA, dan BPJS' : (LABEL_TAB_TAHAP[o.tahap] && o.tahap ? 'Murid dengan status: ' + LABEL_TAB_TAHAP[o.tahap] : 'Tahap, kunjungan terakhir, dan kunjungan berikutnya'),
       info: info, kartu: kartu,
       kepala: kolom.map(function (k) { return k.label; }),
       baris: daftar.map(function (b) { return kolom.map(function (k) { return teksPdf(b, k); }); }),
@@ -270,7 +302,7 @@
   var api = {
     KOLOM_MONITORING: KOLOM_MONITORING, KOLOM_BERKAS: KOLOM_BERKAS, OPSI_TINDAK_MONITORING: OPSI_TINDAK_MONITORING, OPSI_TINDAK_BERKAS: OPSI_TINDAK_BERKAS,
     OPSI_URUT: OPSI_URUT, LABEL_TAHAP: LABEL_TAHAP, STATUS_KOSONG: STATUS_KOSONG, BATAS_HARI: BATAS_HARI,
-    teksPdf: teksPdf, spesifikasiPdf: spesifikasiPdf, bolehUbah: bolehUbah, selisihHari: selisihHari, berikutnya: berikutnya, gabung: gabung, saring: saring, urutkan: urutkan,
+    teksPdf: teksPdf, spesifikasiPdf: spesifikasiPdf, rincian: rincian, LABEL_TAB_TAHAP: LABEL_TAB_TAHAP, bolehUbah: bolehUbah, selisihHari: selisihHari, berikutnya: berikutnya, gabung: gabung, saring: saring, urutkan: urutkan,
     hitungMonitoring: hitungMonitoring, adaSaring: adaSaring, kolomUntuk: kolomUntuk, teksHariLalu: teksHariLalu,
     opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, tglId: tglId
   };
@@ -388,6 +420,23 @@
     } else if (k.jenis === 'tahap') {
       if (tanpa) td.appendChild(el('span', 'tabel__kosong', '—'));
       else td.appendChild(el('span', 'tag tag--' + (b.tahap === 'selesai' ? 'ok' : b.tahap === 'belum' ? 'perhatian' : 'proses'), LABEL_TAHAP[b.tahap]));
+    } else if (k.jenis === 'rincian') {
+      if (tanpa) { td.appendChild(el('span', 'tabel__kosong', '—')); return; }
+      var rc = rincian(b, k.tahap);
+      td.appendChild(el('span', 'monitor__angka', rc.utama));
+      if (k.tahap === 'monitoring' && b.monitoring_maks) {
+        var meterR = el('span', 'meter');
+        meterR.setAttribute('role', 'progressbar');
+        meterR.setAttribute('aria-valuemin', '0');
+        meterR.setAttribute('aria-valuemax', String(b.monitoring_maks));
+        meterR.setAttribute('aria-valuenow', String(Math.min(b.monitoring_jumlah, b.monitoring_maks)));
+        meterR.setAttribute('aria-label', 'Monitoring ' + b.nama + ': ' + b.monitoring_jumlah + ' dari ' + b.monitoring_maks);
+        var isiR = el('span');
+        isiR.style.width = Math.min(100, Math.round(b.monitoring_jumlah * 100 / b.monitoring_maks)) + '%';
+        meterR.appendChild(isiR);
+        td.appendChild(meterR);
+      }
+      rc.sub.forEach(function (t) { td.appendChild(el('span', 'tabel__sub' + (/Terlambat/.test(t) ? ' tabel__sub--telat' : ''), t)); });
     } else if (k.jenis === 'tgl') {
       tdTgl(td, b[k.k], tanpa);
     } else if (k.jenis === 'monitoring') {
@@ -447,10 +496,28 @@
     st.hidden = !baris.length;
   }
 
+  /** Tab status: tampil hanya di tab Monitoring bila data kunjungan ada; jumlah mengikuti penyaring lain. */
+  function gambarTabTahap(syarat) {
+    var wadah = $('tabs-tahap');
+    wadah.hidden = tab === 'berkas' || !kunjunganAda;
+    if (wadah.hidden) return;
+    var tanpaTahap = saring(baris, Object.assign({}, syarat, { tahap: '' }));
+    var hitung = { '': tanpaTahap.length, belum: 0, monitoring: 0, selesai: 0 };
+    tanpaTahap.forEach(function (b) { if (hitung[b.tahap] != null) hitung[b.tahap]++; });
+    [].forEach.call(wadah.querySelectorAll('[role="tab"]'), function (b) {
+      var nilai = b.getAttribute('data-tahap');
+      var on = nilai === (syarat.tahap || '');
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+      b.querySelector('.tab-garis__n').textContent = String(hitung[nilai]);
+    });
+  }
+
   function gambar() {
     var syarat = syaratSaring();
     var daftar = urutkan(saring(baris, syarat), $('f-urut').value);
-    var kolom = kolomUntuk(tab, profilSaya.peran);
+    var kolom = kolomUntuk(tab, profilSaya.peran, kunjunganAda ? syarat.tahap : '');
+    gambarTabTahap(syarat);
     var t = $('tabel-kontrol');
     t.textContent = '';
     t.appendChild(el('caption', 'sr-only', tab === 'berkas' ? 'Berkas penerjunan murid PKL' : 'Monitoring murid PKL'));
@@ -507,14 +574,12 @@
 
   function siapkanSaring() {
     isiPilihan($('f-kelas'), opsiKelas(baris).map(function (k) { return { nilai: k, label: k }; }));
-    isiPilihan($('f-tahap'), ['belum', 'monitoring', 'selesai'].map(function (x) { return { nilai: x, label: LABEL_TAHAP[x] }; }));
     isiPilihan($('f-tindak'), tab === 'berkas' ? OPSI_TINDAK_BERKAS : OPSI_TINDAK_MONITORING.filter(function (o) { return kunjunganAda || !/terlambat|belum-pernah/.test(o.nilai); }));
     if (profilSaya.peran === 'admin') {
       isiPilihan($('f-pembimbing'), opsiPembimbing(baris).map(function (p) { return { nilai: p.id, label: p.nama }; }));
     } else {
       $('f-pembimbing-wadah').hidden = true;
     }
-    $('f-tahap-wadah').hidden = !kunjunganAda;
     $('f-urut-wadah').hidden = tab === 'berkas';
   }
 
@@ -619,7 +684,7 @@
     var sy = syaratSaring(), bagian = [];
     if (isi(sy.kata)) bagian.push('kata "' + isi(sy.kata) + '"');
     if (sy.kelas) bagian.push('kelas ' + sy.kelas);
-    if (sy.tahap) bagian.push(pilihTeks('f-tahap'));
+    if (sy.tahap) bagian.push('status ' + LABEL_TAB_TAHAP[sy.tahap].toLowerCase());
     if (sy.tindak) bagian.push(pilihTeks('f-tindak'));
     if (sy.pembimbing) bagian.push('pembimbing ' + pilihTeks('f-pembimbing'));
     return bagian.join('; ');
@@ -637,7 +702,7 @@
     var periode = root.PKLData.muatPeriode ? root.PKLData.muatPeriode().catch(function () { return null; }) : Promise.resolve(null);
     return periode.then(function (p) {
       return {
-        spec: spesifikasiPdf(daftar, { tab: tab, peran: profilSaya.peran, kunjunganAda: kunjunganAda, syarat: teksSyarat(), jumlahSemua: baris.length, urut: pilihTeks('f-urut'), pembimbing: pembimbing ? profilSaya.nama : '' }),
+        spec: spesifikasiPdf(daftar, { tab: tab, tahap: kunjunganAda ? $('f-tahap').value : '', peran: profilSaya.peran, kunjunganAda: kunjunganAda, syarat: teksSyarat(), jumlahSemua: baris.length, urut: pilihTeks('f-urut'), pembimbing: pembimbing ? profilSaya.nama : '' }),
         opsi: { hariIni: hari, periode: L.periodeDari(p), oleh: profilSaya.nama, pengesahan: pembimbing ? L.pengesahanPembimbing(profilSaya.nama, hari) : undefined }
       };
     });
@@ -647,6 +712,15 @@
   $('cari').addEventListener('input', gambar);
   ['f-kelas', 'f-tahap', 'f-tindak', 'f-pembimbing', 'f-urut'].forEach(function (id) { $(id).addEventListener('change', gambar); });
   $('f-reset').addEventListener('click', aturUlang);
+  [].forEach.call(document.querySelectorAll('#tabs-tahap [role="tab"]'), function (b) {
+    b.addEventListener('click', function () { $('f-tahap').value = b.getAttribute('data-tahap'); gambar(); });
+    b.addEventListener('keydown', function (e) {
+      var semua = [].slice.call(document.querySelectorAll('#tabs-tahap [role="tab"]'));
+      var i = semua.indexOf(b);
+      var ke = e.key === 'ArrowRight' ? semua[(i + 1) % semua.length] : e.key === 'ArrowLeft' ? semua[(i + semua.length - 1) % semua.length] : null;
+      if (ke) { e.preventDefault(); ke.focus(); ke.click(); }
+    });
+  });
   $('f-muat').addEventListener('click', muatUlang);
   [].forEach.call(document.querySelectorAll('#tabs-tampilan [role="tab"]'), function (b) {
     b.addEventListener('click', function () { pilihTab(b.getAttribute('data-tab'), true); });

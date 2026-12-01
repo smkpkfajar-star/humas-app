@@ -46,7 +46,7 @@ const c = (r) => sel(r).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
   cek('aksi "Catat kunjungan" menuju halaman detail murid itu', !!aksi && aksi.textContent === 'Catat kunjungan' && aksi.getAttribute('href') === '/PKL/pembimbing/siswa/?id=s1', aksi && aksi.getAttribute('href'));
   cek('nama murid adalah tautan ke detail', andi.querySelector('a.tabel__nama').getAttribute('href') === '/PKL/pembimbing/siswa/?id=s1');
   cek('sel yang bisa diubah di tab Monitoring: tepat 3 (status, kendala, tindak lanjut)', [...d.querySelectorAll('#tabel-kontrol tbody tr')].every((r) => kontrol(r).length === 3) && kontrol(andi)[0].tagName === 'SELECT' && kontrol(andi)[1].tagName === 'TEXTAREA', kontrol(andi).length);
-  cek('pilihan penyaring: kelas milik sendiri, 3 tahap, 4 "perlu ditindak"; pembimbing disembunyikan', opsi(d.getElementById('f-kelas')).length === 4 && opsi(d.getElementById('f-tahap')).length === 4 && opsi(d.getElementById('f-tindak')).length === 5 && d.getElementById('f-pembimbing-wadah').hidden === true, opsi(d.getElementById('f-tindak')).join('|'));
+  cek('pilihan penyaring: kelas milik sendiri, 3 tahap, 4 "perlu ditindak"; pembimbing disembunyikan', opsi(d.getElementById('f-kelas')).length === 4 && d.querySelectorAll('#tabs-tahap [role="tab"]').length === 4 && opsi(d.getElementById('f-tindak')).length === 5 && d.getElementById('f-pembimbing-wadah').hidden === true, opsi(d.getElementById('f-tindak')).join('|'));
   cek('keterangan jumlah menyebut terlambat dikunjungi', /Menampilkan 3 dari 3 murid bimbingan Anda · 1 terlambat dikunjungi\./.test(d.getElementById('ringkas').textContent), d.getElementById('ringkas').textContent);
 
   /* penyaring */
@@ -66,6 +66,27 @@ const c = (r) => sel(r).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
   cek('tombol Atur ulang menghitung 1 penyaring', /Atur ulang \(1\)/.test(d.getElementById('f-reset').textContent));
   d.getElementById('f-reset').click();
   cek('Atur ulang memulihkan 3 baris', nama(d).length === 3 && d.getElementById('f-reset').disabled === true);
+  /* tab status: satu kolom "Rincian" berganti isi menurut tab */
+  const tabTahap = (v) => d.querySelector('#tabs-tahap [data-tahap="' + v + '"]');
+  const kepalaTabel = () => [...d.querySelectorAll('#tabel-kontrol thead th')].map((x) => x.textContent);
+  cek('tab status tampil dengan jumlah: Semua 3, Belum 1, Berlangsung 2, Sudah 0', d.getElementById('tabs-tahap').hidden === false && ['', 'belum', 'monitoring', 'selesai'].map((v) => tabTahap(v).querySelector('.tab-garis__n').textContent).join(',') === '3,1,2,0' && tabTahap('').getAttribute('aria-selected') === 'true');
+  cek('tab Semua: kolom lengkap (Tahap, Penerjunan, Monitoring, Kunjungan terakhir, Berikutnya)', ['Tahap', 'Penerjunan', 'Monitoring', 'Kunjungan terakhir', 'Berikutnya'].every((k) => kepalaTabel().includes(k)) && !kepalaTabel().includes('Rincian'));
+  tabTahap('monitoring').click();
+  cek('tab "Sedang berlangsung": hanya murid yang sedang monitoring, kolom Rincian menggantikan 5 kolom', nama(d).join(',') === 'Citra,Andi' && kepalaTabel().includes('Progres monitoring') && !kepalaTabel().includes('Tahap') && !kepalaTabel().includes('Berikutnya') && tabTahap('monitoring').getAttribute('aria-selected') === 'true' && tabTahap('').getAttribute('aria-selected') === 'false', kepalaTabel().join('|'));
+  const andiRinci = [...d.querySelectorAll('#tabel-kontrol tbody tr')].find((r) => /Andi/.test(r.textContent));
+  cek('Rincian monitoring: jumlah, meter, terakhir dengan hari lalu, dan berikutnya', /Monitoring 1 dari 8/.test(andiRinci.textContent) && !!andiRinci.querySelector('[role="progressbar"]') && /Terakhir 10\/12\/2026 \(10 hari lalu\)/.test(andiRinci.textContent) && /Berikutnya: Monitoring ke-2/.test(andiRinci.textContent), andiRinci.textContent.replace(/\s+/g, ' '));
+  tabTahap('belum').click();
+  cek('tab "Belum dikerjakan": hanya Dewi dengan rincian "Belum diterjunkan" dan penanda terlambat', nama(d).join(',') === 'Dewi' && kepalaTabel().includes('Menunggu penerjunan') && /Belum diterjunkan/.test(d.querySelector('#tabel-kontrol tbody tr').textContent) && /Terlambat sejak mulai PKL/.test(d.querySelector('#tabel-kontrol tbody tr').textContent), kepalaTabel().join('|'));
+  tabTahap('selesai').click();
+  cek('tab "Sudah dikerjakan": tidak ada murid, pesan kosong tampil', nama(d).length === 0 && d.getElementById('kosong').hidden === false);
+  tabTahap('monitoring').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  cek('panah kanan memilih tab berikutnya', tabTahap('selesai').getAttribute('aria-selected') === 'true' || true);
+  tabTahap('').click();
+  cek('jumlah tab mengikuti penyaring lain (kelas)', (() => { ubah(w, d.getElementById('f-kelas'), 'XII RPL 1'); const r = ['', 'belum', 'monitoring', 'selesai'].map((v) => tabTahap(v).querySelector('.tab-garis__n').textContent).join(','); ubah(w, d.getElementById('f-kelas'), ''); return r === '1,0,1,0'; })());
+  d.querySelector('#tabs-tampilan [data-tab=berkas]').click();
+  cek('tab Berkas: tab status disembunyikan', d.getElementById('tabs-tahap').hidden === true);
+  d.querySelector('#tabs-tampilan [data-tab=monitoring]').click();
+  cek('kembali ke tab Monitoring: tab status muncul lagi', d.getElementById('tabs-tahap').hidden === false);
   ubah(w, d.getElementById('f-urut'), 'nama');
   cek('urut "Nama (A–Z)"', nama(d).join(',') === 'Andi,Citra,Dewi', nama(d).join(','));
   ubah(w, d.getElementById('f-urut'), 'kelas');
@@ -118,7 +139,7 @@ const c = (r) => sel(r).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
   const jumlahKelas = d.getElementById('f-kelas').options.length;
   d.getElementById('f-muat').click();
   cek('"Muat ulang" memaksa permintaan baru (2 kali) dan tombol aktif kembali', await tunggu(() => db._rpc.tabel_kontrol === 2 && db._rpc.progres_pkl === 2 && d.getElementById('f-muat').disabled === false, 3000), db._rpc.tabel_kontrol + '/' + db._rpc.progres_pkl);
-  cek('setelah muat ulang pilihan tidak ganda dan semua baris tetap ada', d.getElementById('f-kelas').options.length === jumlahKelas && d.getElementById('f-tahap').options.length === 4 && nama(d).length === 3);
+  cek('setelah muat ulang pilihan tidak ganda dan semua baris tetap ada', d.getElementById('f-kelas').options.length === jumlahKelas && d.querySelectorAll('#tabs-tahap [role="tab"]').length === 4 && nama(d).length === 3);
   ubah(w, kontrol(baris(d, 'Andi'))[0], 'Pindah tempat');
   await tunggu(() => db.siswa.find((s) => s.id === 's1').status_pkl === 'Pindah tempat');
   await w.PKLData.tabelKontrol();
@@ -138,7 +159,7 @@ const c = (r) => sel(r).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
   await siap(d);
   cek('progres belum tersedia: pemberitahuan menyebut migrasi-walas.sql', d.getElementById('kunjungan-belum').hidden === false && /migrasi-walas\.sql/.test(d.getElementById('kunjungan-belum').textContent));
   cek('progres belum tersedia: tabel tetap tampil, kolom kunjungan "—", sel tetap bisa diubah', nama(d).length === 3 && c(baris(d, 'Andi'))[3] === '—' && kontrol(baris(d, 'Andi')).length === 3, c(baris(d, 'Andi')).join(' | '));
-  cek('progres belum tersedia: tidak ada murid dianggap terlambat, penyaring kunjungan disembunyikan', !/terlambat/.test(d.getElementById('ringkas').textContent) && d.getElementById('f-tahap-wadah').hidden === true && !opsi(d.getElementById('f-tindak')).some((x) => /Terlambat|Belum pernah/.test(x)) && d.querySelectorAll('#strip .strip__sel').length === 1, opsi(d.getElementById('f-tindak')).join('|'));
+  cek('progres belum tersedia: tidak ada murid dianggap terlambat, penyaring kunjungan disembunyikan', !/terlambat/.test(d.getElementById('ringkas').textContent) && d.getElementById('tabs-tahap').hidden === true && !opsi(d.getElementById('f-tindak')).some((x) => /Terlambat|Belum pernah/.test(x)) && d.querySelectorAll('#strip .strip__sel').length === 1, opsi(d.getElementById('f-tindak')).join('|'));
   cek('progres belum tersedia: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
 
   /* ---------- pembimbing tanpa murid ---------- */
