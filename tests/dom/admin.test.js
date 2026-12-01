@@ -291,8 +291,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const rr = [...d.querySelectorAll('#tabel tbody tr')].map((r) => r.textContent.replace(/\s+/g, ' ')).join(' || ');
   cek('Riwayat: ringkasan perubahan terbaca (nama pembimbing, bukan id)', /Pembimbing: Pak Budi → Sumirah/.test(rr), rr.slice(0, 200));
 
-  klik(w, d.querySelector('.rel__tepi'));
-  cek('tombol tepi mengecilkan sidebar (rel-mini)', d.body.classList.contains('rel-mini'));
+  cek('menu samping berupa rel ikon yang melebar saat disorot: tidak ada tombol kecilkan, semua ikon menu berbeda', !d.querySelector('.rel__tepi') && !d.body.classList.contains('rel-mini') && (() => { const p = [...d.querySelectorAll('#rel .rel__item svg path')].map((x) => x.getAttribute('d')); return p.length > 0 && new Set(p).size === p.length; })());
   cek('tidak ada galat JavaScript selama seluruh skenario admin', galat.length === 0, galat.join(' || '));
   console.log(hasil.join('\n'));
   console.log('Lolos: ' + hasil.filter((x) => x.startsWith('LOLOS')).length + ' / ' + hasil.length);

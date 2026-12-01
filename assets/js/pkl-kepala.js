@@ -31,6 +31,14 @@
     jam: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
     tepi: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',
     keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+    bantuan: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.9 4.9l4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3',
+    dudi: 'M2 7h20v13H2zM16 7V4a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3M2 13h20',
+    walas: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM17 11l2 2 4-4',
+    rekap: 'M12 20V10M18 20V4M6 20v-4',
+    ekspor: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+    riwayat: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+    siswa: 'M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5M22 10v6',
+    kelas: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
     tabel: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M3 15h18M9 3v18'
   };
 
@@ -45,11 +53,11 @@
     };
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
-      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat')] },
-      { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Wali kelas', 'akun'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
-      { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('ekspor', 'Ekspor PDF', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
+      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'bantuan'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'dudi')] },
+      { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Wali kelas', 'walas'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
+      { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'rekap'), d('ekspor', 'Ekspor PDF', 'ekspor'), d('riwayat', 'Riwayat perubahan', 'riwayat')] },
       { judul: 'Data layanan', item: [
-        d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'murid'), d('tempat', 'Tempat PKL', 'tempat'),
+        d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'siswa'), d('tempat', 'Tempat PKL', 'tempat'),
         d('kunjungan', 'Kunjungan', 'kunjungan'), d('kejadian', 'Kejadian', 'kejadian'), d('laporan', 'Laporan siswa', 'laporan')
       ] }
     ];
@@ -58,7 +66,7 @@
   /** Menu pembimbing: satu layar Rute hari ini; wali kelas mendapat grup sendiri "Kelas saya" (bagian di halaman yang sama). */
   function menuPembimbing(kelasWalas) {
     var menu = [{ judul: 'Pembimbing', item: [{ id: 'beranda', label: 'Rute hari ini', ikon: 'rumah', href: '/PKL/pembimbing/' }] }];
-    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Kelas saya', ikon: 'murid', href: '/PKL/pembimbing/#kelas' }] });
+    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Kelas saya', ikon: 'kelas', href: '/PKL/pembimbing/#kelas' }] });
     return menu;
   }
 
@@ -265,21 +273,8 @@
     rel.appendChild(pengguna);
 
     /* tombol di tepi: kecilkan sidebar jadi ikon saja (laptop); pilihan diingat di browser ini */
-    var tepi = el('button', 'rel__tepi');
-    tepi.type = 'button';
-    tepi.setAttribute('aria-controls', 'rel');
-    tepi.appendChild(ikon('tepi'));
-    function aturMini(mini) {
-      document.body.classList.toggle('rel-mini', mini);
-      tepi.setAttribute('aria-label', mini ? 'Lebarkan menu' : 'Kecilkan menu');
-      tepi.setAttribute('aria-expanded', String(!mini));
-      try { root.localStorage.setItem('pkl-rel-mini', mini ? '1' : '0'); } catch (e) { /* tanpa penyimpanan: tetap jalan */ }
-    }
-    tepi.addEventListener('click', function () { aturMini(!document.body.classList.contains('rel-mini')); });
-    var awalMini = false;
-    try { awalMini = root.localStorage.getItem('pkl-rel-mini') === '1'; } catch (e) { /* abaikan */ }
-    aturMini(awalMini);
-    rel.appendChild(tepi);
+    /* menu berupa rel ikon yang melebar saat disorot (CSS); tidak ada tombol kecilkan/besarkan */
+    document.body.classList.remove('rel-mini');
 
     /* ----- bilah atas (layar kecil) + latar tutup ----- */
     var panel = document.querySelector('.panel');

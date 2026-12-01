@@ -2246,3 +2246,31 @@ body.panel-aktif .rute__status::before { border-radius: 4px !important; }
 body.panel-aktif .tab-garis__n { min-width: 22px; padding: 1px 7px; }
 body.panel-aktif .tombol--utama { border-radius: 6px !important; }
 body.panel-aktif .jadwal__status, body.panel-aktif .tautan-kontak__a { border-radius: 4px !important; }
+
+/* ==========================================================================
+   Menu samping gaya Supabase (layar lebar): rel ikon sempit; saat disorot (atau difokus keyboard) melebar
+   DI ATAS isi halaman tanpa mendorongnya, sehingga ruang halaman utama lebih lebar. HP tetap laci geser.
+   ========================================================================== */
+@media (min-width: 900px) {
+  body.panel-aktif .panel { --rel-w: 64px; grid-template-columns: 64px minmax(0, 1fr); transition: none; }
+  body.panel-aktif .rel { position: sticky; top: 0; z-index: 60; width: 64px; height: 100vh; overflow: hidden; transition: width .18s var(--ease), box-shadow .18s var(--ease); }
+  body.panel-aktif .rel:hover, body.panel-aktif .rel:focus-within { width: 264px; box-shadow: 8px 0 32px rgba(0, 0, 0, .12); }
+  body.panel-aktif .rel__tepi { display: none !important; }
+  body.panel-aktif .rel__label, body.panel-aktif .rel__teks, body.panel-aktif .rel__info { white-space: nowrap; }
+
+  /* keadaan ringkas (tidak disorot): hanya ikon */
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__teks,
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__label,
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__lencana,
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__info,
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__keluar-teks { display: none; }
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__merek { justify-content: center; padding: 0; }
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__nav { padding-inline: var(--sp-2); }
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__item { justify-content: center; padding: 0; }
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__grup { height: 0; margin: var(--sp-3) var(--sp-3) 0; overflow: hidden; border-top: 1px solid var(--border); font-size: 0; }
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__grup:first-child { display: none; }
+  body.panel-aktif .rel:not(:hover):not(:focus-within) .rel__pengguna { flex-direction: column; padding: var(--sp-3) var(--sp-2); }
+  body.panel-aktif .rel__item svg { width: 20px; height: 20px; }
+  body.panel-aktif .panel__isi > main.wrap { max-width: 1480px; }
+}
+@media (prefers-reduced-motion: reduce) { body.panel-aktif .rel { transition: none; } }

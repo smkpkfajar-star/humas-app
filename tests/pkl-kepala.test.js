@@ -38,3 +38,8 @@ test('menu pembimbing: wali kelas mendapat grup "Kelas saya" di halaman yang sam
   assert.equal(K.itemAktif('pembimbing', { pathname: '/PKL/pembimbing/', search: '', hash: '#kelas' }), 'kelas');
   assert.equal(K.itemAktif('pembimbing', { pathname: '/PKL/pembimbing/', search: '', hash: '' }), 'beranda');
 });
+
+test('setiap menu punya ikon yang berbeda (tidak ada ikon kembar)', () => {
+  const ikon = K.menuAdmin().flatMap((g) => g.item.map((i) => i.ikon)).concat(K.menuPembimbing(['X']).flatMap((g) => g.item.map((i) => i.ikon)));
+  assert.equal(new Set(ikon).size, ikon.length, ikon.join(','));
+});
