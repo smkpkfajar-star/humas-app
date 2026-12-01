@@ -720,16 +720,21 @@
     var hasil = await Promise.all(kunci.map(bacaSemua));
     var d = {};
     kunci.forEach(function (k, i) { d[k] = hasil[i]; });
-    var pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan, ' + KOLOM_JADWAL).limit(1);
-    if (pr.error) pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1); /* migrasi jadwal belum dijalankan */
-    var jm = await klien().from('pkl_jadwal_monitoring').select('urutan, mulai, selesai').order('urutan');
+    /* lima permintaan tambahan berjalan bersamaan (bukan berurutan) */
+    var ekstra = await Promise.all([
+      klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan, ' + KOLOM_JADWAL).limit(1).then(function (r) {
+        return r.error ? klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1) : r; /* migrasi jadwal belum dijalankan */
+      }),
+      klien().from('pkl_jadwal_monitoring').select('urutan, mulai, selesai').order('urutan'),
+      klien().from('audit_log').select('id, waktu, pelaku_nama, aksi, tabel, baris_id, subjek, perubahan, data').order('waktu', { ascending: false }).range(0, 999),
+      klien().from('tempat_tautan').select('tempat_id, kedaluwarsa, dicabut, dipakai_pada, dibuat_pada').order('dibuat_pada', { ascending: false }),
+      klien().from('walas_kelas').select('kelas, wali_id')
+    ]);
+    var pr = ekstra[0], jm = ekstra[1], rw = ekstra[2], tt = ekstra[3], wk = ekstra[4];
     d.jadwalMonitoring = jm.error ? null : (jm.data || []); /* null: migrasi jadwal belum dijalankan */
-    var rw = await klien().from('audit_log').select('id, waktu, pelaku_nama, aksi, tabel, baris_id, subjek, perubahan, data').order('waktu', { ascending: false }).range(0, 999);
     d.riwayat = rw.error ? [] : rw.data;
-    d.riwayatAda = !rw.error;
-    var tt = await klien().from('tempat_tautan').select('tempat_id, kedaluwarsa, dicabut, dipakai_pada, dibuat_pada').order('dibuat_pada', { ascending: false });
-    d.tautan = tt.error ? [] : tt.data; /* kosong bila migrasi DUDI belum dijalankan */ /* false: migrasi riwayat belum dijalankan */
-    var wk = await klien().from('walas_kelas').select('kelas, wali_id');
+    d.riwayatAda = !rw.error; /* false: migrasi riwayat belum dijalankan */
+    d.tautan = tt.error ? [] : tt.data; /* kosong bila migrasi DUDI belum dijalankan */
     d.walas = wk.error ? [] : wk.data;
     d.walasAda = !wk.error; /* false: migrasi-walas.sql belum dijalankan */
     d.periode = !pr.error && pr.data && pr.data.length ? pr.data[0] : null; /* null: migrasi kuota belum dijalankan */
@@ -988,6 +993,7 @@
     document.body.appendChild(garis);
     try {
       data = await muatSemua();
+      simpanCacheAdmin(data);
       konteks = buatKonteks(data);
       pasangLencana();
       gambar();
@@ -1904,19 +1910,39 @@
     g.hidden = false;
   }
 
-  function muat() {
-    $('galat').hidden = true;
-    $('memuat').hidden = false;
-    muatSemua().then(function (d) {
-      $('memuat').hidden = true;
-      data = d;
-      konteks = buatKonteks(d);
-      $('panel').hidden = false;
+  /* Data admin besar: dipakai dari cache sesi seketika (maks 12 jam) lalu diperbarui diam-diam di latar belakang,
+     jadi pindah menu tidak lagi menunggu semua tabel diunduh ulang. */
+  var UMUR_CACHE_ADMIN = 12 * 60 * 60 * 1000;
+  function simpanCacheAdmin(d) { if (root.PKLCache && profilAdmin && profilAdmin.id) root.PKLCache.tulis(profilAdmin.id, 'admin', d); }
+  function bacaCacheAdmin() {
+    var hit = root.PKLCache && profilAdmin && profilAdmin.id ? root.PKLCache.baca(profilAdmin.id, 'admin', UMUR_CACHE_ADMIN) : null;
+    return hit && hit.data && hit.data.siswa ? hit.data : null;
+  }
+  function tampilkan(d, awal) {
+    $('memuat').hidden = true;
+    data = d;
+    konteks = buatKonteks(d);
+    $('panel').hidden = false;
+    if (awal) {
       aktif = dariHash();
       tabSaring = aktif === 'dudi' ? 'kurang' : '';
-      pasangLencana();
-      gambar();
+    }
+    pasangLencana();
+    gambar();
+  }
+
+  function muat() {
+    $('galat').hidden = true;
+    var cache = bacaCacheAdmin();
+    if (cache) tampilkan(cache, true); else $('memuat').hidden = false;
+    muatSemua().then(function (d) {
+      simpanCacheAdmin(d);
+      if (!cache) { tampilkan(d, true); return; }
+      /* sudah tampil dari cache: perbarui hanya bila tidak sedang ada dialog terbuka agar isian tidak hilang */
+      if (!document.querySelector('dialog[open]')) tampilkan(d, false);
+      else data = d, konteks = buatKonteks(d);
     }).catch(function () {
+      if (cache) return; /* data cache tetap dipakai */
       $('memuat').hidden = true;
       tampilGalat('Data belum bisa dimuat. Periksa koneksi Anda.');
     });

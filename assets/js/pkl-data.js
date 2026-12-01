@@ -208,6 +208,19 @@
 
   /** null bila murid tidak ada atau bukan milik pengguna ini. Id bukan UUID melempar Error. */
   async function ambilSiswa(id) {
+    /* Sudah ada di daftar bimbingan (cache dari beranda)? Pakai itu, tanpa permintaan jaringan. */
+    try {
+      var uidLokal = await idLokal();
+      var hit = uidLokal && root.PKLCache ? root.PKLCache.baca(uidLokal, 'bimbingan') : null;
+      var daftar = hit && Array.isArray(hit.data) ? hit.data : null;
+      var item = daftar ? daftar.filter(function (x) { return x.murid && x.murid.id === id; })[0] : null;
+      if (item) {
+        var teman = daftar.filter(function (x) { return x.murid.id !== id && item.murid.tempat_id && x.murid.tempat_id === item.murid.tempat_id; })
+          .map(function (x) { return { id: x.murid.id, nama: x.murid.nama, kelas: x.murid.kelas, pembimbing_id: x.murid.pembimbing_id, kunjungan: (x.kunjungan || []).map(function (k) { return { id: k.id, siswa_id: k.siswa_id, tanggal: k.tanggal, jenis: k.jenis }; }) }; })
+          .sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama)); });
+        return { murid: item.murid, tempat: item.tempat, kunjungan: item.kunjungan || [], kejadian: item.kejadian || [], temanSatuTempat: teman };
+      }
+    } catch (e) { /* cache rusak: lanjut ke jaringan */ }
     var murid = cek(await c().from('siswa').select(KOLOM_MURID).eq('id', id).maybeSingle());
     if (!murid) return null;
     var tempat = null;

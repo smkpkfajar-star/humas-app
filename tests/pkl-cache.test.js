@@ -24,12 +24,12 @@ test('tulis lalu baca: data kembali utuh bersama waktunya', () => {
   assert.deepEqual(C.baca('u1', 'progres', null, 2000), { data: [{ a: 1 }], waktu: 1000 });
 });
 
-test('kedaluwarsa menurut jenis data (progres 10 menit, wali kelas 60 menit)', () => {
+test('kedaluwarsa menurut jenis data (progres 20 menit, wali kelas 60 menit)', () => {
   pasang(gudangPalsu()); C.hapusSemua();
   C.tulis('u1', 'progres', [1], 0);
   C.tulis('u1', 'walas', ['XII RPL 1'], 0);
-  assert.ok(C.baca('u1', 'progres', null, 10 * MENIT));
-  assert.equal(C.baca('u1', 'progres', null, 10 * MENIT + 1), null);
+  assert.ok(C.baca('u1', 'progres', null, 20 * MENIT));
+  assert.equal(C.baca('u1', 'progres', null, 20 * MENIT + 1), null);
   assert.ok(C.baca('u1', 'walas', null, 59 * MENIT));
   assert.equal(C.baca('u1', 'walas', null, 61 * MENIT), null);
   assert.equal(C.baca('u1', 'tidak-dikenal', null, 0), null, 'jenis tak dikenal: TTL 0 = tidak dipakai ulang');
