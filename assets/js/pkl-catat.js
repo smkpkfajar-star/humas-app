@@ -402,9 +402,22 @@
 
       tampil(galat, '');
       if (root.navigator && root.navigator.onLine === false) {
+        /* tanpa foto: masuk antrean dan terkirim otomatis saat ada sinyal; dengan foto: foto belum bisa dikirim, isian disimpan sebagai draf */
+        var adaFoto = !!(foto.files && foto.files[0]) || !!buktiPath;
+        if (!adaFoto && root.PKLDraf && PKLDraf.antre) {
+          var peta = null;
+          if (peran === 'admin') { peta = {}; g.items.forEach(function (it) { peta[it.murid.id] = it.murid.pembimbing_id; }); }
+          if (PKLDraf.antre({ ids: ids, nilai: v.nilai, atasNama: peta })) {
+            clearTimeout(penundaDraf);
+            if (kunciDraf) PKLDraf.hapus(kunciDraf);
+            dlg.close();
+            if (o.onAntre) o.onAntre(ids.length, namaTempat);
+            return;
+          }
+        }
         berubah = true;
         simpanDraf();
-        tampil(galat, 'Tidak ada koneksi internet. Isian Anda tersimpan di HP; kirim lagi saat sinyal sudah ada.');
+        tampil(galat, adaFoto ? 'Tidak ada sinyal. Foto belum bisa dikirim; isian tersimpan di HP, kirim lagi saat sinyal sudah ada.' : 'Tidak ada koneksi internet. Isian Anda tersimpan di HP; kirim lagi saat sinyal sudah ada.');
         return;
       }
       simpan.disabled = true;

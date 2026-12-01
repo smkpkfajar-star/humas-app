@@ -181,6 +181,26 @@
     };
   }
 
+  /** Pesan WhatsApp siap kirim ke pendamping tempat PKL. jenis: 'kabari' (rencana kunjungan) | 'tidak-hadir'. */
+  function pesanWa(jenis, o) {
+    var x = o || {};
+    var sapa = 'Selamat ' + (x.sapaan || 'siang') + (isi(x.pendamping) ? ', ' + isi(x.pendamping) : '') + '.';
+    var murid = (x.murid || []).filter(Boolean);
+    var daftar = murid.length > 1 ? murid.slice(0, -1).join(', ') + ' dan ' + murid[murid.length - 1] : (murid[0] || 'murid kami');
+    var ttd = 'Terima kasih.\n' + (isi(x.pembimbing) ? isi(x.pembimbing) + ', ' : '') + 'Pembimbing PKL SMK Tamansiswa Jetis';
+    if (jenis === 'tidak-hadir') {
+      return sapa + '\nKami dari SMK Tamansiswa Jetis. Mohon informasi apakah ' + daftar + ' hadir di ' + (isi(x.tempat) || 'tempat PKL') + ' hari ini. ' + ttd;
+    }
+    return sapa + '\nKami dari SMK Tamansiswa Jetis. Kami berencana mengunjungi ' + daftar + ' di ' + (isi(x.tempat) || 'tempat PKL') +
+      (isi(x.tanggal) ? ' pada ' + isi(x.tanggal) : ' dalam waktu dekat') + '. Mohon konfirmasi waktu yang sesuai. ' + ttd;
+  }
+
+  /** Tautan WhatsApp dengan pesan terisi; '' bila nomor bukan nomor WhatsApp Indonesia. */
+  function tautanWaPesan(tempat, jenis, o) {
+    var t = tautanKontak(tempat);
+    return t.wa ? t.wa + '?text=' + encodeURIComponent(pesanWa(jenis, o)) : '';
+  }
+
   var MAKS_TEMPAT = { alamat: 500, kontak: 120, pendamping: 200, jabatan_pendamping: 100, email: 150, bidang_usaha: 200, jam_kerja: 100 };
   var LABEL_TEMPAT = { alamat: 'Alamat', kontak: 'Kontak', pendamping: 'Pendamping', jabatan_pendamping: 'Jabatan pendamping', email: 'Email', bidang_usaha: 'Bidang usaha', jam_kerja: 'Jam kerja' };
   var INTI_TEMPAT = ['alamat', 'kontak', 'pendamping'];
@@ -244,7 +264,7 @@
   }
 
   return {
-    kelengkapanTempat: kelengkapanTempat, validasiTempat: validasiTempat, LABEL_TEMPAT: LABEL_TEMPAT, nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
+    kelengkapanTempat: kelengkapanTempat, validasiTempat: validasiTempat, LABEL_TEMPAT: LABEL_TEMPAT, nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, pesanWa: pesanWa, tautanWaPesan: tautanWaPesan, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
     aturPeriode: aturPeriode, OPSI: OPSI, BELUM_MULAI: BELUM_MULAI, BPJS_BELUM: BPJS_BELUM, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
     peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol, validasiSel: validasiSel,
     validasiKejadian: validasiKejadian, cari: cari, tanggalSah: tanggalSah

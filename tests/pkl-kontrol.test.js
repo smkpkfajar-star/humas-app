@@ -216,3 +216,14 @@ test('validasiSel menolak kolom milik panitia atau kolom tak dikenal', () => {
     assert.equal(K.validasiSel(k, 'apa saja').ok, false, k);
   }
 });
+
+test('pesanWa dan tautanWaPesan: pesan memuat pendamping, tempat, murid; tautan hanya untuk nomor WA', () => {
+  const K2 = require('../assets/js/pkl-kontrol.js');
+  const p = K2.pesanWa('kabari', { pendamping: 'Pak Budi', tempat: 'CV Maju', murid: ['Andi', 'Citra', 'Dewi'], pembimbing: 'Bu Sumirah', tanggal: '10/12/2026', sapaan: 'pagi' });
+  assert.match(p, /Selamat pagi, Pak Budi/);
+  assert.match(p, /Andi, Citra dan Dewi di CV Maju pada 10\/12\/2026/);
+  assert.match(p, /Bu Sumirah, Pembimbing PKL/);
+  assert.match(K2.pesanWa('tidak-hadir', { murid: ['Andi'], tempat: 'CV Maju' }), /apakah Andi hadir di CV Maju hari ini/);
+  assert.match(K2.tautanWaPesan({ kontak: '0812 3456 7890' }, 'kabari', { murid: ['Andi'] }), /^https:\/\/wa\.me\/6281234567890\?text=/);
+  assert.equal(K2.tautanWaPesan({ kontak: '(0274) 555123' }, 'kabari', {}), '');
+});

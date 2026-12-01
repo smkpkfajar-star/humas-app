@@ -188,6 +188,18 @@
       if (x[0] !== 'tel') { a.target = '_blank'; a.rel = 'noopener'; }
       w.appendChild(a);
     });
+    /* Pesan WhatsApp siap kirim: nama pendamping, tempat, dan murid terisi otomatis */
+    if (t.wa) {
+      var jam = new Date().getHours();
+      var info = { sapaan: jam < 11 ? 'pagi' : jam < 15 ? 'siang' : jam < 18 ? 'sore' : 'malam', pendamping: g.tempat && g.tempat.pendamping, tempat: g.tempat && g.tempat.nama,
+        murid: g.items.map(function (it) { return it.murid.nama; }), pembimbing: namaSaya };
+      [['kabari', 'Kabari kunjungan'], ['tidak-hadir', 'Tanya kehadiran']].forEach(function (x) {
+        var a = el('a', 'tautan-kontak__a', x[1]);
+        a.href = PKLKontrol.tautanWaPesan(g.tempat, x[0], info);
+        a.target = '_blank'; a.rel = 'noopener';
+        w.appendChild(a);
+      });
+    }
     return w;
   }
 
@@ -305,7 +317,8 @@
     catat.addEventListener('click', function () {
       PKLCatat.buka({
         grup: g, peran: peranSaya, hariIni: hariIni(),
-        onSelesai: function (n, tempat, jenis) { kabar(n + ' kunjungan ' + jenis.toLowerCase() + ' dicatat untuk ' + tempat + '.'); muat(); }
+        onSelesai: function (n, tempat, jenis) { kabar(n + ' kunjungan ' + jenis.toLowerCase() + ' dicatat untuk ' + tempat + '.'); muat(); },
+        onAntre: function (n, tempat) { kabar('Tidak ada sinyal. ' + n + ' kunjungan untuk ' + tempat + ' disimpan di HP dan dikirim otomatis saat sinyal kembali.'); }
       });
     });
     k.appendChild(catat);
@@ -561,6 +574,31 @@
     g.hidden = false;
   }
 
+  /* Kunjungan yang dicatat saat tanpa sinyal (antrean di HP): dikirim otomatis begitu online. */
+  var mengirimAntrean = false;
+  function kirimAntrean() {
+    if (mengirimAntrean || !window.PKLDraf || !PKLDraf.daftarAntrean) return;
+    var daftar = PKLDraf.daftarAntrean();
+    if (!daftar.length || (navigator && navigator.onLine === false)) return;
+    mengirimAntrean = true;
+    var terkirim = 0, ditolak = [];
+    daftar.reduce(function (rantai, item) {
+      return rantai.then(function () {
+        return PKLData.simpanKunjunganBanyak(item.ids, item.nilai, item.atasNama).then(function (n) {
+          terkirim += n; PKLDraf.hapusAntrean(item.id);
+        }, function (err) {
+          if (navigator && navigator.onLine === false) throw err; /* masih tanpa sinyal: coba lagi nanti */
+          PKLDraf.hapusAntrean(item.id);
+          ditolak.push((err && err.message) || 'ditolak');
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      if (terkirim) { kabar(terkirim + ' kunjungan yang tertunda sudah terkirim.'); muat(); }
+      if (ditolak.length) kabar('Sebagian kunjungan tertunda tidak bisa dikirim: ' + ditolak[0], true);
+    }).catch(function () { /* tetap di antrean */ }).then(function () { mengirimAntrean = false; });
+  }
+  window.addEventListener('online', kirimAntrean);
+
   function muat() {
     $('galat').hidden = true;
     muatWalas();
@@ -596,5 +634,6 @@
     $('kepala').hidden = false;
     PKLKepala.pasang(profil);
     muat();
+    kirimAntrean();
   });
 })();

@@ -71,5 +71,38 @@
     return Object.keys(h).length ? h : null;
   }
 
-  return { kunci: kunci, simpan: simpan, muat: muat, hapus: hapus, sanitasi: sanitasi, UMUR_MAKS: UMUR_MAKS };
+  /* ---------- Antrean kirim: kunjungan (tanpa foto) yang dicatat saat tidak ada sinyal, dikirim otomatis saat online ---------- */
+  var KUNCI_ANTREAN = 'pkl-antrean';
+  var MAKS_ANTREAN = 20;
+
+  function bacaAntrean(s, sekarang) {
+    s = s || penyimpan();
+    if (!s) return [];
+    var arr;
+    try { arr = JSON.parse(s.getItem(KUNCI_ANTREAN) || '[]'); } catch (e) { return []; }
+    if (!Array.isArray(arr)) return [];
+    var kini = sekarang === undefined ? Date.now() : sekarang;
+    return arr.filter(function (x) { return x && typeof x.t === 'number' && kini - x.t <= UMUR_MAKS && Array.isArray(x.ids) && x.ids.length && x.nilai && typeof x.nilai === 'object'; });
+  }
+
+  function tulisAntrean(arr, s) {
+    s = s || penyimpan();
+    if (!s) return false;
+    try { s.setItem(KUNCI_ANTREAN, JSON.stringify(arr)); return true; } catch (e) { return false; }
+  }
+
+  /** Menambah satu kunjungan ke antrean. Mengembalikan false bila penyimpanan tak tersedia atau antrean penuh. */
+  function antre(item, s, sekarang) {
+    var arr = bacaAntrean(s, sekarang);
+    if (arr.length >= MAKS_ANTREAN) return false;
+    var kini = sekarang === undefined ? Date.now() : sekarang;
+    arr.push({ id: kini + '-' + Math.floor(Math.random() * 1e6), t: kini, ids: item.ids.slice(), nilai: item.nilai, atasNama: item.atasNama || null });
+    return tulisAntrean(arr, s);
+  }
+
+  function hapusAntrean(id, s) {
+    tulisAntrean(bacaAntrean(s).filter(function (x) { return x.id !== id; }), s);
+  }
+
+  return { kunci: kunci, simpan: simpan, muat: muat, hapus: hapus, sanitasi: sanitasi, UMUR_MAKS: UMUR_MAKS, antre: antre, daftarAntrean: bacaAntrean, hapusAntrean: hapusAntrean, MAKS_ANTREAN: MAKS_ANTREAN };
 });

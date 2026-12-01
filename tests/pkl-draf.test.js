@@ -54,3 +54,17 @@ test('sanitasi menolak tanggal di luar masa PKL dan draf kosong', () => {
   assert.equal(D.sanitasi(null, aturan), null);
   assert.equal(D.sanitasi({ jenis: 'bukan' }, aturan), null);
 });
+
+test('antrean kirim: tambah, daftar, hapus, batas jumlah dan umur', () => {
+  const simpan = {}; const s = { getItem: (k) => (k in simpan ? simpan[k] : null), setItem: (k, v) => { simpan[k] = v; }, removeItem: (k) => { delete simpan[k]; } };
+  const nilai = { tanggal: '2026-12-10', jenis: 'monitoring', kehadiran: 'hadir', sikap: 3, kesesuaian: 3 };
+  assert.equal(D.antre({ ids: ['a', 'b'], nilai }, s, 1000), true);
+  const d = D.daftarAntrean(s, 2000);
+  assert.equal(d.length, 1);
+  assert.deepEqual(d[0].ids, ['a', 'b']);
+  D.hapusAntrean(d[0].id, s);
+  assert.equal(D.daftarAntrean(s, 2000).length, 0);
+  for (let i = 0; i < D.MAKS_ANTREAN; i++) assert.equal(D.antre({ ids: ['x'], nilai }, s, 1000), true);
+  assert.equal(D.antre({ ids: ['x'], nilai }, s, 1000), false, 'antrean penuh');
+  assert.equal(D.daftarAntrean(s, 1000 + D.UMUR_MAKS + 1).length, 0, 'yang lewat 7 hari dibuang');
+});
