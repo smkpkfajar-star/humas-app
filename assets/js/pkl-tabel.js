@@ -106,7 +106,11 @@
     if (teks != null) e.textContent = teks;
     return e;
   }
-  function galat(pesan) { if (pesan) $('memuat').hidden = true; $('galat').textContent = pesan || ''; $('galat').hidden = !pesan; }
+  function galat(pesan) {
+    if (pesan) { $('memuat').hidden = true; $('petunjuk').textContent = ''; }
+    $('galat').textContent = pesan || '';
+    $('galat').hidden = !pesan;
+  }
   function kabar(pesan) { $('kabar').textContent = pesan || ''; $('kabar').hidden = !pesan; }
 
   function teksSel(b, k) {
@@ -223,7 +227,9 @@
     $('ringkas').textContent = 'Menampilkan ' + daftar.length + ' dari ' + baris.length + (milikSendiri ? ' murid bimbingan Anda.' : ' murid.');
     $('kosong').hidden = daftar.length > 0 || !baris.length;
     $('tabel-bungkus').hidden = daftar.length === 0;
-    $('f-reset').disabled = !adaSaring(syarat);
+    var aktif = S.hitungAktif(syarat);
+    $('f-reset').disabled = aktif === 0;
+    $('f-reset').textContent = aktif ? 'Atur ulang (' + aktif + ')' : 'Atur ulang';
   }
 
   function isiPilihan(select, daftar) {

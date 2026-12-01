@@ -37,5 +37,12 @@
   /** YYYY-MM-DD -> DD/MM/YYYY; kosong atau bentuk lain -> ''. */
   function tglId(iso) { var a = String(iso || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : ''; }
 
-  return { isi: isi, opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, cocokKata: cocokKata, tglId: tglId };
+  /** Jumlah syarat saring yang terisi (kata kosong atau spasi tidak dihitung) — untuk tombol "Atur ulang (n)". */
+  function hitungAktif(opsi) {
+    var n = 0;
+    Object.keys(opsi || {}).forEach(function (k) { if (isi(opsi[k])) n++; });
+    return n;
+  }
+
+  return { isi: isi, hitungAktif: hitungAktif, opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, cocokKata: cocokKata, tglId: tglId };
 });

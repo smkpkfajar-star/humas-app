@@ -25,7 +25,7 @@
   var LABEL_HUBUNGAN = { bimbingan: 'Pembimbing', walas: 'Wali kelas', 'bimbingan+walas': 'Pembimbing & wali kelas', semua: '' };
   var SCOPE = [
     { nilai: 'bimbingan', label: 'Murid bimbingan saya' },
-    { nilai: 'walas', label: 'Murid kelas saya (wali kelas)' }
+    { nilai: 'walas', label: 'Murid kelas saya' }
   ];
 
   /** Tahap murid dari tiga jenis kunjungan: ditarik > monitoring (sudah diterjunkan atau sudah dimonitor) > belum. */
@@ -99,7 +99,11 @@
     if (teks != null) e.textContent = teks;
     return e;
   }
-  function galat(pesan) { if (pesan) $('memuat').hidden = true; $('galat').textContent = pesan || ''; $('galat').hidden = !pesan; }
+  function galat(pesan) {
+    if (pesan) { $('memuat').hidden = true; $('petunjuk').textContent = ''; }
+    $('galat').textContent = pesan || '';
+    $('galat').hidden = !pesan;
+  }
 
   function selTanggal(td, iso) {
     if (iso) td.appendChild(document.createTextNode(S.tglId(iso)));
@@ -159,7 +163,9 @@
       h.belum + ' belum diterjunkan · ' + h.monitoring + ' sedang monitoring · ' + h.selesai + ' sudah ditarik.';
     $('kosong').hidden = daftar.length > 0 || !baris.length;
     $('tabel-bungkus').hidden = daftar.length === 0;
-    $('f-reset').disabled = !adaSaring(syarat);
+    var aktif = S.hitungAktif(syarat);
+    $('f-reset').disabled = aktif === 0;
+    $('f-reset').textContent = aktif ? 'Atur ulang (' + aktif + ')' : 'Atur ulang';
   }
 
   function isiPilihan(select, daftar) {

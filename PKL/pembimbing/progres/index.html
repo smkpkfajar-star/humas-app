@@ -56,23 +56,28 @@
 
         <header class="banner">
             <h1 class="section-title">Progres PKL</h1>
-            <p class="admin-sub" id="petunjuk"></p>
+            <p class="admin-sub" id="petunjuk"><span class="skel skel--baris-teks skel--w80"></span><span class="skel skel--baris-teks skel--w60"></span></p>
         </header>
 
         <div class="memuat" id="memuat">
-            <div class="memuat__halaman" aria-hidden="true"><div class="memuat__form"><span class="skel skel--judul"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span></div></div>
+            <div class="memuat__halaman"><div class="saring saring--tabel" aria-hidden="true"><div class="saring__atas"><div class="field field--cari"><span class="skel skel--label skel--w20"></span><span class="skel skel--isian"></span></div><span class="skel skel--tombol-sedang"></span></div><div class="saring__pilih"><div class="field"><span class="skel skel--label skel--w40"></span><span class="skel skel--isian"></span></div><div class="field"><span class="skel skel--label skel--w40"></span><span class="skel skel--isian"></span></div></div></div>
+            <div class="hasil" aria-hidden="true"><span class="skel skel--baris-teks skel--w60"></span><div class="tabel-bungkus tabel-bungkus--memuat"><table class="tabel tabel--kontrol skel-tabel"><thead><tr><th class="tabel__tetap"><span class="skel"></span></th><th><span class="skel"></span></th><th><span class="skel"></span></th><th><span class="skel"></span></th><th><span class="skel"></span></th><th><span class="skel"></span></th><th><span class="skel"></span></th></tr></thead><tbody><tr><td class="tabel__tetap"><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td></tr><tr><td class="tabel__tetap"><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td></tr><tr><td class="tabel__tetap"><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td></tr><tr><td class="tabel__tetap"><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td></tr><tr><td class="tabel__tetap"><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td></tr><tr><td class="tabel__tetap"><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td></tr><tr><td class="tabel__tetap"><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td></tr><tr><td class="tabel__tetap"><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td><td><span class="skel"></span></td></tr></tbody></table></div></div></div>
             <span class="sr-only" role="status">Memuat data</span>
         </div>
 
         <div id="isi-halaman" hidden>
             <div id="saring-area">
                 <div class="saring saring--tabel">
-                    <div class="field field--lebar">
-                        <label class="field__label" for="cari">Cari murid</label>
-                        <div class="field__control">
-                            <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, pembimbing, atau tempat PKL">
+                    <div class="saring__atas">
+                        <div class="field field--cari">
+                            <label class="field__label" for="cari">Cari murid</label>
+                            <div class="field__control">
+                                <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, pembimbing, atau tempat PKL">
+                            </div>
                         </div>
+                        <button type="button" class="tombol" id="f-reset" disabled>Atur ulang</button>
                     </div>
+                    <div class="saring__pilih">
                     <div class="field">
                         <label class="field__label" for="f-kelas">Kelas</label>
                         <div class="field__control">
@@ -88,7 +93,7 @@
                     <div class="field" id="f-scope-wadah" hidden>
                         <label class="field__label" for="f-scope">Tampilkan</label>
                         <div class="field__control">
-                            <select class="field__input field__input--polos" id="f-scope"><option value="">Semua yang bisa saya lihat</option></select>
+                            <select class="field__input field__input--polos" id="f-scope"><option value="">Semua murid</option></select>
                         </div>
                     </div>
                     <div class="field" id="f-pembimbing-wadah" hidden>
@@ -97,31 +102,31 @@
                             <select class="field__input field__input--polos" id="f-pembimbing"><option value="">Semua pembimbing</option></select>
                         </div>
                     </div>
-                    <div class="saring__aksi">
-                        <button type="button" class="link-btn" id="f-reset" disabled>Atur ulang</button>
                     </div>
                 </div>
             </div>
-            <p class="section-note" id="ringkas" role="status"></p>
+            <div class="hasil">
+                <p class="section-note" id="ringkas" role="status"></p>
 
-            <div class="notice" id="kosong-awal" role="status" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                <div>
-                    <strong>Belum ada murid</strong>
-                    <p>Hubungi Humas bila seharusnya sudah ada murid bimbingan, atau Anda belum ditetapkan sebagai wali kelas.</p>
+                <div class="notice" id="kosong-awal" role="status" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    <div>
+                        <strong>Belum ada murid</strong>
+                        <p>Hubungi Humas bila seharusnya sudah ada murid bimbingan, atau Anda belum ditetapkan sebagai wali kelas.</p>
+                    </div>
                 </div>
-            </div>
 
-            <div class="notice" id="kosong" role="status" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
-                <div>
-                    <strong>Tidak ada murid yang cocok</strong>
-                    <p>Ubah kata pencarian atau penyaring, atau klik Atur ulang.</p>
+                <div class="notice" id="kosong" role="status" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                    <div>
+                        <strong>Tidak ada murid yang cocok</strong>
+                        <p>Ubah kata pencarian atau penyaring, atau klik Atur ulang.</p>
+                    </div>
                 </div>
-            </div>
 
-            <div class="tabel-bungkus" id="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel progres murid">
-                <table class="tabel tabel--kontrol" id="tabel-progres"></table>
+                <div class="tabel-bungkus" id="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel progres murid">
+                    <table class="tabel tabel--kontrol" id="tabel-progres"></table>
+                </div>
             </div>
         </div>
     </main>

@@ -1841,8 +1841,6 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
    Kolom nama menempel di kiri, kepala menempel di atas (sudah dari .tabel-bungkus).
    Sel hanya bisa diubah pembimbing murid itu; admin hanya melihat.
    ========================================================================== */
-.saring--tabel { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: end; }
-.saring--tabel .field--lebar { grid-column: span 2; }
 .tabel--kontrol { width: max-content; min-width: 100%; }
 .tabel--kontrol td { max-width: none; white-space: normal; }
 .tabel--kontrol .tabel__tetap { position: sticky; left: 0; z-index: 1; min-width: 180px; background: inherit; box-shadow: 1px 0 0 var(--garis-lembut); }
@@ -1856,4 +1854,71 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .sel--simpan { opacity: .6; cursor: progress; }
 .sel--ok { border-color: var(--brand); background: var(--brand-tint); }
 .sel--galat { border-color: #C62828; background: #FDECEC; }
-@media (max-width: 640px) { .saring--tabel { grid-template-columns: 1fr; } .saring--tabel .field--lebar { grid-column: auto; } }
+
+/* ==========================================================================
+   Penyaring tabel (tabel kontrol, progres) dan shimmer yang mengikuti bentuk komponen aslinya.
+   Penyaring: baris cari + "Atur ulang", di bawahnya pilihan sama lebar.
+   Shimmer: memakai kelas komponen yang sama (.saring, .tabel, .memuat__form) berisi batang .skel,
+   supaya tinggi dan tata letaknya sama dengan isi yang akan muncul.
+   ========================================================================== */
+.panel__isi .saring--tabel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); margin-bottom: 0; }
+.saring__atas { display: flex; align-items: flex-end; gap: var(--sp-3); }
+.field--cari { flex: 1 1 auto; min-width: 0; }
+.saring__atas .tombol { flex: none; }
+.saring__pilih { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--sp-4); }
+.saring__pilih .field, .saring__pilih .field__control { min-width: 0; }
+.saring__pilih select.field__input { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.hasil { display: grid; gap: var(--sp-3); min-width: 0; }
+.hasil > * { min-width: 0; }
+.hasil > .section-note { margin: 0; }
+@media (max-width: 640px) {
+  .saring__pilih { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--sp-3); }
+  .saring__atas .tombol { min-height: 46px; }
+}
+
+/* ---------- Shimmer: bagian komponen ---------- */
+.skel--isian { height: var(--h-kontrol); border-radius: var(--r-kontrol); }
+.skel--tombol-sedang { flex: none; width: 104px; height: var(--h-kontrol); border-radius: var(--r-kontrol); }
+.skel--sel { height: var(--h-kecil); border-radius: var(--r-kontrol); }
+.skel--area { height: 96px; border-radius: var(--r-kontrol); }
+.skel--seg { height: 44px; border-radius: var(--r-kontrol); }
+.skel-pasang { display: grid; gap: var(--sp-2); }
+.skel-blok { display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--garis-lembut); border-radius: var(--r-kartu); }
+.skel-seg { display: grid; gap: 4px; }
+.skel-seg--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.skel-seg--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.skel-halaman { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.skel-halaman .skel--teks { width: 120px; }
+@media (max-width: 640px) { .saring__atas .skel--tombol-sedang { min-height: 46px; } .skel--isian { height: 46px; } }
+
+/* ---------- Shimmer: tabel (kepala, baris, kolom seukuran tabel asli) ---------- */
+.tabel-bungkus--memuat { overflow: hidden; max-height: none; }
+.skel-tabel th .skel { width: 56px; height: 10px; }
+.skel-tabel td .skel { width: 90px; height: 14px; }
+.skel-tabel td:nth-child(1) .skel { width: 130px; }
+.skel-tabel td:nth-child(2) .skel { width: 72px; }
+.skel-tabel td:nth-child(3) .skel { width: 110px; }
+.skel-tabel td:nth-child(4) .skel { width: 140px; }
+.skel-tabel tbody tr:nth-child(3n + 2) td:nth-child(1) .skel { width: 104px; }
+.skel-tabel tbody tr:nth-child(3n) td:nth-child(4) .skel { width: 96px; }
+.skel-tabel td .skel.skel--sel { width: 130px; height: var(--h-kecil); }
+.skel-tabel tbody tr:hover { background: transparent; }
+
+/* ---------- Shimmer admin: satu bentuk per jenis tab (dipilih skrip kecil di halaman) ---------- */
+.memuat__varian { display: none; gap: var(--sp-5); min-width: 0; }
+.memuat[data-varian="ringkasan"] > .memuat__varian[data-untuk="ringkasan"],
+.memuat[data-varian="tabel"] > .memuat__varian[data-untuk="tabel"],
+.memuat[data-varian="form"] > .memuat__varian[data-untuk="form"],
+.memuat[data-varian="kartu"] > .memuat__varian[data-untuk="kartu"],
+.memuat:not([data-varian]) > .memuat__varian[data-untuk="ringkasan"] { display: grid; }
+.memuat__varian > .strip { margin-bottom: 0; }
+
+/* ---------- Shimmer: tinggi disamakan dengan teks asli (label, keterangan, petunjuk, kepala dan baris tabel) ---------- */
+.skel--label { height: 22px; padding: 5px 0; box-sizing: border-box; background-clip: content-box; }
+.skel--baris-teks { height: 1.55em; padding: .4em 0; box-sizing: border-box; background-clip: content-box; }
+.admin-sub .skel--baris-teks { max-width: 640px; }
+.skel-tabel th .skel { margin: 5px 0; }
+.skel-tabel td .skel { margin: 3px 0; }
+.skel-tabel td .skel.skel--sel { margin: 0; }
+.skel-tabel .tabel__tetap { box-shadow: none; }
+.skel-tabel--sel tbody td { height: 66px; } /* baris tabel kontrol asli: sel isian + kolom teks dua baris */

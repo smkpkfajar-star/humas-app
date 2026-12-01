@@ -1632,6 +1632,7 @@
   }
 
   function tampilGalat(pesan) {
+    $('admin-sub').textContent = ''; /* hentikan kilau kalimat petunjuk */
     var g = $('galat');
     g.textContent = '';
     g.appendChild(document.createTextNode(pesan + ' '));
