@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Pembimbing — Layanan PKL</title>
-    <meta name="description" content="Halaman pembimbing PKL SMK Tamansiswa Jetis (sedang disusun ulang).">
+    <title>Rute Hari Ini — Layanan PKL</title>
+    <meta name="description" content="Rute kunjungan PKL hari ini untuk pembimbing dan wali kelas SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
@@ -15,9 +15,14 @@
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/assets/js/supabase-config.js"></script>
     <script src="/assets/js/pkl-auth.js"></script>
+    <script src="/assets/js/pkl-cache.js"></script>
+    <script src="/assets/js/pkl-data.js"></script>
+    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl-kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
+    <style>body:not(.panel-gagal)>header.top{display:none!important}</style>
 </head>
 
 <body>
@@ -30,26 +35,81 @@
                     <span class="top__sub">SMK Tamansiswa Jetis</span>
                 </span>
             </a>
-            <button type="button" class="tombol" id="btn-keluar" hidden>Keluar</button>
+            <a class="top__back" href="/PKL/" aria-label="Kembali ke Layanan PKL"><span>Layanan PKL</span></a>
         </div>
     </header>
 
     <main class="wrap">
-        <section class="section">
-            <h1 class="section-title">Halaman pembimbing</h1>
-            <p class="section-note" id="pesan">Halaman ini sedang disusun ulang. Mohon tunggu kabar dari Humas.</p>
-        </section>
+        <p class="form-error" id="galat" role="alert" hidden></p>
+        <p class="kabar" id="kabar" role="status" hidden></p>
+
+        <header class="beranda__kepala banner" id="kepala">
+            <div class="banner__teks">
+                <p class="beranda__tanggal" id="tanggal-hari"></p>
+                <h1 id="h-sapa" class="section-title">Rute hari ini</h1>
+                <p class="admin-sub" id="ringkas-teks">&nbsp;</p>
+            </div>
+        </header>
+
+        <div class="memuat" id="memuat">
+            <div class="memuat__kartu-daftar" aria-hidden="true">
+                <div class="skel-kartu"><div class="skel-kartu__atas"><div class="skel-kartu__judul"><span class="skel skel--teks skel--w60"></span><span class="skel skel--teks skel--w40"></span></div><span class="skel skel--chip"></span></div><span class="skel skel--tombol"></span></div>
+                <div class="skel-kartu"><div class="skel-kartu__atas"><div class="skel-kartu__judul"><span class="skel skel--teks skel--w60"></span><span class="skel skel--teks skel--w40"></span></div><span class="skel skel--chip"></span></div><span class="skel skel--tombol"></span></div>
+            </div>
+            <span class="sr-only" role="status">Memuat data</span>
+        </div>
+
+        <div id="isi-halaman" hidden>
+            <div class="notice" id="kosong" role="status" hidden>
+                <div>
+                    <strong>Belum ada murid bimbingan</strong>
+                    <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
+                </div>
+            </div>
+
+            <section id="bagian-rute" aria-labelledby="judul-rute" hidden>
+                <h2 class="beranda__judul" id="judul-rute">Kunjungi hari ini</h2>
+                <ol class="rute" id="rute"></ol>
+                <p class="notice notice--info" id="rute-kosong" role="status" hidden>Tidak ada tempat yang perlu dikunjungi hari ini.</p>
+            </section>
+
+            <details class="rute-tunggu" id="tunggu" hidden>
+                <summary id="tunggu-judul"></summary>
+                <ul class="rute-tunggu__daftar" id="tunggu-daftar"></ul>
+            </details>
+
+            <section id="kelas" class="walas-kelas" aria-labelledby="judul-kelas" hidden>
+                <h2 class="beranda__judul" id="judul-kelas">Kelas saya</h2>
+                <div id="kelas-isi"></div>
+            </section>
+        </div>
     </main>
 
-    <script>
-        PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
-            var nama = String(profil.nama || '').split(',')[0].trim();
-            if (nama) document.getElementById('pesan').textContent = 'Halo, ' + nama + '. Halaman ini sedang disusun ulang. Mohon tunggu kabar dari Humas.';
-            var b = document.getElementById('btn-keluar');
-            b.hidden = false;
-            b.addEventListener('click', function () { PKLAuth.keluar().then(function () { location.href = '/PKL/masuk/'; }); });
-        });
-    </script>
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl-monitor.js"></script>
+    <script src="/assets/js/pkl-kontrol.js"></script>
+    <script src="/assets/js/pkl-draf.js"></script>
+    <script src="/assets/js/pkl-kepala.js"></script>
+    <script src="/assets/js/pkl-saring.js"></script>
+    <script src="/assets/js/pkl-walas.js"></script>
+    <script src="/assets/js/pkl-rute.js"></script>
+    <script src="/assets/js/pkl-langkah.js"></script>
+    <script src="/assets/js/pkl-halaman-rute.js"></script>
 </body>
 
 </html>

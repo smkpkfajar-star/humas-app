@@ -2142,3 +2142,71 @@ html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { 
 #kepala + .memuat .memuat__kepala { display: none; }
 #kepala .banner__teks { min-height: 4.2em; }
 #kepala #ringkas-teks:empty::before { content: '\00a0'; }
+
+/* ==========================================================================
+   Rute hari ini (pembimbing) dan Kelas saya (wali kelas)
+   ========================================================================== */
+.rute { display: grid; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.rute__kartu { display: grid; gap: var(--sp-3); padding: var(--sp-5); border: 1px solid var(--border); border-left-width: 5px; border-radius: 16px; background: var(--surface); }
+.rute__kartu--bahaya { border-left-color: #D92D20; }
+.rute__kartu--waspada { border-left-color: #F79009; }
+.rute__kartu--aman { border-left-color: var(--brand); }
+.rute__atas { display: flex; align-items: center; gap: var(--sp-3); }
+.rute__nomor { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); font-weight: 700; }
+.rute__judul { min-width: 0; }
+.rute__nama { margin: 0; font-size: 1.08rem; overflow-wrap: anywhere; }
+.rute__rincian { margin: 2px 0 0; font-size: .85rem; color: var(--text-2); }
+.rute__status { margin: 0; padding: 6px 12px; border-radius: 10px; font-size: .88rem; font-weight: 600; }
+.rute__status--bahaya { background: #FDECEC; color: #B42318; }
+.rute__status--waspada { background: #FFF4E0; color: #9A5B00; }
+.rute__status--aman { background: var(--brand-tint); color: var(--brand); }
+.rute__murid { margin: 0; font-size: .9rem; color: var(--text-2); overflow-wrap: anywhere; }
+.rute__mulai { min-height: 52px; width: 100%; font-size: 1rem; }
+.rute-tunggu { margin: var(--sp-5) 0; padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--border); border-radius: 12px; }
+.rute-tunggu summary { cursor: pointer; font-weight: 600; color: var(--text-2); }
+.rute-tunggu__daftar { margin: var(--sp-2) 0 0; padding-left: var(--sp-5); color: var(--text-2); }
+
+.titik { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; }
+.titik::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.titik--bahaya { color: #B42318; }
+.titik--waspada { color: #9A5B00; }
+.titik--aman { color: var(--brand); }
+.titik--kecil { margin-top: 5px; }
+.titik--kecil::before { width: 12px; height: 12px; }
+.kelas-kartu { margin: 0 0 var(--sp-4); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.kelas-kartu__atas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-2); }
+.kelas-kartu__nama { margin: 0; font-size: 1.05rem; }
+.kelas-kartu__hitung { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.kelas-murid { margin: 0; padding: 0; list-style: none; }
+.kelas-murid__baris { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--garis-lembut, var(--border)); }
+.kelas-murid__teks { display: grid; min-width: 0; }
+.kelas-murid__teks small { color: var(--text-2); overflow-wrap: anywhere; }
+
+/* Kunjungan langkah demi langkah */
+.dlg--langkah { width: min(520px, calc(100vw - 24px)); }
+.langkah__bar { height: 4px; background: var(--bg); }
+.langkah__bar-isi { display: block; height: 100%; width: 0; background: var(--brand); transition: width .2s; }
+.langkah__badan { display: grid; gap: var(--sp-4); align-content: start; min-height: 280px; padding: var(--sp-5); overflow-y: auto; }
+.langkah__tanya { margin: 0; font-size: 1.15rem; line-height: 1.35; }
+.langkah__bantu, .langkah__ringkas { margin: 0; font-size: .88rem; color: var(--text-2); }
+.langkah__galat { margin: 0 var(--sp-5) var(--sp-3); }
+.langkah-opsi { display: grid; gap: var(--sp-3); }
+.langkah-opsi--2 { grid-template-columns: 1fr 1fr; }
+.langkah-opsi__tombol { display: grid; place-items: center; gap: 2px; min-height: 76px; padding: var(--sp-3); border: 2px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 1.05rem; cursor: pointer; }
+.langkah-opsi__tombol span { font-size: .8rem; color: var(--text-2); }
+.langkah-opsi__tombol:active { background: var(--brand-tint); }
+.langkah-opsi__tombol--pilih { border-color: var(--brand); background: var(--brand-tint); }
+.langkah-opsi__tombol:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.langkah-murid { display: flex; align-items: center; gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.langkah-murid input { width: 24px; height: 24px; accent-color: var(--brand); }
+.langkah-murid span { display: grid; min-width: 0; }
+.langkah-murid small { color: var(--text-2); }
+.langkah-murid--mati { opacity: .55; cursor: not-allowed; }
+.langkah__kaki .tombol { min-height: 52px; flex: 1 1 auto; }
+@media (max-width: 560px) {
+  .dlg--langkah { width: 100%; max-width: 100%; max-height: 94dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+  .langkah__badan { min-height: 320px; padding: var(--sp-4); }
+  .rute__kartu { padding: var(--sp-4); }
+  .dlg--langkah textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .langkah__bar-isi { transition: none; } }

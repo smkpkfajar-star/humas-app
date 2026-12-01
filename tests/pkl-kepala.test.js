@@ -29,3 +29,12 @@ test('itemAktif pembimbing: halaman pembimbing menyalakan Beranda', () => {
   assert.equal(K.itemAktif('pembimbing', { pathname: '/PKL/pembimbing', search: '', hash: '' }), 'beranda');
   assert.equal(K.itemAktif('admin', { pathname: '/PKL/pembimbing/', search: '', hash: '' }), '');
 });
+test('menu pembimbing: wali kelas mendapat grup "Kelas saya" di halaman yang sama; hash #kelas menyalakannya', () => {
+  assert.deepEqual(K.menuPembimbing().map((g) => g.judul), ['Pembimbing']);
+  const m = K.menuPembimbing(['XII RPL 1']);
+  assert.deepEqual(m.map((g) => g.judul), ['Pembimbing', 'Wali kelas']);
+  assert.deepEqual(m[1].item.map((i) => i.id), ['kelas']);
+  assert.equal(m[1].item[0].href, '/PKL/pembimbing/#kelas');
+  assert.equal(K.itemAktif('pembimbing', { pathname: '/PKL/pembimbing/', search: '', hash: '#kelas' }), 'kelas');
+  assert.equal(K.itemAktif('pembimbing', { pathname: '/PKL/pembimbing/', search: '', hash: '' }), 'beranda');
+});

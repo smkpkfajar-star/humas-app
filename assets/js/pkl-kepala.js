@@ -55,9 +55,11 @@
     ];
   }
 
-  /** Halaman pembimbing sedang disusun ulang: menu hanya berisi Beranda. */
-  function menuPembimbing() {
-    return [{ judul: 'Pembimbing', item: [{ id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' }] }];
+  /** Menu pembimbing: satu layar Rute hari ini; wali kelas mendapat grup sendiri "Kelas saya" (bagian di halaman yang sama). */
+  function menuPembimbing(kelasWalas) {
+    var menu = [{ judul: 'Pembimbing', item: [{ id: 'beranda', label: 'Rute hari ini', ikon: 'rumah', href: '/PKL/pembimbing/' }] }];
+    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Kelas saya', ikon: 'murid', href: '/PKL/pembimbing/#kelas' }] });
+    return menu;
   }
 
   /** id item menu yang aktif untuk lokasi {pathname, search, hash} dan peran. */
@@ -67,7 +69,10 @@
       var h = String(lok.hash || '').replace('#', '');
       return h || 'ringkasan';
     }
-    if (path.indexOf('/PKL/pembimbing') === 0) return peran === 'admin' ? '' : 'beranda';
+    if (path.indexOf('/PKL/pembimbing') === 0) {
+      if (peran === 'admin') return '';
+      return String(lok.hash || '') === '#kelas' ? 'kelas' : 'beranda';
+    }
     return '';
   }
 
