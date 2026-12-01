@@ -246,7 +246,7 @@
   }
 
   function kartu(g, beres) {
-    var st = PKLMonitor.statusTempat(g);
+    var st = PKLMonitor.statusTempat(g, hariIni());
     var k = el('article', 'tugas' + (beres ? ' tugas--beres' : ''));
 
     /* kepala: nama tempat, alamat/pendamping, jumlah murid */
@@ -492,7 +492,7 @@
     var grup = PKLMonitor.kelompokTempat(semua);
     var dgnTempat = grup.filter(function (g) { return g.kunci; });
     var tanpa = grup.filter(function (g) { return !g.kunci; })[0];
-    var urut = PKLMonitor.urutkanTugas(dgnTempat);
+    var urut = PKLMonitor.urutkanTugas(dgnTempat, hariIni());
     var tugas = urut.filter(function (g) { return !PKLMonitor.statusTempat(g).selesai; });
     var beres = urut.filter(function (g) { return PKLMonitor.statusTempat(g).selesai; });
 

@@ -169,7 +169,7 @@
   }
 
   function pilihJenisAwal() {
-    var j = PKLMonitor.jenisAwal(data.kunjungan);
+    var j = PKLMonitor.jenisAwal(data.kunjungan, hariIni());
     if (j) setRadio('jenis', j);
   }
 
@@ -198,26 +198,26 @@
     PKLMonitor.JENIS.forEach(function (j) {
       var r = document.querySelector('input[name="jenis"][value="' + j.nilai + '"]');
       if (!r) return;
-      var alasan = PKLMonitor.alasanTidakBisa(data.kunjungan, j.nilai, ubahKunjungan);
+      var alasan = PKLMonitor.alasanTidakBisa(data.kunjungan, j.nilai, ubahKunjungan, hariIni());
       r.disabled = !!alasan;
       r.parentNode.title = alasan || j.ket;
       if (alasan && r.checked) r.checked = false;
     });
-    var penuh = !ubahKunjungan && !PKLMonitor.jenisTersedia(data.kunjungan).length;
+    var penuh = !ubahKunjungan && !PKLMonitor.jenisTersedia(data.kunjungan, undefined, hariIni()).length;
     $('btn-simpan').disabled = penuh;
-    if (penuh) w.appendChild(el('p', 'kuota__penuh', 'Kuota kunjungan murid ini sudah penuh.'));
+    if (penuh) w.appendChild(el('p', 'kuota__penuh', q.penuh ? 'Kuota kunjungan murid ini sudah penuh.' : 'Belum ada jadwal kunjungan yang terbuka hari ini untuk murid ini. Hubungi superadmin bila jadwal perlu dibuka atau diperpanjang.'));
   }
 
   function renderTeman() {
     var teman = data.temanSatuTempat || [];
     var w = $('teman');
     w.textContent = '';
-    var jenis = nilaiRadio('jenis') || PKLMonitor.jenisAwal(data.kunjungan) || 'monitoring';
+    var jenis = nilaiRadio('jenis') || PKLMonitor.jenisAwal(data.kunjungan, hariIni()) || 'monitoring';
     teman.forEach(function (t) {
       var lab = el('label', 'check');
       var cb = el('input');
       cb.type = 'checkbox'; cb.value = t.id; cb.name = 'teman';
-      var alasan = PKLMonitor.alasanTidakBisa(t.kunjungan || [], jenis);
+      var alasan = PKLMonitor.alasanTidakBisa(t.kunjungan || [], jenis, undefined, hariIni());
       cb.disabled = !!alasan;
       lab.appendChild(cb);
       lab.appendChild(el('span', null, t.nama + ' (' + t.kelas + ')' + (alasan ? ' — ' + alasan : '')));

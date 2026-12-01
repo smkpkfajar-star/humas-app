@@ -292,3 +292,32 @@ test('jadwalAktif: jadwal yang sedang berlangsung, yang berikutnya, dan penamaan
   M.aturPeriode({ ...bawaan, jadwal: {} });
   assert.deepEqual(M.jadwalAktif('2026-12-01'), { ada: false, aktif: [], berikut: null });
 });
+
+test('alasanTidakBisa dengan hariIni: jadwal belum dibuka / sudah ditutup menutup jenis itu', () => {
+  M.aturPeriode({ ...bawaan, jadwal: JADWAL });
+  const kosong = [];
+  assert.equal(M.alasanTidakBisa(kosong, 'penerjunan', undefined, '2026-11-25'), '', 'sedang dibuka');
+  assert.match(M.alasanTidakBisa(kosong, 'penerjunan', undefined, '2026-12-01'), /sudah ditutup/);
+  assert.match(M.alasanTidakBisa(kosong, 'monitoring', undefined, '2026-12-01'), /baru dibuka 07\/12\/2026/);
+  assert.match(M.alasanTidakBisa(kosong, 'penarikan', undefined, '2026-12-01'), /baru dibuka/);
+  assert.equal(M.alasanTidakBisa(kosong, 'penerjunan', undefined, '2026-12-01') !== '', true);
+  assert.equal(M.alasanTidakBisa(kosong, 'penerjunan'), '', 'tanpa hariIni: hanya kuota');
+  assert.equal(M.alasanTidakBisa(kosong, 'penerjunan', 'k1', '2026-12-01'), '', 'mengubah kunjungan lama tidak terkena jadwal');
+  assert.deepEqual(M.jenisTersedia(kosong, undefined, '2026-12-01'), []);
+  assert.equal(M.jenisAwal(kosong, '2026-11-25'), 'penerjunan');
+  assert.equal(M.jenisAwal(kosong, '2026-12-01'), '');
+  M.aturPeriode({ ...bawaan, jadwal: {} });
+  assert.equal(M.alasanTidakBisa(kosong, 'monitoring', undefined, '2026-12-01'), '', 'tanpa jadwal khusus: ikut masa PKL');
+  assert.match(M.alasanTidakBisa(kosong, 'monitoring', undefined, '2027-06-01'), /sudah ditutup/);
+});
+
+test('statusTempat dengan hariIni: tutup bila tak ada jadwal terbuka untuk murid yang belum beres', () => {
+  M.aturPeriode({ ...bawaan, jadwal: JADWAL });
+  const g = { items: [{ murid: {}, kunjungan: [] }] };
+  assert.equal(M.statusTempat(g, '2026-11-25').tutup, false);
+  const st = M.statusTempat(g, '2026-12-01');
+  assert.equal(st.tutup, true);
+  assert.equal(M.labelBerikutnya(st), 'Belum ada jadwal yang terbuka');
+  assert.equal(M.statusTempat(g).tutup, false);
+  M.aturPeriode({ ...bawaan, jadwal: {} });
+});

@@ -160,23 +160,34 @@
     return x;
   }
 
-  /** '' bila jenis itu masih bisa dicatat; selain itu alasannya. */
-  function alasanTidakBisa(kunjungan, jenis, kecualiId) {
+  /**
+   * '' bila jenis itu masih bisa dicatat; selain itu alasannya.
+   * hariIni (opsional, 'YYYY-MM-DD'): jadwal jenis itu (atau masa PKL bila tak diatur) harus sedang terbuka hari ini.
+   * Tidak berlaku saat mengubah kunjungan yang sudah ada (kecualiId): database hanya memeriksa jadwal bila tanggal/jenis diubah.
+   */
+  function alasanTidakBisa(kunjungan, jenis, kecualiId, hariIni) {
     var q = kuota(kunjungan, kecualiId);
     if (q.penuh) return 'Kuota ' + q.maks + ' kunjungan sudah penuh';
     if (jenis === 'penerjunan' && q.penerjunan) return 'Penerjunan sudah dicatat';
     if (jenis === 'penarikan' && q.penarikan) return 'Penarikan sudah dicatat';
     if (jenis === 'monitoring' && q.sisaMonitoring <= 0) return 'Kuota monitoring penuh (' + q.maksMonitoring + ')';
+    if (hariIni && !kecualiId) {
+      var urutan = jenis === 'monitoring' ? q.monitoring + 1 : 0;
+      var w = jendela(jenis, urutan);
+      var nama = namaJadwal({ jenis: jenis, urutan: urutan });
+      if (hariIni < w.mulai) return 'Jadwal ' + nama.toLowerCase() + ' baru dibuka ' + tglId(w.mulai);
+      if (hariIni > w.selesai) return 'Jadwal ' + nama.toLowerCase() + ' sudah ditutup ' + tglId(w.selesai);
+    }
     return '';
   }
 
-  function jenisTersedia(kunjungan, kecualiId) {
-    return JENIS.map(function (j) { return j.nilai; }).filter(function (j) { return !alasanTidakBisa(kunjungan, j, kecualiId); });
+  function jenisTersedia(kunjungan, kecualiId, hariIni) {
+    return JENIS.map(function (j) { return j.nilai; }).filter(function (j) { return !alasanTidakBisa(kunjungan, j, kecualiId, hariIni); });
   }
 
   /** Jenis yang paling wajar untuk kunjungan berikutnya; '' bila kuota habis. */
-  function jenisAwal(kunjungan) {
-    var ada = jenisTersedia(kunjungan);
+  function jenisAwal(kunjungan, hariIni) {
+    var ada = jenisTersedia(kunjungan, undefined, hariIni);
     if (ada.indexOf('penerjunan') !== -1) return 'penerjunan';
     if (ada.indexOf('monitoring') !== -1) return 'monitoring';
     return ada.indexOf('penarikan') !== -1 ? 'penarikan' : '';
@@ -186,13 +197,14 @@
    * Ringkasan tugas satu tempat PKL (g dari kelompokTempat): kunjungan berikutnya, apakah sudah beres.
    * berikutnya: jenis yang paling banyak dibutuhkan murid di tempat itu; nomor: urutan monitoring (bila berikutnya monitoring).
    */
-  function statusTempat(g) {
+  function statusTempat(g, hariIni) {
     var hitung = { penerjunan: 0, monitoring: 0, penarikan: 0 };
     var nomor = {};
-    var semuaDiterjunkan = true, beres = true;
+    var semuaDiterjunkan = true, beres = true, adaTerbuka = false;
     (g.items || []).forEach(function (it) {
       var q = kuota(it.kunjungan);
-      var j = jenisAwal(it.kunjungan);
+      var j = jenisAwal(it.kunjungan, hariIni);
+      if (j) adaTerbuka = true;
       if (!q.penerjunan) semuaDiterjunkan = false;
       if (!(q.penarikan || q.penuh)) beres = false;
       if (j) {
@@ -206,20 +218,21 @@
     Object.keys(nomor).forEach(function (k) { if (!n || nomor[k] > nomor[n]) n = Number(k); });
     return {
       berikutnya: beres ? '' : berikutnya, nomor: berikutnya === 'monitoring' ? n : 0,
-      selesai: beres, semuaDiterjunkan: semuaDiterjunkan, terakhir: g.terakhir || '', jumlah: (g.items || []).length
+      selesai: beres, tutup: !beres && !!hariIni && !adaTerbuka, semuaDiterjunkan: semuaDiterjunkan, terakhir: g.terakhir || '', jumlah: (g.items || []).length
     };
   }
 
   function labelBerikutnya(st) {
+    if (st && st.tutup) return 'Belum ada jadwal yang terbuka';
     if (!st || !st.berikutnya) return 'Selesai';
     if (st.berikutnya === 'monitoring') return 'Monitoring ke-' + st.nomor;
     return labelJenis(st.berikutnya);
   }
 
   /** Urutan tugas: yang belum beres dulu; yang belum diterjunkan didahulukan; lalu yang paling lama tidak dikunjungi. */
-  function urutkanTugas(grup) {
+  function urutkanTugas(grup, hariIni) {
     var nama = function (g) { return String((g.tempat && g.tempat.nama) || '').toLowerCase(); };
-    var kunci = function (g) { return { g: g, st: statusTempat(g) }; };
+    var kunci = function (g) { return { g: g, st: statusTempat(g, hariIni) }; };
     return (grup || []).map(kunci).sort(function (a, b) {
       if (a.st.selesai !== b.st.selesai) return a.st.selesai ? 1 : -1;
       if (a.st.semuaDiterjunkan !== b.st.semuaDiterjunkan) return a.st.semuaDiterjunkan ? 1 : -1;

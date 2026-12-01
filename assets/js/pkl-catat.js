@@ -80,7 +80,7 @@
 
     /* ----- tanggal + jenis ----- */
     var hitungAwal = {};
-    g.items.forEach(function (it) { var j = PKLMonitor.jenisAwal(it.kunjungan); if (j) hitungAwal[j] = (hitungAwal[j] || 0) + 1; });
+    g.items.forEach(function (it) { var j = PKLMonitor.jenisAwal(it.kunjungan, hariIni); if (j) hitungAwal[j] = (hitungAwal[j] || 0) + 1; });
     var awalJenis = Object.keys(hitungAwal).sort(function (a, b) { return hitungAwal[b] - hitungAwal[a]; })[0] || 'monitoring';
 
     var kTgl = el('div', 'field');
@@ -143,11 +143,32 @@
       var j = jenis.value;
       g.items.forEach(function (it, i) {
         var q = PKLMonitor.kuota(it.kunjungan);
-        var alasan = j ? PKLMonitor.alasanTidakBisa(it.kunjungan, j) : '';
+        var alasan = j ? PKLMonitor.alasanTidakBisa(it.kunjungan, j, undefined, hariIni) : '';
         cek[i].disabled = !!alasan;
         if (alasan) cek[i].checked = false; else if (ulang) cek[i].checked = true;
         teksCek[i].nodeValue = ' ' + it.murid.nama + ' (' + it.murid.kelas + ') — ' + (alasan || q.terpakai + ' dari ' + q.maks + ' kunjungan');
       });
+      /* Jenis yang jadwalnya belum dibuka / sudah ditutup (atau kuotanya habis) untuk semua murid tidak bisa dipilih. */
+      var adaJenis = false;
+      Array.prototype.forEach.call(jenis.options, function (op) {
+        var alasanSemua = g.items.map(function (it) { return PKLMonitor.alasanTidakBisa(it.kunjungan, op.value, undefined, hariIni); });
+        var tutup = alasanSemua.every(function (a) { return !!a; });
+        op.disabled = tutup;
+        op.title = tutup ? alasanSemua[0] : '';
+        if (!tutup) adaJenis = true;
+      });
+      var pilihTutup = jenis.options[jenis.selectedIndex] && jenis.options[jenis.selectedIndex].disabled;
+      if (pilihTutup && adaJenis) {
+        for (var oi = 0; oi < jenis.options.length; oi++) if (!jenis.options[oi].disabled) { jenis.selectedIndex = oi; break; }
+        return segarkan(true);
+      }
+      var bisa = cek.some(function (c) { return !c.disabled; });
+      if (ePilih) {
+        ePilih.hidden = bisa;
+        if (!bisa) ePilih.textContent = 'Tidak ada jadwal kunjungan yang terbuka hari ini untuk murid di tempat ini. Hubungi superadmin bila jadwal perlu dibuka atau diperpanjang.';
+        else if (ePilih.textContent.indexOf('Tidak ada jadwal') === 0) ePilih.textContent = '';
+      }
+      if (simpan) simpan.disabled = !bisa;
       labelSemua();
     }
     semuaBtn.addEventListener('click', function () {
