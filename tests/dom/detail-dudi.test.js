@@ -8,7 +8,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     const guru = db.profil.find((p) => p.id === 'g1');
     const { w, d, galat } = await bukaHalaman({
       file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: guru, db,
-      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-siswa.js']
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
     });
     cek('detail murid: kerangka panel langsung ada, shimmer isi tampil', !!d.querySelector('#rel') && d.getElementById('memuat').hidden === false);
     const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
@@ -27,6 +27,43 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     d.getElementById('form-kunjungan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
     cek('detail murid: kunjungan baru tersimpan', await tunggu(() => db.kunjungan.length === jumlah + 1, 2500), galat.join(' || ') + ' ' + d.getElementById('form-error').textContent);
     cek('detail murid: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
+  }
+
+  /* ============ detail murid: Unduh PDF (kartu monitoring) ============ */
+  {
+    const db = buatDb();
+    db.log_kejadian.find((k) => k.siswa_id === 's2').tanggapan_panitia = 'Sedang dikoordinasikan.';
+    const guru = db.profil.find((p) => p.id === 'g1');
+    const { w, d, galat } = await bukaHalaman({
+      file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: guru, db,
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
+    });
+    await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+    H.tangkapPdf(w);
+    cek('detail murid: tombol Unduh PDF tampil setelah data siap', d.getElementById('pdf-halaman').hidden === false);
+    d.getElementById('pdf-halaman').click();
+    cek('detail murid: PDF bernama murid-<nama> dan sah', await tunggu(() => !!w._pdf, 10000) && /^PKL-SMK-Tamansiswa-Jetis_murid-andi_2026-12-(19|20)\.pdf$/.test(w._pdf.nama) && w._pdf.kepala === '%PDF-', w._pdf && w._pdf.nama);
+    const t = H.semuaTeksPdf(w._pdf.doc);
+    const ada = (...k) => k.every((x) => t.includes(x));
+    cek('kartu murid PDF: judul, identitas, tempat PKL, dan status penerjunan dari database', ada('Kartu Monitoring Murid', 'Identitas dan tempat PKL', 'Status penerjunan', 'Andi', 'XII RPL 1', 'CV Maju', 'Buku jurnal', 'MoU', 'BA') && t.some((x) => /Jl. Kenanga 1/.test(x)) && t.some((x) => /081234567890/.test(x)), t.slice(0, 14).join('|'));
+    cek('kartu murid PDF: riwayat kunjungan lengkap (penerjunan dan monitoring) dengan tanggal', ada('Riwayat kunjungan') && t.some((x) => /23\/11\/2026/.test(x)) && t.some((x) => /10\/12\/2026/.test(x)) && ada('Penerjunan', 'Monitoring'));
+    cek('kartu murid PDF: kartu kuota (kunjungan 2 dari 10)', ada('Kunjungan') && t.some((x) => /2 dari 10/.test(x)), t.filter((x) => /dari 10/.test(x)).join('|'));
+    cek('kartu murid PDF: bagian kejadian ada; pengesahan memuat pembimbing', ada('Kejadian penting', 'Pembimbing PKL') && t.some((x) => /Pembimbing: Sumirah/.test(x)));
+    cek('detail murid: pemberitahuan sukses tampil dan tombol pulih', await tunggu(() => /sudah diunduh/.test(d.getElementById('kabar').textContent) && d.getElementById('pdf-halaman').disabled === false, 3000), d.getElementById('kabar').textContent);
+    /* murid lain: kejadian dengan tanggapan panitia */
+    const r2 = await bukaHalaman({
+      file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s2', pengguna: guru, db,
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
+    });
+    await tunggu(() => r2.d.getElementById('isi-halaman').hidden === false, 4000);
+    H.tangkapPdf(r2.w);
+    r2.d.getElementById('pdf-halaman').click();
+    await tunggu(() => !!r2.w._pdf, 10000);
+    const t2 = H.semuaTeksPdf(r2.w._pdf.doc);
+    const g2 = H.gabungTeksPdf(r2.w._pdf.doc);
+    cek('kartu murid PDF: kejadian, bantuan, status, dan tanggapan panitia tercetak', g2.includes('Tempat PKL jauh dari rumah') && t2.includes('Ya') && g2.includes('Sedang dikoordinasikan.') && g2.includes('Koordinasi'), g2.slice(g2.indexOf('Kejadian penting'), g2.indexOf('Kejadian penting') + 300));
+    cek('kartu murid PDF: kendala dan peringatan tercetak sebagai catatan', t2.some((x) => /Perlu perhatian/.test(x)), t2.filter((x) => /perhatian/i.test(x)).join('|'));
+    cek('detail murid PDF: tanpa galat JavaScript', galat.length === 0 && r2.galat.length === 0, galat.concat(r2.galat).join(' || '));
   }
 
   /* ============ halaman publik DUDI ============ */

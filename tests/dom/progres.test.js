@@ -1,7 +1,7 @@
 const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, hasil } = H;
 
-const SKRIP = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-progres.js'];
+const SKRIP = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-progres.js']);
 const URL_PROGRES = 'https://situs.uji/PKL/pembimbing/progres/';
 const buka = (db, pengguna, query) => bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES + (query || ''), pengguna, db, skrip: SKRIP });
 const ubah = (w, el, nilai) => { el.value = nilai; el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -144,6 +144,53 @@ const kunjunganBaru = { tanggal: '2026-12-10', jenis: 'monitoring', kehadiran: '
   ubah(w, d.getElementById('f-pembimbing'), 'g2');
   cek('admin: saring per pembimbing', nama(d).sort().join(',') === 'Eko,Fani', nama(d).join(','));
   cek('tidak ada galat JavaScript (admin)', galat.length === 0, galat.join(' || '));
+
+  /* ---------- Unduh PDF ---------- */
+  const teksPdf = () => H.semuaTeksPdf(w._pdf.doc);
+  const sudah = (t, ...k) => k.every((x) => t.includes(x));
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
+  H.tangkapPdf(w);
+  cek('Progres: tombol Unduh PDF tampil setelah data siap', d.getElementById('pdf-halaman').hidden === false);
+  d.getElementById('pdf-halaman').click();
+  cek('Progres bimbingan: PDF bernama progres-bimbingan', await tunggu(() => !!w._pdf, 10000) && /_progres-bimbingan_2026-12-(19|20)\.pdf$/.test(w._pdf.nama) && w._pdf.kepala === '%PDF-', w._pdf && w._pdf.nama);
+  let tp = teksPdf();
+  cek('Progres bimbingan: judul, pembimbing, 3 murid, tiga tahap dari database', sudah(tp, 'Progres PKL Murid Bimbingan', 'Andi', 'Citra', 'Dewi') && !tp.includes('Eko') && tp.some((x) => /Pembimbing: Sumirah/.test(x)) && tp.some((x) => /1 dari 8 · terakhir 10\/12\/2026/.test(x)) && tp.includes('Belum diterjunkan'), tp.slice(0, 10).join('|'));
+  cek('Progres bimbingan: pengesahan memuat nama pembimbing', sudah(tp, 'Pembimbing PKL', 'Sumirah, S.Pd.'));
+  /* mengikuti penyaring kelas */
+  await tunggu(() => d.getElementById('pdf-halaman').disabled === false, 3000);
+  H.tangkapPdf(w);
+  ubah(w, d.getElementById('f-kelas'), 'XII RPL 1');
+  d.getElementById('pdf-halaman').click();
+  await tunggu(() => !!w._pdf, 10000);
+  tp = teksPdf();
+  cek('Progres: PDF mengikuti penyaring kelas (hanya Andi) dan mencetak penyaringnya', sudah(tp, 'Andi') && !tp.includes('Citra') && !tp.includes('Dewi') && tp.some((x) => /Penyaring: kelas XII RPL 1/.test(x)) && tp.some((x) => /Menampilkan 1 dari 3 murid/.test(x)), tp.filter((x) => /Penyaring|Menampilkan/.test(x)).join('|'));
+  /* tampilan wali kelas */
+  db = buatDb();
+  db.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' });
+  ({ w, d, galat } = await buka(db, pb(db, 'g2'), '?sebagai=walas'));
+  await siap(d);
+  H.tangkapPdf(w);
+  d.getElementById('pdf-halaman').click();
+  await tunggu(() => !!w._pdf, 10000);
+  tp = teksPdf();
+  cek('Progres kelas: PDF bernama progres-kelas, memuat kelas yang diwalasi dan murid kelas itu saja', /_progres-kelas_/.test(w._pdf.nama) && sudah(tp, 'Progres PKL Kelas yang Diwalasi', 'Andi') && !tp.includes('Eko') && tp.some((x) => /Wali kelas: XII RPL 1/.test(x)), w._pdf.nama + ' ' + tp.slice(0, 10).join('|'));
+  /* admin */
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, pb(db, 'a1')));
+  await siap(d);
+  H.tangkapPdf(w);
+  d.getElementById('pdf-halaman').click();
+  await tunggu(() => !!w._pdf, 10000);
+  tp = teksPdf();
+  cek('Progres admin: PDF progres-semua memuat 5 murid dan pengesahan bawaan', /_progres-semua_/.test(w._pdf.nama) && sudah(tp, 'Progres PKL Seluruh Murid', 'Andi', 'Citra', 'Dewi', 'Eko', 'Fani', 'Humas / Penyusun laporan'));
+  /* pembimbing tanpa murid: tombol tidak ada */
+  db = buatDb();
+  db.profil.push({ id: 'g9', nama: 'Bu Kosong', peran: 'pembimbing', nomor_induk: 'kosong', prodi: null });
+  ({ w, d, galat } = await buka(db, pb(db, 'g9')));
+  await siap(d);
+  cek('tanpa murid: tombol Unduh PDF disembunyikan', d.getElementById('pdf-halaman').hidden === true);
 
   /* ---------- gagal memuat ulang: data lama tetap tampil ---------- */
   db = buatDb();

@@ -366,7 +366,70 @@
   }
 
   function namaBerkas(jenis, hariIni) {
-    return 'PKL-SMK-Tamansiswa-Jetis_' + (jenis === 'paket' ? 'Laporan-Lengkap' : jenis) + '_' + (hariIni || hariIniLokal()) + '.pdf';
+    var id = jenis === 'paket' ? 'Laporan-Lengkap' : String(jenis == null ? '' : jenis).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'dokumen';
+    return 'PKL-SMK-Tamansiswa-Jetis_' + id + '_' + (hariIni || hariIniLokal()) + '.pdf';
+  }
+
+  /* ======================================================================
+     DOKUMEN GENERIK: dipakai tiap fitur (tabel admin, progres, tabel monitoring, beranda, detail murid)
+     spec: { id, judul, subjudul?, info?: [teks], orientasi?, bagian: [...] }  -> dokumen
+     ====================================================================== */
+  function periodeDari(p) {
+    return p && p.mulai && p.selesai ? tglPanjang(p.mulai) + ' sampai ' + tglPanjang(p.selesai) : '';
+  }
+
+  /** Lanskap bila ada tabel dengan lebih dari 6 kolom; selain itu potret. */
+  function tentukanOrientasi(bagian) {
+    var maks = 0;
+    (bagian || []).forEach(function (b) { if (b.tabel && b.tabel.kepala) maks = Math.max(maks, b.tabel.kepala.length); });
+    return maks > 6 ? 'landscape' : 'portrait';
+  }
+
+  function susunDokumen(spec, opsi) {
+    var o = Object.assign({ hariIni: hariIniLokal() }, opsi || {});
+    var bagian = (spec && spec.bagian) || [];
+    return {
+      id: (spec && spec.id) || 'dokumen', judul: (spec && spec.judul) || 'Dokumen', subjudul: (spec && spec.subjudul) || '',
+      orientasi: (spec && spec.orientasi) || tentukanOrientasi(bagian), periode: o.periode || '', dicetak: tglPanjang(o.hariIni),
+      info: ((spec && spec.info) || []).filter(Boolean), bagian: bagian
+    };
+  }
+
+  /**
+   * Satu tabel (opsional dengan kartu ringkasan dan catatan). spec: { id, judul, subjudul, info, kepala, baris, rata, lebar,
+   * kartu, catatan, kosong, nomor (bawaan true: kolom "No" otomatis), warna: { tahap, status, hari, peringatan } (indeks kolom asli) }.
+   */
+  function susunTabel(spec, opsi) {
+    var bagian = [];
+    if (spec.kartu && spec.kartu.length) bagian.push({ kartu: spec.kartu });
+    if (spec.catatan) bagian.push({ catatan: spec.catatan });
+    bagian.push(bagianTabel(spec));
+    return susunDokumen(Object.assign({}, spec, { bagian: bagian }), opsi);
+  }
+
+  /** Satu bagian berisi tabel dari spec { kepala, baris, rata, lebar, nomor, warna, kosong } (atau pesan kosong bila tanpa baris). */
+  function bagianTabel(spec) {
+    var nomor = spec.nomor !== false;
+    var geser = function (i) { return i == null ? undefined : (nomor ? i + 1 : i); };
+    var kepala = spec.kepala.slice(), rata = (spec.rata || []).slice(), lebar = (spec.lebar || []).slice();
+    var baris = (spec.baris || []).map(function (b) { return b.map(function (v) { return v == null ? '' : String(v); }); });
+    if (!baris.length) return { kosong: spec.kosong || 'Tidak ada data yang cocok.' };
+    if (nomor) {
+      kepala.unshift('No');
+      rata.unshift('tengah');
+      lebar.unshift(10);
+      baris = baris.map(function (b, i) { return [String(i + 1)].concat(b); });
+    }
+    var w = spec.warna || {};
+    return { tabel: { kepala: kepala, baris: baris, rata: rata, lebar: lebar, warnaTahap: geser(w.tahap), statusKolom: geser(w.status), hariKolom: geser(w.hari), peringatanKolom: geser(w.peringatan) } };
+  }
+
+  /** Penandatangan untuk dokumen milik pembimbing: kiri kepala sekolah (kosong), kanan pembimbing yang mencetak. */
+  function pengesahanPembimbing(nama, hariIni) {
+    return {
+      kiri: { atas: 'Mengetahui,', judul: 'Kepala ' + SEKOLAH, nama: '' },
+      kanan: { atas: hariIni ? 'Dicetak ' + tglPanjang(hariIni) : '', judul: 'Pembimbing PKL', nama: nama || '' }
+    };
   }
 
   /* ======================================================================
@@ -473,6 +536,14 @@
       doc.text(meta.join('   |   '), M.kiri, y + 11.5);
       y += 11.5;
     }
+    (lap.info || []).forEach(function (t) {
+      var bar = doc.splitTextToSize(String(t), u.w - M.kiri - M.kanan);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor.apply(doc, W.teks2);
+      doc.text(bar, M.kiri, y + 5.8);
+      y += 4.2 * bar.length + 1.6;
+    });
     doc.setDrawColor.apply(doc, W.garis);
     doc.setLineWidth(0.3);
     doc.line(M.kiri, y + 4, u.w - M.kanan, y + 4);
@@ -489,6 +560,9 @@
       if (t.lebar && t.lebar[i]) gaya[i].cellWidth = t.lebar[i];
     });
     var terakhir = t.baris.length - 1;
+    var nKolom = t.kepala.length;
+    var huruf = nKolom > 12 ? 6.6 : (nKolom > 9 ? 7.3 : (u.w > u.h ? 8 : 8.5));
+    var jarak = nKolom > 9 ? 1.6 : 2.1;
     doc.autoTable({
       startY: y,
       head: [t.kepala],
@@ -496,8 +570,8 @@
       theme: 'grid',
       tableWidth: lebarIsi,
       margin: { top: M.atas, left: M.kiri, right: M.kanan, bottom: M.bawah },
-      styles: { font: 'helvetica', fontSize: u.w > u.h ? 8 : 8.5, cellPadding: { top: 2.1, bottom: 2.1, left: 2.4, right: 2.4 }, textColor: W.teks, lineColor: W.garis, lineWidth: 0.15, valign: 'middle', overflow: 'linebreak' },
-      headStyles: { fillColor: W.merek, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: u.w > u.h ? 8 : 8.2, lineColor: W.merek, valign: 'middle' },
+      styles: { font: 'helvetica', fontSize: huruf, cellPadding: { top: jarak, bottom: jarak, left: nKolom > 9 ? 1.8 : 2.4, right: nKolom > 9 ? 1.8 : 2.4 }, textColor: W.teks, lineColor: W.garis, lineWidth: 0.15, valign: 'middle', overflow: 'linebreak' },
+      headStyles: { fillColor: W.merek, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: huruf, lineColor: W.merek, valign: 'middle' },
       alternateRowStyles: { fillColor: W.zebra },
       columnStyles: gaya,
       rowPageBreak: 'avoid',
@@ -519,6 +593,7 @@
           if (/^Belum/.test(teks) || teks === 'Proses') { s.textColor = W.merah; s.fontStyle = 'bold'; }
           else if (teks === 'Lengkap' || teks === 'Selesai') { s.textColor = W.hijau; s.fontStyle = 'bold'; }
         }
+        if (/Terlambat/.test(teks)) { s.textColor = W.merah; s.fontStyle = 'bold'; }
         if (teks === 'Belum' || teks === 'Belum pernah') { s.textColor = W.teks2; s.fontStyle = 'italic'; }
       }
     });
@@ -543,30 +618,37 @@
     return y;
   }
 
-  /** Blok pengesahan di akhir dokumen. */
+  /**
+   * Blok pengesahan di akhir dokumen. o.pengesahan: 'tanpa' | { kiri: {atas, judul, nama}, kanan: {atas, judul, nama} };
+   * bila tidak diisi: Kepala sekolah (kiri) dan Humas / penyusun (kanan) dengan nama dari o.kepala dan o.humas.
+   */
   function gambarPengesahan(doc, y, o, tanggal) {
+    if (o.pengesahan === 'tanpa') return y;
     var u = ukuran(doc);
+    var cfg = o.pengesahan || {};
+    var kiri = cfg.kiri || { atas: 'Mengetahui,', judul: 'Kepala ' + SEKOLAH, nama: o.kepala };
+    var kanan = cfg.kanan || { atas: tanggal ? 'Dicetak ' + tanggal : '', judul: 'Humas / Penyusun laporan', nama: o.humas };
     y = ruang(doc, y + 4, 46);
     var lebar = (u.w - M.kiri - M.kanan) / 2;
-    var blok = function (x, atas, judul, nama) {
+    var blok = function (x, c) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       doc.setTextColor.apply(doc, W.teks);
-      doc.text(atas, x, y + 4);
-      doc.text(judul, x, y + 8.6);
+      doc.text(c.atas || '', x, y + 4);
+      doc.text(c.judul || '', x, y + 8.6);
       doc.setDrawColor.apply(doc, W.teks2);
       doc.setLineWidth(0.25);
       doc.line(x, y + 31, x + lebar - 16, y + 31);
       doc.setFont('helvetica', 'bold');
-      doc.text(nama || '', x, y + 35.4);
-      if (!nama) { doc.setFont('helvetica', 'normal'); doc.setTextColor.apply(doc, W.teks2); doc.text('Nama dan tanda tangan', x, y + 35.4); }
+      doc.text(c.nama || '', x, y + 35.4);
+      if (!c.nama) { doc.setFont('helvetica', 'normal'); doc.setTextColor.apply(doc, W.teks2); doc.text('Nama dan tanda tangan', x, y + 35.4); }
     };
-    blok(M.kiri, 'Mengetahui,', 'Kepala ' + SEKOLAH, o.kepala);
-    blok(M.kiri + lebar, tanggal ? 'Dicetak ' + tanggal : '', 'Humas / Penyusun laporan', o.humas);
+    blok(M.kiri, kiri);
+    blok(M.kiri + lebar, kanan);
     return y + 40;
   }
 
-  function gambarHeaderFooter(doc, i, total, judul, logo, tanggal) {
+  function gambarHeaderFooter(doc, i, total, judul, logo, tanggal, oleh) {
     var u = ukuran(doc);
     var x = M.kiri;
     if (logo && logo.url) {
@@ -593,7 +675,8 @@
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor.apply(doc, W.teks2);
-    doc.text('Dibuat otomatis oleh Superapp Humas' + (tanggal ? ' · ' + tanggal : '') + ' · Dokumen internal sekolah', M.kiri, u.h - 7.6);
+    var pencetak = oleh ? ' · dicetak oleh ' + String(oleh).slice(0, 34) : '';
+    doc.text('Dibuat otomatis oleh Superapp Humas' + pencetak + (tanggal ? ' · ' + tanggal : '') + ' · Dokumen internal sekolah', M.kiri, u.h - 7.6);
     doc.text('Halaman ' + i + ' dari ' + total, u.w - M.kanan, u.h - 7.6, { align: 'right' });
   }
 
@@ -703,7 +786,7 @@
     for (var i = 1; i <= total; i++) {
       if (model.paket && i === 1) continue;
       doc.setPage(i);
-      gambarHeaderFooter(doc, i, total, judulHalaman[i], o.logo, model.dicetak);
+      gambarHeaderFooter(doc, i, total, judulHalaman[i], o.logo, model.dicetak, o.oleh);
     }
     doc.setProperties({
       title: model.judul + ' — ' + SEKOLAH, subject: 'Laporan pemantauan Praktik Kerja Lapangan (PKL)',
@@ -760,7 +843,47 @@
     });
   }
 
+  /** Menyusun, membuat, dan mengunduh PDF dari spesifikasi generik (lihat susunDokumen/susunTabel). */
+  function unduhDokumen(spec, opsi) {
+    var o = opsi || {};
+    return Promise.all([muatPustaka(), muatLogo()]).then(function (hasil) {
+      var model = spec && spec.bagian ? susunDokumen(spec, o) : susunTabel(spec, o);
+      var doc = buatPdf(model, Object.assign({}, o, { logo: o.logo || hasil[1] }));
+      var nama = namaBerkas(model.id, o.hariIni);
+      doc.save(nama);
+      return { nama: nama, halaman: doc.getNumberOfPages() };
+    });
+  }
+
+  /**
+   * Menghubungkan tombol "Unduh PDF" di sebuah halaman. ambil() mengembalikan (atau menjanjikan)
+   * { jenis, data, opsi } untuk laporan bawaan, atau { spec, opsi } untuk dokumen generik.
+   * pesan(teks, galat) menampilkan hasilnya. Tombol dinonaktifkan selama PDF dibuat.
+   */
+  function hubungkanTombol(tombol, ambil, pesan) {
+    var label = tombol.querySelector('span') || tombol;
+    tombol.addEventListener('click', function () {
+      if (tombol.disabled) return;
+      var awal = label.textContent;
+      tombol.disabled = true;
+      label.textContent = 'Menyiapkan…';
+      Promise.resolve().then(ambil).then(function (req) {
+        var o = Object.assign({ hariIni: hariIniLokal() }, req.opsi || {});
+        return req.jenis ? unduh(req.jenis, req.data, o) : unduhDokumen(req.spec, o);
+      }).then(function (h) {
+        if (pesan) pesan('PDF "' + h.nama + '" (' + h.halaman + ' halaman) sudah diunduh.', false);
+      }).catch(function (err) {
+        if (pesan) pesan(err && err.message ? err.message : 'PDF belum bisa dibuat. Coba lagi.', true);
+      }).then(function () {
+        tombol.disabled = false;
+        label.textContent = awal;
+      });
+    });
+  }
+
   return {
+    susunDokumen: susunDokumen, susunTabel: susunTabel, bagianTabel: bagianTabel, unduhDokumen: unduhDokumen, hubungkanTombol: hubungkanTombol,
+    periodeDari: periodeDari, pengesahanPembimbing: pengesahanPembimbing, tentukanOrientasi: tentukanOrientasi, hariIniLokal: hariIniLokal,
     JENIS: JENIS, URUTAN_PAKET: URUTAN_PAKET, BATAS_HARI: BATAS_HARI, LIB: LIB,
     susun: susun, namaBerkas: namaBerkas, tglPanjang: tglPanjang, perMurid: perMurid, persen: persen,
     buatPdf: buatPdf, muatPustaka: muatPustaka, muatLogo: muatLogo, unduh: unduh, pustakaSiap: pustakaSiap

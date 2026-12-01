@@ -191,3 +191,93 @@ test('murid tanpa data kunjungan: acuanHari kosong (tidak ikut terurut sebagai y
   assert.equal(baris('s5', { hariIni: '2030-01-01' }).acuanHari, null);
   assert.equal(baris('s3', { hariIni: '2026-12-24' }).acuanHari, 31);
 });
+
+/* ---------- isi PDF tabel monitoring ---------- */
+const urutPrioritas = (hariIni) => T.urutkan(g(hariIni), 'prioritas');
+const pdf = (daftar, o) => T.spesifikasiPdf(daftar, Object.assign({ tab: 'monitoring', peran: 'pembimbing', kunjunganAda: true, syarat: '', jumlahSemua: 5, urut: 'Prioritas kunjungan', pembimbing: 'Bu Sumirah' }, o || {}));
+
+test('PDF tab Monitoring: kolom sama dengan layar (tanpa Aksi), baris mengikuti daftar yang diberikan', () => {
+  const sp = pdf(urutPrioritas('2027-01-10'));
+  assert.equal(sp.id, 'tabel-monitoring');
+  assert.deepEqual(sp.kepala, ['Nama', 'Kelas', 'Tempat PKL', 'Tahap', 'Penerjunan', 'Monitoring', 'Kunjungan terakhir', 'Berikutnya', 'Status PKL', 'Kendala', 'Tindak lanjut']);
+  assert.equal(sp.baris.length, 5);
+  assert.ok(sp.baris.every((b) => b.length === sp.kepala.length));
+  assert.deepEqual(sp.baris.map((b) => b[0]), ['Citra', 'Dewi', 'Andi', 'Fani', 'Eko'], 'urutan prioritas dipertahankan');
+});
+
+test('PDF: teks sel memuat hari sejak terakhir dan penanda terlambat', () => {
+  const sp = pdf(urutPrioritas('2027-01-10'));
+  const baris = (n) => sp.baris.find((b) => b[0] === n);
+  assert.deepEqual(baris('Andi'), ['Andi', 'XII RPL 1', 'CV Maju', 'Sedang monitoring', '23/11/2026', '2 dari 8', '10/12/2026 (31 hari lalu) · Terlambat', 'Monitoring ke-3', 'Sudah mulai PKL', '', '']);
+  assert.equal(baris('Dewi')[2], '—', 'tempat kosong');
+  assert.equal(baris('Dewi')[6], 'Belum pernah · Terlambat sejak mulai PKL');
+  assert.equal(baris('Dewi')[4], 'Belum');
+  assert.equal(baris('Eko')[3], 'Sudah ditarik');
+  assert.equal(baris('Eko')[6], '19/12/2026 (22 hari lalu)');
+  assert.equal(baris('Citra')[10], '', 'tindak lanjut kosong tetap kosong');
+  assert.equal(baris('Citra')[9], 'Jarak jauh');
+});
+
+test('PDF: murid tanpa data kunjungan ditandai "—" pada kolom kunjungan, bukan nol palsu', () => {
+  const fani = pdf(urutPrioritas('2027-01-10')).baris.find((b) => b[0] === 'Fani');
+  assert.deepEqual(fani.slice(3, 8), ['—', '—', '—', '—', '—']);
+});
+
+test('PDF: kartu ringkasan menghitung baris yang diekspor (bukan seluruh data) dan menandai peringatan', () => {
+  const semua = pdf(urutPrioritas('2027-01-10')).kartu;
+  assert.deepEqual(semua.map((k) => k[0]), ['Murid', 'Terlambat dikunjungi', 'Belum diterjunkan', 'Sedang monitoring', 'Sudah ditarik']);
+  assert.deepEqual(semua.map((k) => k[1]), [5, 3, 1, 2, 1]);
+  assert.equal(semua[1][2], true);
+  const sebagian = pdf(T.saring(urutPrioritas('2027-01-10'), { tindak: 'terlambat' }), { syarat: 'Terlambat dikunjungi (> 30 hari)' }).kartu;
+  assert.deepEqual(sebagian.map((k) => k[1]), [3, 3, 1, 2, 0]);
+});
+
+test('PDF: keterangan penyaring, pembimbing, dan jumlah dari database ikut tercetak', () => {
+  const sp = pdf(T.saring(urutPrioritas(), { kelas: 'XII RPL 1' }), { syarat: 'kelas XII RPL 1' });
+  assert.deepEqual(sp.info, ['Pembimbing: Bu Sumirah', 'Penyaring: kelas XII RPL 1', 'Menampilkan 1 dari 5 murid · urutan: Prioritas kunjungan.']);
+  assert.deepEqual(pdf([], { pembimbing: '', jumlahSemua: 0 }).info, ['Menampilkan 0 dari 0 murid · urutan: Prioritas kunjungan.']);
+  assert.match(pdf([]).kosong, /Tidak ada murid/);
+});
+
+test('PDF: judul menurut peran; kolom Pembimbing hanya untuk admin; warna tahap menunjuk kolom Tahap', () => {
+  assert.equal(pdf(g()).judul, 'Tabel Monitoring Murid Bimbingan');
+  const admin_ = pdf(g(), { peran: 'admin', pembimbing: '' });
+  assert.equal(admin_.judul, 'Tabel Monitoring Seluruh Murid');
+  assert.deepEqual(admin_.kepala.slice(0, 4), ['Nama', 'Kelas', 'Pembimbing', 'Tempat PKL']);
+  assert.equal(admin_.kepala[admin_.warna.tahap], 'Tahap');
+  assert.equal(pdf(g()).kepala[pdf(g()).warna.tahap], 'Tahap');
+});
+
+test('PDF tab Berkas: kolom berkas, tanggal terformat, tanpa kartu kunjungan', () => {
+  const sp = pdf(g(), { tab: 'berkas' });
+  assert.equal(sp.id, 'tabel-berkas');
+  assert.equal(sp.judul, 'Berkas Penerjunan Murid');
+  assert.deepEqual(sp.kepala, ['Nama', 'Kelas', 'Buku jurnal', 'Tgl ambil jurnal', 'Tgl mulai PKL', 'Penyerahan resmi', 'Tgl penyerahan', 'MoU', 'BA', 'BPJS (panitia)']);
+  assert.deepEqual(sp.kartu, [['Murid', 5]]);
+  assert.deepEqual(sp.baris.find((b) => b[0] === 'Andi'), ['Andi', 'XII RPL 1', 'Sudah', '', '', '', '', 'Sudah TTD dan kembali', 'Sudah', 'Terdaftar']);
+  assert.equal(sp.warna.tahap, undefined);
+  const ber = T.gabung(tabel.map((t) => Object.assign({}, t, { tgl_ambil_jurnal: '2026-11-20' })), progres, { hariIni: HARI_INI, mulai: MULAI });
+  assert.equal(pdf(ber, { tab: 'berkas' }).baris[0][3], '20/11/2026');
+});
+
+test('PDF: data kunjungan belum tersedia -> hanya kartu Murid dan kolom kunjungan "—"', () => {
+  const tanpa = T.gabung(tabel, [], { hariIni: HARI_INI, mulai: MULAI });
+  const sp = pdf(tanpa, { kunjunganAda: false });
+  assert.deepEqual(sp.kartu, [['Murid', 5]]);
+  assert.ok(sp.baris.every((b) => b[3] === '—'));
+});
+
+test('PDF: teks berbahaya tetap berupa string biasa, tidak ada yang hilang', () => {
+  const nakal = T.gabung([Object.assign({}, tabel[0], { nama: '<b>Andi</b>"\'&\n(x)\\', kendala: '=1+1' })], progres, { hariIni: HARI_INI, mulai: MULAI });
+  const baris = pdf(nakal).baris[0];
+  assert.equal(baris[0], '<b>Andi</b>"\'&\n(x)\\');
+  assert.equal(baris[9], '=1+1');
+});
+
+test('teksPdf: sel biasa dan kosong', () => {
+  const b = g()[0];
+  assert.equal(T.teksPdf(b, { k: 'kelas' }), 'XII RPL 1');
+  assert.equal(T.teksPdf({ nama: '' }, { k: 'nama' }), '—');
+  assert.equal(T.teksPdf({ kendala: null }, { k: 'kendala' }), '');
+  assert.equal(T.teksPdf({ tgl_mulai_pkl: '2026-11-23' }, { k: 'tgl_mulai_pkl' }), '23/11/2026');
+});

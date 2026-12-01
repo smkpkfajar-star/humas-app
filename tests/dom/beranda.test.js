@@ -7,7 +7,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const { w, d, galat } = await bukaHalaman({
     file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: guru, db,
     skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js',
-      'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-beranda.js']
+      'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js'].concat(H.PDF_LIB, ['assets/js/pkl-beranda.js'])
   });
   // pkl-data.js memerlukan PKLAuth: sudah tersedia sebelum skrip dijalankan
 
@@ -102,11 +102,24 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   cek('tombol menu HP membuka laci', d.body.classList.contains('rel-buka'));
 
   cek('tidak ada galat JavaScript selama seluruh skenario', galat.length === 0, galat.join(' || '));
+  /* ---------- Unduh PDF beranda (murid bimbingan dan status kunjungan) ---------- */
+  H.tangkapPdf(w);
+  cek('Beranda: tombol Unduh PDF tampil setelah data siap', d.getElementById('pdf-halaman').hidden === false);
+  d.getElementById('pdf-halaman').click();
+  cek('Beranda: PDF bernama beranda-bimbingan dan sah', await tunggu(() => !!w._pdf, 10000) && /_beranda-bimbingan_2026-12-(19|20)\.pdf$/.test(w._pdf.nama) && w._pdf.kepala === '%PDF-', w._pdf && w._pdf.nama);
+  const tb = H.semuaTeksPdf(w._pdf.doc);
+  const ada = (...k) => k.every((x) => tb.includes(x));
+  cek('Beranda PDF: judul, pembimbing, tempat PKL, dan murid bimbingan dari database', ada('Murid Bimbingan dan Status Kunjungan', 'PT Sinar', 'CV Maju', 'Andi', 'Citra', 'Dewi') && tb.some((x) => /Pembimbing: Sumirah/.test(x)), tb.slice(0, 12).join('|'));
+  const gb = H.gabungTeksPdf(w._pdf.doc);
+  cek('Beranda PDF: kartu ringkasan, status tahap, dan alasan "perlu perhatian"', ['Murid bimbingan', 'Perlu perhatian', 'Sedang monitoring', 'BPJS belum terdaftar', 'Ada kendala yang belum ditindaklanjuti'].every((x) => gb.includes(x)), gb.slice(0, 500));
+  cek('Beranda PDF: bagian kelas yang diwalasi tidak ada untuk pembimbing biasa', !tb.includes('Kelas yang saya walasi'));
+  cek('Beranda PDF: pengesahan memuat pembimbing; pemberitahuan sukses tampil', ada('Pembimbing PKL') && await tunggu(() => /sudah diunduh/.test(d.getElementById('kabar').textContent), 3000), d.getElementById('kabar').textContent);
+
   /* ---------- wali kelas: bagian tersendiri di beranda ---------- */
   cek('pembimbing biasa (bukan wali kelas): bagian "Kelas yang saya walasi" tidak muncul', d.getElementById('walas').hidden === true);
 
   const SKRIP_BERANDA = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js',
-    'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-beranda.js'];
+    'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js'].concat(H.PDF_LIB, ['assets/js/pkl-beranda.js']);
   const bukaBeranda = (db2, id) => bukaHalaman({ file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: db2.profil.find((p) => p.id === id), db: db2, skrip: SKRIP_BERANDA });
 
   const dbW = buatDb();
@@ -117,6 +130,11 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   cek('wali kelas: bagian "Kelas yang saya walasi" muncul', await tunggu(() => dw.getElementById('walas').hidden === false && dw.querySelectorAll('#walas-daftar .tugas').length === 1, 4000));
   const kw = dw.querySelectorAll('#walas-daftar .tugas');
   cek('satu kartu untuk kelas yang diwalasi', kw.length === 1 && /XII RPL 1/.test(kw[0].textContent), kw.length);
+  H.tangkapPdf(wali.w);
+  dw.getElementById('pdf-halaman').click();
+  await tunggu(() => !!wali.w._pdf, 10000);
+  const tw = wali.w._pdf ? H.semuaTeksPdf(wali.w._pdf.doc) : [];
+  cek('Beranda wali kelas: PDF memuat bagian "Kelas yang saya walasi" dan kelasnya', ['Kelas yang saya walasi', 'XII RPL 1', 'Belum diterjunkan', 'Sedang monitoring', 'Sudah ditarik'].every((x) => tw.includes(x)), tw.slice(0, 14).join('|'));
   const tk = kw[0].textContent.replace(/\s+/g, ' ');
   cek('kartu menghitung tiga tahap kelas (1 murid: sudah ditarik)', /1 murid/.test(tk) && /1 dari 1 sudah diterjunkan/.test(tk) && /0 belum diterjunkan · 0 sedang monitoring · 1 sudah ditarik/.test(tk), tk);
   const tautan = kw[0].querySelector('a.tombol');

@@ -205,4 +205,31 @@ async function bukaHalaman({ file, url, skrip, pengguna, db }) {
 function ketik(w, el, nilai) { el.value = nilai; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); }
 function klik(w, el) { el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); }
 
-module.exports = { ROOT, SEKARANG, HARI_INI, hasil, cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik };
+/* ---------- PDF: pustaka dan pembaca isi (jsPDF menyimpan operator halaman sebelum dikompres) ---------- */
+const PDF_LIB = ['assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'assets/js/pkl-laporan.js'];
+/** Mengganti save() agar PDF tidak diunduh, tetapi ditangkap di w._pdf = { nama, doc, halaman, kepala }. */
+function tangkapPdf(w) {
+  w._pdf = null;
+  w.jspdf.jsPDF.API.save = function (nama) {
+    w._pdf = { nama, doc: this, halaman: this.getNumberOfPages(), kepala: Buffer.from(this.output('arraybuffer')).slice(0, 5).toString() };
+    return this;
+  };
+}
+function itemTeksPdf(doc, halaman) {
+  const mentah = (doc.internal.pages[halaman] || []).join('\n');
+  const item = [];
+  const re = /\(((?:\\.|[^\\()])*)\)/g;
+  let m;
+  while ((m = re.exec(mentah))) item.push(m[1].replace(/\\([()\\])/g, '$1'));
+  return item;
+}
+function semuaTeksPdf(doc) {
+  let semua = [];
+  for (let i = 1; i <= doc.getNumberOfPages(); i++) semua = semua.concat(itemTeksPdf(doc, i));
+  return semua;
+}
+
+/** Seluruh teks PDF digabung jadi satu kalimat (sel yang panjang dipecah ke beberapa baris di PDF). */
+function gabungTeksPdf(doc) { return semuaTeksPdf(doc).join(' ').replace(/\s+/g, ' '); }
+
+module.exports = { gabungTeksPdf, ROOT, SEKARANG, HARI_INI, hasil, cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, PDF_LIB, tangkapPdf, itemTeksPdf, semuaTeksPdf };

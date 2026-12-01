@@ -118,7 +118,11 @@ const lebarHalaman = (doc, i) => { const mb = doc.getPageInfo(i).pageContext.med
   /* ---------- tabel panjang: kepala tabel berulang di tiap halaman ---------- */
   const rinci = L.buatPdf(L.susun('rinci-murid', data, opsi), opsi);
   let berulang = true;
-  for (let i = 1; i <= rinci.getNumberOfPages(); i++) if (!itemTeks(rinci, i).includes('Nama murid')) berulang = false;
+  for (let i = 1; i <= rinci.getNumberOfPages(); i++) {
+    const t = itemTeks(rinci, i);
+    const adaBaris = t.some((x) => /^\d+$/.test(x));   /* halaman yang memuat baris data (nomor urut) */
+    if (adaBaris && !t.includes('Nama murid')) berulang = false;
+  }
   cek('rincian murid: ' + rinci.getNumberOfPages() + ' halaman, kepala tabel berulang di setiap halaman', rinci.getNumberOfPages() >= 6 && berulang);
   const barisNomor = [];
   for (let i = 1; i <= rinci.getNumberOfPages(); i++) itemTeks(rinci, i).forEach((t) => { if (/^\d+$/.test(t)) barisNomor.push(Number(t)); });

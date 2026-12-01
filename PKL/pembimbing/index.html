@@ -56,11 +56,14 @@
         <p class="kabar" id="kabar" role="status" hidden></p>
 
         <section class="beranda" aria-labelledby="h-sapa">
-            <header class="beranda__kepala banner" id="kepala" hidden>
+            <header class="beranda__kepala banner banner--aksi" id="kepala" hidden>
+<div class="banner__teks">
                 <p class="beranda__tanggal" id="tanggal-hari"></p>
                 <h1 id="h-sapa" class="section-title">Halo</h1>
                 <p class="admin-sub" id="ringkas-teks"></p>
-            </header>
+</div>
+<div class="banner__tindakan"><button type="button" class="tombol tombol--pdf" id="pdf-halaman" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Unduh PDF</span></button></div>
+</header>
 
             <div class="memuat" id="memuat">
                 <div class="memuat__kepala" aria-hidden="true"><span class="skel skel--teks skel--w20"></span><span class="skel skel--judul"></span><span class="skel skel--teks skel--w40"></span></div>
@@ -136,6 +139,7 @@
     <script src="/assets/js/pkl-kepala.js"></script>
     <script src="/assets/js/pkl-saring.js"></script>
     <script src="/assets/js/pkl-walas.js"></script>
+    <script src="/assets/js/pkl-laporan.js"></script>
     <script src="/assets/js/pkl-beranda.js"></script>
 </body>
 

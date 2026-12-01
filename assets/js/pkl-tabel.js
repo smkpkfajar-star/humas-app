@@ -211,6 +211,58 @@
   /** Teks "n hari lalu" / "hari ini". */
   function teksHariLalu(hari) { return hari == null ? '' : (hari === 0 ? 'hari ini' : hari + ' hari lalu'); }
 
+  var RATA_TENGAH = { kelas: 1, tahap: 1, penerjunan_tgl: 1, monitoring: 1, buku_jurnal: 1, tgl_ambil_jurnal: 1, tgl_mulai_pkl: 1, penyerahan_resmi: 1, tgl_penyerahan: 1, mou: 1, ba: 1, bpjs: 1 };
+
+  /** Teks satu sel untuk PDF; sama dengan yang tampil di layar. */
+  function teksPdf(b, k) {
+    var tanpa = !b.adaKunjungan;
+    switch (k.k) {
+      case 'tahap': return tanpa ? '—' : LABEL_TAHAP[b.tahap];
+      case 'penerjunan_tgl': return tanpa ? '—' : (b.penerjunan_tgl ? tglId(b.penerjunan_tgl) : 'Belum');
+      case 'monitoring': return tanpa ? '—' : b.monitoring_jumlah + (b.monitoring_maks ? ' dari ' + b.monitoring_maks : '');
+      case 'terakhir':
+        if (tanpa) return '—';
+        if (!b.terakhir) return b.terlambat ? 'Belum pernah · Terlambat sejak mulai PKL' : 'Belum pernah';
+        return tglId(b.terakhir) + ' (' + teksHariLalu(b.hariTerakhir) + ')' + (b.terlambat ? ' · Terlambat' : '');
+      case 'berikutnya': return b.berikutnya || '—';
+      default: break;
+    }
+    var v = b[k.k];
+    if (v == null || v === '') return /^(nama|kelas|pembimbing_nama|tempat_nama)$/.test(k.k) ? '—' : '';
+    return /^tgl_/.test(k.k) ? tglId(v) : String(v);
+  }
+
+  /**
+   * Spesifikasi PDF untuk tabel yang sedang tampil (baris sudah tersaring dan terurut).
+   * o: { tab, peran, kunjunganAda, syarat (teks penyaring), jumlahSemua, urut (teks), pembimbing (nama) }.
+   */
+  function spesifikasiPdf(daftar, o) {
+    var tab = o.tab === 'berkas' ? 'berkas' : 'monitoring';
+    var kolom = kolomUntuk(tab, o.peran).filter(function (k) { return k.jenis !== 'aksi'; });
+    var h = hitungMonitoring(daftar);
+    var kartu = [['Murid', daftar.length]];
+    if (tab === 'monitoring' && o.kunjunganAda) {
+      kartu = kartu.concat([['Terlambat dikunjungi', h.terlambat, h.terlambat > 0], ['Belum diterjunkan', h.belum, h.belum > 0], ['Sedang monitoring', h.monitoring], ['Sudah ditarik', h.selesai]]);
+    }
+    var info = [];
+    if (o.pembimbing) info.push('Pembimbing: ' + o.pembimbing);
+    if (o.syarat) info.push('Penyaring: ' + o.syarat);
+    info.push('Menampilkan ' + daftar.length + ' dari ' + o.jumlahSemua + ' murid' + (tab === 'monitoring' && o.urut ? ' · urutan: ' + o.urut : '') + '.');
+    var posisi = function (k) { for (var i = 0; i < kolom.length; i++) if (kolom[i].k === k) return i; return undefined; };
+    return {
+      id: tab === 'berkas' ? 'tabel-berkas' : 'tabel-monitoring',
+      judul: tab === 'berkas' ? 'Berkas Penerjunan Murid' : (o.peran === 'admin' ? 'Tabel Monitoring Seluruh Murid' : 'Tabel Monitoring Murid Bimbingan'),
+      subjudul: tab === 'berkas' ? 'Jurnal, penyerahan, MoU, BA, dan BPJS' : 'Tahap, kunjungan terakhir, dan kunjungan berikutnya',
+      info: info, kartu: kartu,
+      kepala: kolom.map(function (k) { return k.label; }),
+      baris: daftar.map(function (b) { return kolom.map(function (k) { return teksPdf(b, k); }); }),
+      rata: kolom.map(function (k) { return RATA_TENGAH[k.k] ? 'tengah' : 'kiri'; }),
+      lebar: kolom.map(function (k) { return k.k === 'nama' ? 34 : undefined; }),
+      warna: { tahap: posisi('tahap') },
+      kosong: 'Tidak ada murid yang cocok dengan penyaring.'
+    };
+  }
+
   var tglId = S.tglId;
   var opsiKelas = S.opsiKelas;
   var opsiPembimbing = S.opsiPembimbing;
@@ -218,7 +270,7 @@
   var api = {
     KOLOM_MONITORING: KOLOM_MONITORING, KOLOM_BERKAS: KOLOM_BERKAS, OPSI_TINDAK_MONITORING: OPSI_TINDAK_MONITORING, OPSI_TINDAK_BERKAS: OPSI_TINDAK_BERKAS,
     OPSI_URUT: OPSI_URUT, LABEL_TAHAP: LABEL_TAHAP, STATUS_KOSONG: STATUS_KOSONG, BATAS_HARI: BATAS_HARI,
-    bolehUbah: bolehUbah, selisihHari: selisihHari, berikutnya: berikutnya, gabung: gabung, saring: saring, urutkan: urutkan,
+    teksPdf: teksPdf, spesifikasiPdf: spesifikasiPdf, bolehUbah: bolehUbah, selisihHari: selisihHari, berikutnya: berikutnya, gabung: gabung, saring: saring, urutkan: urutkan,
     hitungMonitoring: hitungMonitoring, adaSaring: adaSaring, kolomUntuk: kolomUntuk, teksHariLalu: teksHariLalu,
     opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, tglId: tglId
   };
@@ -502,6 +554,7 @@
     $('isi-halaman').hidden = false;
     $('kunjungan-belum').hidden = kunjunganAda;
     gabungkan();
+    $('pdf-halaman').hidden = !baris.length;
     if (!baris.length) {
       $('kosong-awal').hidden = false;
       $('saring-area').hidden = true;
@@ -558,6 +611,38 @@
       $('galat').hidden = false;
     }).then(function () { tombol.disabled = false; tombol.textContent = 'Muat ulang'; });
   }
+
+  /* ---------- Unduh PDF: isi yang sama dengan tabel yang tampil (penyaring dan urutan ikut) ---------- */
+  function pilihTeks(id) { var e = $(id); return e.options[e.selectedIndex] ? e.options[e.selectedIndex].textContent : ''; }
+
+  function teksSyarat() {
+    var sy = syaratSaring(), bagian = [];
+    if (isi(sy.kata)) bagian.push('kata "' + isi(sy.kata) + '"');
+    if (sy.kelas) bagian.push('kelas ' + sy.kelas);
+    if (sy.tahap) bagian.push(pilihTeks('f-tahap'));
+    if (sy.tindak) bagian.push(pilihTeks('f-tindak'));
+    if (sy.pembimbing) bagian.push('pembimbing ' + pilihTeks('f-pembimbing'));
+    return bagian.join('; ');
+  }
+
+  function pesanPdf(teks, err) {
+    if (err) { $('galat').textContent = teks; $('galat').hidden = false; kabar(''); } else { $('galat').hidden = true; kabar(teks); }
+  }
+
+  function ambilPdf() {
+    var L = root.PKLLaporan;
+    var hari = L.hariIniLokal();
+    var daftar = urutkan(saring(baris, syaratSaring()), $('f-urut').value);
+    var pembimbing = profilSaya.peran === 'pembimbing';
+    var periode = root.PKLData.muatPeriode ? root.PKLData.muatPeriode().catch(function () { return null; }) : Promise.resolve(null);
+    return periode.then(function (p) {
+      return {
+        spec: spesifikasiPdf(daftar, { tab: tab, peran: profilSaya.peran, kunjunganAda: kunjunganAda, syarat: teksSyarat(), jumlahSemua: baris.length, urut: pilihTeks('f-urut'), pembimbing: pembimbing ? profilSaya.nama : '' }),
+        opsi: { hariIni: hari, periode: L.periodeDari(p), oleh: profilSaya.nama, pengesahan: pembimbing ? L.pengesahanPembimbing(profilSaya.nama, hari) : undefined }
+      };
+    });
+  }
+  if (root.PKLLaporan) root.PKLLaporan.hubungkanTombol($('pdf-halaman'), ambilPdf, pesanPdf);
 
   $('cari').addEventListener('input', gambar);
   ['f-kelas', 'f-tahap', 'f-tindak', 'f-pembimbing', 'f-urut'].forEach(function (id) { $(id).addEventListener('change', gambar); });

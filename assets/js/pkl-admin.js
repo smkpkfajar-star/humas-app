@@ -1116,6 +1116,7 @@
     $('tabel-area').hidden = aktif === 'ringkasan' || !!AREA[aktif];
     Object.keys(AREA).forEach(function (k) { $(AREA[k]).hidden = aktif !== k; });
     $('btn-tambah').hidden = !BISA_TAMBAH[aktif];
+    $('pdf-halaman').hidden = aktif === 'pengaturan' || aktif === 'ekspor';
     if (aktif === 'ringkasan') { gambarRingkas(); return; }
     if (aktif === 'pengaturan') { gambarPengaturan(); return; }
     if (aktif === 'plot') { gambarPlot(); return; }
@@ -1507,6 +1508,52 @@
 
   /* ---------- Ekspor PDF ---------- */
   var KUNCI_PENANDATANGAN = 'pkl-ekspor-penandatangan';
+  var profilAdmin = null;
+
+  /** Spesifikasi PDF untuk tab data: kolom dan baris yang sama dengan tabel dan unduhan CSV (semua baris tersaring, bukan satu halaman). */
+  function spesifikasiTab(tab) {
+    var total = (data[tab.sumber || tab.id] || []).length;
+    var info = [];
+    var kata = $('f-cari').value.trim();
+    if (kata) info.push('Pencarian: "' + kata + '"');
+    var def = SARING[tab.id];
+    if (def && tabSaring) {
+      var o = def.opsi.filter(function (x) { return x[0] === tabSaring; })[0];
+      info.push('Penyaring: ' + (o ? o[1] : tabSaring));
+    }
+    info.push('Menampilkan ' + barisAktif.length + ' dari ' + total + ' baris di database.');
+    return {
+      id: 'data-' + tab.id, judul: { riwayat: 'Riwayat Perubahan Data', dudi: 'Data DUDI', laporan: 'Data Laporan Siswa' }[tab.id] || 'Data ' + tab.judul, subjudul: KETERANGAN[tab.id] || '', info: info,
+      kartu: [['Baris dalam PDF', barisAktif.length], ['Total di database', total]],
+      kepala: tab.kolom.map(function (k) { return k[0]; }), baris: barisAktif
+    };
+  }
+
+  function spesifikasiPlot() {
+    var filter = $('plot-saring').value, kata = $('plot-cari').value.trim();
+    var daftar = daftarPlot(filter, kata);
+    var info = [];
+    if (filter) info.push('Pembimbing: ' + ((konteks.profil[filter] || {}).nama || ''));
+    if (kata) info.push('Pencarian: "' + kata + '"');
+    info.push('Menampilkan ' + daftar.length + ' dari ' + data.siswa.length + ' murid.');
+    return {
+      id: 'data-plot', judul: 'Plot Murid ke Pembimbing', subjudul: KETERANGAN.plot || '', info: info,
+      kartu: [['Murid dalam PDF', daftar.length], ['Total murid', data.siswa.length]],
+      kepala: ['Murid', 'Kelas', 'Pembimbing saat ini', 'Tempat PKL'],
+      baris: daftar.map(function (s) { return [s.nama, s.kelas, (konteks.profil[s.pembimbing_id] || {}).nama || '', (konteks.tempat[s.tempat_id] || {}).nama || '']; })
+    };
+  }
+
+  /** Permintaan PDF untuk tab yang sedang dibuka: laporan bawaan (ringkasan, rekap, dst.) atau tabel datanya. */
+  function ambilPdfAdmin() {
+    var ttd = bacaPenandatangan();
+    var opsi = { hariIni: hariIniLokal(), kepala: ttd.kepala, humas: ttd.humas, oleh: profilAdmin && profilAdmin.nama, periode: root.PKLLaporan.periodeDari(data.periode) };
+    var jenis = { ringkasan: 'ringkasan', walas: 'walas', bantuan: 'kejadian', pengingat: 'pengingat' }[aktif];
+    if (aktif === 'pengingat') opsi.batasHari = ambangHari;
+    if (aktif === 'rekap') jenis = rekapBentuk === 'murid' ? 'rinci-murid' : 'rekap-' + rekapBentuk;
+    if (jenis) return { jenis: jenis, data: data, opsi: opsi };
+    return { spec: aktif === 'plot' ? spesifikasiPlot() : spesifikasiTab(tabAktif()), opsi: opsi };
+  }
 
   function bacaPenandatangan() {
     try { var o = JSON.parse(root.localStorage.getItem(KUNCI_PENANDATANGAN) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -1627,6 +1674,14 @@
   }
 
   /* ---------- Plot pembimbing ---------- */
+  /** Murid yang cocok dengan penyaring plot (pembimbing dan kata pencarian); dipakai tampilan dan PDF. */
+  function daftarPlot(filter, kata) {
+    return data.siswa.filter(function (s) {
+      if (filter && s.pembimbing_id !== filter) return false;
+      return cocok([s.nama, s.kelas, (konteks.profil[s.pembimbing_id] || {}).nama || '', (konteks.tempat[s.tempat_id] || {}).nama || ''], kata);
+    });
+  }
+
   function gambarPlot() {
     var pb = pilihanPembimbing(data);
     var tujuan = $('plot-tujuan'), saring = $('plot-saring');
@@ -1640,11 +1695,7 @@
     });
     tujuan.value = tujuanLama; saring.value = saringLama;
 
-    var kata = $('plot-cari').value, filter = saring.value;
-    var daftar = data.siswa.filter(function (s) {
-      if (filter && s.pembimbing_id !== filter) return false;
-      return cocok([s.nama, s.kelas, (konteks.profil[s.pembimbing_id] || {}).nama || '', (konteks.tempat[s.tempat_id] || {}).nama || ''], kata);
-    });
+    var daftar = daftarPlot(saring.value, $('plot-cari').value);
     var semuaDaftar = daftar;
     var pgp = root.PKLHalaman.potong(semuaDaftar, halP, ukuran);
     halP = pgp.info.halaman;
@@ -1757,6 +1808,7 @@
   api.mulai = function () {
     $('f-cari').addEventListener('input', function () { hal = 1; gambar(); });
     $('unduh').addEventListener('click', unduh);
+    if (root.PKLLaporan) root.PKLLaporan.hubungkanTombol($('pdf-halaman'), ambilPdfAdmin, function (teks, galat) { kabar(teks, galat); });
     $('btn-tambah').addEventListener('click', function () { if (BISA_TAMBAH[aktif]) dialogTambah(aktif); });
     $('plot-cari').addEventListener('input', function () { halP = 1; gambarPlot(); });
     $('plot-saring').addEventListener('change', function () { halP = 1; gambarPlot(); });
@@ -1784,6 +1836,7 @@
       gambar();
     });
     root.PKLAuth.wajibPeran('admin').then(function (profil) {
+      profilAdmin = profil;
       root.PKLKepala.pasang(profil);
       muat();
     });

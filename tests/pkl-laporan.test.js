@@ -236,3 +236,93 @@ test('buatPdf tanpa pustaka memberi galat yang jelas (tidak diam)', () => {
   assert.throws(() => L.buatPdf(sus('ringkasan')), /Pustaka PDF belum dimuat/);
   assert.equal(L.pustakaSiap(), false);
 });
+
+/* ---------- dokumen generik (dipakai tiap fitur) ---------- */
+const spec = (o) => Object.assign({ id: 'uji', judul: 'Judul Uji', kepala: ['Nama', 'Nilai'], baris: [['a', 1], ['b', 2]] }, o || {});
+
+test('susunTabel: kolom "No" otomatis, nomor urut, lebar dan perataan ikut bergeser', () => {
+  const dok = L.susunTabel(spec({ rata: ['kiri', 'kanan'], lebar: [30], warna: { tahap: 1, status: 0 } }), opsi);
+  const t = dok.bagian.find((b) => b.tabel).tabel;
+  assert.deepEqual(t.kepala, ['No', 'Nama', 'Nilai']);
+  assert.deepEqual(t.baris, [['1', 'a', '1'], ['2', 'b', '2']]);
+  assert.deepEqual(t.rata, ['tengah', 'kiri', 'kanan']);
+  assert.deepEqual(t.lebar, [10, 30]);
+  assert.equal(t.warnaTahap, 2, 'indeks kolom asli 1 -> 2 setelah kolom No');
+  assert.equal(t.statusKolom, 1);
+  assert.equal(t.hariKolom, undefined);
+});
+
+test('susunTabel: nomor:false tidak menambah kolom dan tidak menggeser indeks', () => {
+  const t = L.susunTabel(spec({ nomor: false, warna: { tahap: 1 } }), opsi).bagian.find((b) => b.tabel).tabel;
+  assert.deepEqual(t.kepala, ['Nama', 'Nilai']);
+  assert.equal(t.warnaTahap, 1);
+  assert.deepEqual(t.baris[0], ['a', '1']);
+});
+
+test('susunTabel: nilai kosong menjadi string kosong, angka menjadi teks, data asli tidak diubah', () => {
+  const asli = [['x', null], [undefined, 0]];
+  const t = L.susunTabel(spec({ baris: asli }), opsi).bagian.find((b) => b.tabel).tabel;
+  assert.deepEqual(t.baris, [['1', 'x', ''], ['2', '', '0']]);
+  assert.deepEqual(asli, [['x', null], [undefined, 0]]);
+});
+
+test('susunTabel: tanpa baris -> pesan kosong (tanpa tabel) dengan teks bawaan atau milik halaman', () => {
+  assert.equal(L.susunTabel(spec({ baris: [] }), opsi).bagian.at(-1).kosong, 'Tidak ada data yang cocok.');
+  assert.equal(L.susunTabel(spec({ baris: [], kosong: 'Belum ada murid.' }), opsi).bagian.at(-1).kosong, 'Belum ada murid.');
+  assert.ok(!L.susunTabel(spec({ baris: [] }), opsi).bagian.some((b) => b.tabel));
+});
+
+test('susunTabel: urutan bagian kartu, catatan, lalu tabel; info dan periode terbawa', () => {
+  const dok = L.susunTabel(spec({ kartu: [['Baris', 2]], catatan: 'Catatan', info: ['Pembimbing: X', '', null, 'Penyaring: y'], subjudul: 'Sub' }), Object.assign({ periode: '1 A sampai 2 B' }, opsi));
+  assert.deepEqual(dok.bagian.map((b) => Object.keys(b)[0]), ['kartu', 'catatan', 'tabel']);
+  assert.deepEqual(dok.info, ['Pembimbing: X', 'Penyaring: y'], 'baris info kosong dibuang');
+  assert.equal(dok.periode, '1 A sampai 2 B');
+  assert.equal(dok.dicetak, '20 Desember 2026');
+  assert.equal(dok.subjudul, 'Sub');
+});
+
+test('orientasi: lanskap bila ada tabel lebih dari 6 kolom (kolom No ikut dihitung), selain itu potret', () => {
+  assert.equal(L.susunTabel(spec(), opsi).orientasi, 'portrait');
+  assert.equal(L.susunTabel(spec({ kepala: ['a', 'b', 'c', 'd', 'e'], baris: [['1', '2', '3', '4', '5']] }), opsi).orientasi, 'portrait', '5 + No = 6');
+  assert.equal(L.susunTabel(spec({ kepala: ['a', 'b', 'c', 'd', 'e', 'f'], baris: [['1', '2', '3', '4', '5', '6']] }), opsi).orientasi, 'landscape', '6 + No = 7');
+  assert.equal(L.susunTabel(spec({ orientasi: 'portrait', kepala: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], baris: [['1', '2', '3', '4', '5', '6', '7']] }), opsi).orientasi, 'portrait', 'pilihan eksplisit menang');
+  assert.equal(L.tentukanOrientasi([]), 'portrait');
+  assert.equal(L.tentukanOrientasi(undefined), 'portrait');
+});
+
+test('susunDokumen: bagian bebas dipakai apa adanya; bawaan judul dan id bila tak diisi', () => {
+  const bag = [{ judul: 'A', tabel: { kepala: ['x'], baris: [['1']] } }];
+  const dok = L.susunDokumen({ bagian: bag }, opsi);
+  assert.equal(dok.judul, 'Dokumen');
+  assert.equal(dok.id, 'dokumen');
+  assert.equal(dok.bagian, bag);
+  assert.deepEqual(L.susunDokumen(undefined, opsi).bagian, []);
+});
+
+test('bagianTabel: dipakai bersama halaman; kosong bila tanpa baris', () => {
+  assert.deepEqual(L.bagianTabel({ kepala: ['K', 'V'], baris: [['a', 'b']], nomor: false }).tabel.baris, [['a', 'b']]);
+  assert.equal(L.bagianTabel({ kepala: ['K'], baris: [], kosong: 'Kosong.' }).kosong, 'Kosong.');
+  assert.equal(L.bagianTabel({ kepala: ['K'] }).kosong, 'Tidak ada data yang cocok.');
+});
+
+test('periodeDari dan pengesahanPembimbing', () => {
+  assert.equal(L.periodeDari({ mulai: '2026-11-23', selesai: '2027-05-23' }), '23 November 2026 sampai 23 Mei 2027');
+  assert.equal(L.periodeDari(null), '');
+  assert.equal(L.periodeDari({ mulai: '2026-11-23' }), '');
+  const p = L.pengesahanPembimbing('Bu Sumirah', '2026-12-20');
+  assert.deepEqual(p.kiri, { atas: 'Mengetahui,', judul: 'Kepala SMK Tamansiswa Jetis', nama: '' });
+  assert.deepEqual(p.kanan, { atas: 'Dicetak 20 Desember 2026', judul: 'Pembimbing PKL', nama: 'Bu Sumirah' });
+  assert.equal(L.pengesahanPembimbing().kanan.nama, '');
+});
+
+test('namaBerkas: id disanitasi (huruf kecil, hanya a-z0-9 dan strip), dipotong, dan tidak pernah kosong', () => {
+  const nama = (id) => L.namaBerkas(id, '2026-12-20');
+  assert.equal(nama('murid-Andi Pratama'), 'PKL-SMK-Tamansiswa-Jetis_murid-andi-pratama_2026-12-20.pdf');
+  assert.equal(nama('../../etc/passwd'), 'PKL-SMK-Tamansiswa-Jetis_etc-passwd_2026-12-20.pdf', 'tidak ada garis miring atau titik');
+  assert.equal(nama('<b>x</b>"\'&'), 'PKL-SMK-Tamansiswa-Jetis_b-x-b_2026-12-20.pdf');
+  assert.equal(nama('!!!'), 'PKL-SMK-Tamansiswa-Jetis_dokumen_2026-12-20.pdf');
+  assert.equal(nama(undefined), 'PKL-SMK-Tamansiswa-Jetis_dokumen_2026-12-20.pdf');
+  assert.ok(nama('a'.repeat(300)).length < 110);
+  assert.match(nama('data-profil'), /^PKL-SMK-Tamansiswa-Jetis_data-profil_/);
+  assert.doesNotMatch(nama('x y/z\\w'), /[\\/ ]/);
+});

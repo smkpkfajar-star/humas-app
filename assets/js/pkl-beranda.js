@@ -396,6 +396,8 @@
   function renderWalas(kelas, baris) {
     var ringkas = PKLWalas.gabungKelas(kelas, baris);
     kelasWalasSaya = ringkas.map(function (k) { return k.kelas; });
+    walasRingkas = ringkas;
+    tampilTombolPdf();
     $('walas').hidden = !ringkas.length;
     $('walas-galat').hidden = true;
     var d = $('walas-daftar');
@@ -409,6 +411,7 @@
   /** Penetapan wali kelas ada tetapi progresnya gagal dimuat: tampilkan, jangan disembunyikan. */
   function renderWalasGalat(kelas, err) {
     kelasWalasSaya = kelas.slice();
+    walasRingkas = [];
     $('walas').hidden = false;
     judulWalas(kelas.length);
     $('walas-daftar').textContent = '';
@@ -427,13 +430,61 @@
     if (peranSaya !== 'pembimbing' || !PKLData.progresPkl || !PKLData.kelasWalasSaya) return Promise.resolve();
     var opsi = segar ? { segar: true } : undefined;
     return PKLData.kelasWalasSaya(opsi).then(function (kelas) {
-      if (!kelas.length) { $('walas').hidden = true; return; }
+      if (!kelas.length) { $('walas').hidden = true; walasRingkas = []; return; }
       return PKLData.progresPkl(opsi).then(
         function (baris) { renderWalas(kelas, baris); },
         function (err) { renderWalasGalat(kelas, err); }
       );
-    }).catch(function () { $('walas').hidden = true; });
+    }).catch(function () { $('walas').hidden = true; walasRingkas = []; });
   }
+
+  /* ---------- Unduh PDF: murid bimbingan, status kunjungan, dan kelas yang diwalasi ---------- */
+  var namaSaya = '';
+  var walasRingkas = [];
+
+  function tampilTombolPdf() { $('pdf-halaman').hidden = !(semua.length || walasRingkas.length); }
+
+  function barisPdfMurid(it) {
+    var ks = it.kunjungan || [];
+    var q = PKLMonitor.kuota(ks);
+    var pen = ks.filter(function (k) { return (k.jenis || 'monitoring') === 'penerjunan'; }).map(function (k) { return String(k.tanggal).slice(0, 10); }).sort()[0];
+    var terbaru = PKLMonitor.terbaru(ks);
+    var tahap = q.penarikan ? 'Sudah ditarik' : (q.penerjunan || q.monitoring ? 'Sedang monitoring' : 'Belum diterjunkan');
+    var berikut = q.penarikan ? 'Selesai' : (!q.penerjunan && !q.monitoring ? 'Penerjunan' : (q.sisaMonitoring > 0 ? 'Monitoring ke-' + (q.monitoring + 1) : 'Penarikan'));
+    var m = it.murid;
+    return [it.tempat ? it.tempat.nama : 'Belum punya tempat PKL', m.nama, m.kelas || '', m.status_pkl || '', tahap, pen ? PKLSaring.tglId(pen) : 'Belum',
+      q.monitoring + ' dari ' + q.maksMonitoring, terbaru ? PKLSaring.tglId(String(terbaru.tanggal).slice(0, 10)) : 'Belum pernah', berikut, peringatan(it).join('; ')];
+  }
+
+  function ambilPdf() {
+    var L = window.PKLLaporan;
+    var hari = L.hariIniLokal();
+    var grup = PKLMonitor.kelompokTempat(semua);
+    var baris = [];
+    grup.forEach(function (g) { g.items.forEach(function (it) { baris.push(barisPdfMurid(it)); }); });
+    var perhatianN = semua.filter(function (it) { return peringatan(it).length > 0; }).length;
+    var diterjunkan = semua.filter(function (it) { var q = PKLMonitor.kuota(it.kunjungan); return q.penerjunan || q.monitoring; }).length;
+    var bagian = [{ kartu: [['Murid bimbingan', semua.length], ['Tempat PKL', grup.filter(function (g) { return g.kunci; }).length], ['Sudah diterjunkan', diterjunkan], ['Perlu perhatian', perhatianN, perhatianN > 0]] }];
+    bagian.push(Object.assign({ judul: 'Murid bimbingan dan status kunjungan' }, L.bagianTabel({
+      kepala: ['Tempat PKL', 'Murid', 'Kelas', 'Status PKL', 'Tahap', 'Penerjunan', 'Monitoring', 'Kunjungan terakhir', 'Berikutnya', 'Perlu perhatian'], baris: baris,
+      rata: ['kiri', 'kiri', 'tengah', 'kiri', 'kiri', 'tengah', 'tengah', 'tengah', 'kiri', 'kiri'], lebar: [34, 34], warna: { tahap: 4 }, kosong: 'Belum ada murid bimbingan.'
+    })));
+    if (walasRingkas.length) {
+      bagian.push(Object.assign({ judul: 'Kelas yang saya walasi' }, L.bagianTabel({
+        kepala: ['Kelas', 'Murid', 'Belum diterjunkan', 'Sedang monitoring', 'Sudah ditarik', 'Keterangan'],
+        baris: walasRingkas.map(function (k) { return [k.kelas, k.jumlah, k.belum, k.monitoring, k.selesai, k.kosong ? 'Belum ada murid yang tercatat di kelas ini' : (k.bimbinganSendiri ? k.bimbinganSendiri + ' murid juga Anda bimbing' : '')]; }),
+        rata: ['kiri', 'tengah', 'tengah', 'tengah', 'tengah', 'kiri']
+      })));
+    }
+    var periode = PKLData.muatPeriode().catch(function () { return null; });
+    return periode.then(function (p) {
+      return {
+        spec: { id: 'beranda-bimbingan', judul: 'Murid Bimbingan dan Status Kunjungan', subjudul: 'Pembimbing: ' + namaSaya, info: ['Terlambat dikunjungi bila lebih dari 30 hari sejak kunjungan terakhir.'], bagian: bagian },
+        opsi: { hariIni: hari, periode: L.periodeDari(p), oleh: namaSaya, pengesahan: peranSaya === 'pembimbing' ? L.pengesahanPembimbing(namaSaya, hari) : undefined }
+      };
+    });
+  }
+  if (window.PKLLaporan) window.PKLLaporan.hubungkanTombol($('pdf-halaman'), ambilPdf, function (teks, err) { kabar(teks, err); });
 
   function render() {
     $('memuat').hidden = true;
@@ -446,6 +497,7 @@
     var beres = urut.filter(function (g) { return PKLMonitor.statusTempat(g).selesai; });
 
     $('kosong').hidden = semua.length > 0;
+    tampilTombolPdf();
     $('ringkas-teks').textContent = semua.length
       ? semua.length + ' murid · ' + dgnTempat.length + ' tempat PKL' + (tanpa ? ' · ' + tanpa.items.length + ' murid belum punya tempat' : '')
       : 'Belum ada murid bimbingan.';
@@ -538,6 +590,7 @@
   PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
     peranSaya = profil.peran;
     idSaya = profil.id || '';
+    namaSaya = profil.nama || '';
     var nama = String(profil.nama || profil.nomor_induk || '').split(',')[0].trim();
     $('h-sapa').textContent = nama ? 'Halo, ' + nama : 'Halo';
     $('kepala').hidden = false;

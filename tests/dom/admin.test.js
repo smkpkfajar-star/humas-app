@@ -76,7 +76,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   cek('Wali kelas: mengosongkan menghapus penetapan', await tunggu(() => db.walas_kelas.length === 0, 2500), JSON.stringify(db.walas_kelas));
 
   /* ---- Ekspor PDF ---- */
-  w.jspdf.jsPDF.API.save = function (nama) { w._pdf = { nama: nama, kepala: Buffer.from(this.output('arraybuffer')).slice(0, 5).toString(), halaman: this.getNumberOfPages() }; return this; };
+  H.tangkapPdf(w);
   await buka('#ekspor');
   cek('Ekspor: area tampil dengan 10 kartu laporan dan tombol paket lengkap', lihat('ekspor-area') && d.querySelectorAll('#ekspor-daftar .ekspor-kartu').length === 10 && !!d.getElementById('ekspor-paket'), d.querySelectorAll('#ekspor-daftar .ekspor-kartu').length);
   cek('Ekspor: judul halaman dan menu "Ekspor PDF" aktif', d.getElementById('h-admin').textContent === 'Ekspor PDF' && !!d.querySelector('#rel .rel__item--aktif') && /Ekspor PDF/.test(d.querySelector('#rel .rel__item--aktif').textContent), d.getElementById('h-admin').textContent);
@@ -98,6 +98,84 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   await buka('#ekspor');
   cek('Ekspor: pindah tab lalu kembali tidak menggandakan kartu', d.querySelectorAll('#ekspor-daftar .ekspor-kartu').length === 10);
   cek('Ekspor: nama penandatangan terisi lagi dari browser', d.getElementById('ttd-kepala').value === 'Drs. Contoh Kepala');
+
+  /* ---- Unduh PDF di setiap tab (data sesuai database dan penyaring yang aktif) ---- */
+  const unduhPdf = async () => {
+    w._pdf = null;
+    klik(w, d.getElementById('pdf-halaman'));
+    await tunggu(() => !!w._pdf, 20000);
+    await tunggu(() => !d.getElementById('pdf-halaman').disabled, 8000);
+    return w._pdf;
+  };
+  const gtp = () => H.gabungTeksPdf(w._pdf.doc);
+  const ubah = (win, el, v) => { el.value = v; el.dispatchEvent(new win.Event('change', { bubbles: true })); };
+  const namaPdf = (id) => new RegExp('^PKL-SMK-Tamansiswa-Jetis_' + id + '_2026-12-(19|20)\\.pdf$');
+  for (const id of ['pengaturan', 'ekspor']) {
+    await buka('#' + id);
+    cek('PDF: tombol disembunyikan di tab ' + id + ' (bukan data)', d.getElementById('pdf-halaman').hidden === true);
+  }
+  const TAB_DATA = [
+    ['profil', 'Data Akun', 3, 3], ['siswa', 'Data Murid', 5, 5], ['tempat', 'Data Tempat PKL', 3, 3], ['kunjungan', 'Data Kunjungan', 6, 6],
+    ['kejadian', 'Data Kejadian', 2, 2], ['riwayat', 'Riwayat Perubahan Data', 2, 2], ['laporan', 'Data Laporan Siswa', 0, 0]
+  ];
+  for (const [id, judul, tampil, total] of TAB_DATA) {
+    await buka('#' + id);
+    const dapat = await unduhPdf();
+    const g = dapat ? gtp() : '';
+    cek('PDF tab ' + id + ': tombol tampil, berkas bernama data-' + id + ' dan sah', !!dapat && namaPdf('data-' + id).test(dapat.nama) && dapat.kepala === '%PDF-', dapat && dapat.nama);
+    cek('PDF tab ' + id + ': judul "' + judul + '" dan jumlah baris sama dengan database (' + tampil + ' dari ' + total + ')', g.includes(judul) && g.includes('Menampilkan ' + tampil + ' dari ' + total + ' baris di database.'), g.slice(0, 300));
+  }
+  await buka('#laporan');
+  await unduhPdf();
+  cek('PDF tab tanpa data: berisi pesan "Tidak ada data yang cocok"', gtp().includes('Tidak ada data yang cocok.'));
+  await buka('#siswa');
+  await unduhPdf();
+  let g = gtp();
+  cek('PDF Murid: kolom sama dengan tabel (Nama, Kelas, Pembimbing, Tempat PKL, Status PKL, BPJS) dan 5 murid', ['Nama', 'Kelas', 'Pembimbing', 'Tempat PKL', 'Status PKL', 'BPJS', 'Andi', 'Citra', 'Dewi', 'Eko', 'Fani', 'Sumirah, S.Pd.', 'CV Maju'].every((x) => g.includes(x)), g.slice(0, 300));
+  cek('PDF Murid: kolom tabel yang lebar (14 kolom) tetap sah dan berbentuk lanskap', (() => { const mb = w._pdf.doc.getPageInfo(1).pageContext.mediaBox; return mb.topRightX > mb.topRightY; })());
+  cek('PDF: footer menyebut pencetak dan pengesahan memakai nama tersimpan', g.includes('dicetak oleh Super Admin') && g.includes('Drs. Contoh Kepala') && g.includes('Sumirah, S.Pd.'));
+  ketik(w, d.getElementById('f-cari'), 'Andi');
+  await unduhPdf();
+  g = gtp();
+  cek('PDF Murid mengikuti pencarian: hanya Andi, dengan keterangan pencarian dan jumlah dari database', g.includes('Andi') && !g.includes('Citra') && !g.includes('Eko') && g.includes('Pencarian: "Andi"') && g.includes('Menampilkan 1 dari 5 baris di database.'), g.slice(0, 300));
+  ketik(w, d.getElementById('f-cari'), '');
+  await buka('#profil');
+  await unduhPdf();
+  g = gtp();
+  cek('PDF Akun: nama dan peran tercetak, TIDAK ada kata sandi atau hash', g.includes('Super Admin') && g.includes('Sumirah, S.Pd.') && g.includes('pembimbing') && !/encrypted|\$2[aby]\$/i.test(g), g.slice(0, 600));
+  await buka('#dudi');
+  await unduhPdf();
+  g = gtp();
+  cek('PDF Data DUDI mengikuti tab saring bawaan "Belum lengkap" (1 dari 3 tempat)', g.includes('Data DUDI') && g.includes('Penyaring: Belum lengkap') && g.includes('Menampilkan 1 dari 3 baris di database.') && g.includes('PT Sinar'), g.slice(0, 300));
+  await buka('#plot');
+  await unduhPdf();
+  g = gtp();
+  cek('PDF Plot: nama berkas data-plot, 5 murid beserta pembimbing saat ini', namaPdf('data-plot').test(w._pdf.nama) && ['Plot Murid ke Pembimbing', 'Andi', 'Eko', 'Fani', 'Pak Budi', 'Sumirah, S.Pd.', 'Menampilkan 5 dari 5 murid.'].every((x) => g.includes(x)), w._pdf.nama);
+  d.getElementById('plot-saring').value = 'g2';
+  d.getElementById('plot-saring').dispatchEvent(new w.Event('change', { bubbles: true }));
+  await unduhPdf();
+  g = gtp();
+  cek('PDF Plot mengikuti penyaring pembimbing: hanya murid Pak Budi (Eko, Fani)', g.includes('Eko') && g.includes('Fani') && !g.includes('Andi') && g.includes('Pembimbing: Pak Budi') && g.includes('Menampilkan 2 dari 5 murid.'), g.slice(0, 300));
+  d.getElementById('plot-saring').value = '';
+  d.getElementById('plot-saring').dispatchEvent(new w.Event('change', { bubbles: true }));
+  /* tab yang memakai laporan bawaan */
+  const BAWAAN = [['ringkasan', 'ringkasan', 'Ringkasan Eksekutif PKL'], ['walas', 'walas', 'Wali Kelas dan Penugasan Pembimbing'], ['bantuan', 'kejadian', 'Rekap Kejadian dan Permintaan Bantuan'], ['pengingat', 'pengingat', 'Tindak Lanjut: Belum Dikunjungi']];
+  for (const [tabId, jenis, judul] of BAWAAN) {
+    await buka('#' + tabId);
+    const dapat = await unduhPdf();
+    cek('PDF tab ' + tabId + ': memakai laporan "' + jenis + '" (' + judul + ')', !!dapat && namaPdf(jenis).test(dapat.nama) && gtp().includes(judul), dapat && dapat.nama);
+  }
+  await buka('#pengingat');
+  ubah(w, d.getElementById('pengingat-ambang'), '14');
+  await unduhPdf();
+  cek('PDF Pengingat mengikuti ambang hari yang dipilih (> 14 hari)', gtp().includes('> 14 hari'));
+  await buka('#rekap');
+  for (const [bentuk, jenis] of [['murid', 'rinci-murid'], ['kelas', 'rekap-kelas'], ['tempat', 'rekap-tempat'], ['pembimbing', 'rekap-pembimbing']]) {
+    ubah(w, d.getElementById('rekap-bentuk'), bentuk);
+    const dapat = await unduhPdf();
+    cek('PDF Rekap bentuk "' + bentuk + '": berkas ' + jenis, !!dapat && namaPdf(jenis).test(dapat.nama), dapat && dapat.nama);
+  }
+  cek('PDF admin: tidak ada galat JavaScript selama semua unduhan', galat.length === 0, galat.join(' || '));
 
   /* pustaka PDF gagal dimuat (mis. tanpa jaringan): pesan jelas, tombol pulih */
   delete w.jspdf;

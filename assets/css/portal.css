@@ -1970,3 +1970,10 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .tabs-garis[role="tablist"] { margin-bottom: var(--sp-4); }
 .skel-tabs { display: flex; align-items: flex-end; gap: var(--sp-5); min-height: 37px; margin-bottom: var(--sp-4); padding-bottom: 12px; box-sizing: border-box; border-bottom: 1px solid var(--border); }
 .skel-tabs .skel--teks { width: 110px; height: 14px; }
+
+/* ---------- Tombol "Unduh PDF" di spanduk halaman ---------- */
+.banner--aksi { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-3) var(--sp-5); }
+.banner__teks { flex: 1 1 320px; min-width: 0; }
+.banner__tindakan { flex: none; }
+.tombol--pdf svg { flex: none; }
+@media (max-width: 640px) { .banner__tindakan, .banner__tindakan .tombol { width: 100%; } }

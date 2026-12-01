@@ -2,7 +2,7 @@ const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, hasil, ROOT } = H;
 const T = require(ROOT + '/assets/js/pkl-tabel.js');
 
-const SKRIP = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-tabel.js'];
+const SKRIP = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-tabel.js']);
 const URL_TABEL = 'https://situs.uji/PKL/pembimbing/tabel/';
 const buka = (db, pengguna, hash) => bukaHalaman({ file: 'PKL/pembimbing/tabel/index.html', url: URL_TABEL + (hash || ''), pengguna, db, skrip: SKRIP });
 const ubah = (w, el, nilai) => { el.value = nilai; el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -175,6 +175,75 @@ const c = (r) => sel(r).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
   cek('admin: tab Berkas juga hanya lihat', kontrol(d.getElementById('tabel-kontrol')).length === 0);
   cek('menu "Tabel monitoring" ada di sidebar', !!d.querySelector('#rel .rel__item[href="/PKL/pembimbing/tabel/"]') && /Tabel monitoring/.test(d.querySelector('#rel .rel__item[href="/PKL/pembimbing/tabel/"]').textContent));
   cek('tidak ada galat JavaScript (admin)', galat.length === 0, galat.join(' || '));
+
+  /* ---------- Unduh PDF: isi sama dengan tabel yang tampil ---------- */
+  const has = (teks, ...kata) => kata.every((k) => teks.includes(k));
+  const ada = (teks, kata) => teks.some((t) => t.includes(kata));
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
+  H.tangkapPdf(w);
+  cek('tombol Unduh PDF tampil setelah data siap', d.getElementById('pdf-halaman').hidden === false && /Unduh PDF/.test(d.getElementById('pdf-halaman').textContent));
+  d.getElementById('pdf-halaman').click();
+  cek('klik: tombol dinonaktifkan dan bertulis "Menyiapkan…" selama PDF dibuat', d.getElementById('pdf-halaman').disabled === true && /Menyiapkan/.test(d.getElementById('pdf-halaman').textContent));
+  cek('PDF Tabel Monitoring dibuat dengan nama tabel-monitoring dan tanggal', await tunggu(() => !!w._pdf, 10000) && /^PKL-SMK-Tamansiswa-Jetis_tabel-monitoring_2026-12-(19|20)\.pdf$/.test(w._pdf.nama) && w._pdf.kepala === '%PDF-', w._pdf && w._pdf.nama);
+  let t = H.semuaTeksPdf(w._pdf.doc);
+  cek('PDF memuat judul, nama pembimbing, dan HANYA 3 murid bimbingan (dari database)', has(t, 'Tabel Monitoring Murid Bimbingan', 'Andi', 'Citra', 'Dewi') && !t.includes('Eko') && !t.includes('Fani') && ada(t, 'Pembimbing: Sumirah, S.Pd.'), t.slice(0, 12).join(' | '));
+  let gt = H.gabungTeksPdf(w._pdf.doc);
+  cek('PDF memuat tahap, kemajuan, dan tanggal yang sama dengan layar', ['Sedang monitoring', 'Belum diterjunkan', '1 dari 8', 'Monitoring ke-2', '10/12/2026', 'Belum pernah'].every((x) => gt.includes(x)), gt.slice(0, 400));
+  cek('PDF memuat keterangan jumlah dan urutan', ada(t, 'Menampilkan 3 dari 3 murid · urutan: Prioritas kunjungan'), t.filter((x) => /Menampilkan/.test(x)).join('|'));
+  cek('PDF: urutan baris sama dengan layar (Dewi, Citra, Andi)', t.indexOf('Dewi') < t.indexOf('Citra') && t.indexOf('Citra') < t.indexOf('Andi'));
+  cek('PDF: kolom pengesahan memuat nama pembimbing yang mencetak dan "Pembimbing PKL"', has(t, 'Pembimbing PKL', 'Sumirah, S.Pd.', 'Mengetahui,') && !t.includes('Humas / Penyusun laporan'));
+  cek('PDF: footer menyebut pencetak', ada(t, 'dicetak oleh Sumirah, S.Pd.'));
+  cek('pemberitahuan sukses menyebut nama berkas dan jumlah halaman, tombol pulih', await tunggu(() => /sudah diunduh/.test(d.getElementById('kabar').textContent) && d.getElementById('pdf-halaman').disabled === false, 3000) && /halaman/.test(d.getElementById('kabar').textContent) && /Unduh PDF/.test(d.getElementById('pdf-halaman').textContent), d.getElementById('kabar').textContent);
+  /* penyaring ikut: hanya yang terlambat */
+  H.tangkapPdf(w);
+  ubah(w, d.getElementById('f-tindak'), 'terlambat');
+  d.getElementById('pdf-halaman').click();
+  await tunggu(() => !!w._pdf, 10000);
+  t = H.semuaTeksPdf(w._pdf.doc);
+  cek('PDF mengikuti penyaring: hanya Dewi, keterangan penyaring dan jumlah ikut tercetak', has(t, 'Dewi') && !t.includes('Andi') && !t.includes('Citra') && ada(t, 'Penyaring: Terlambat dikunjungi (> 30 hari)') && ada(t, 'Menampilkan 1 dari 3 murid'), t.filter((x) => /Penyaring|Menampilkan/.test(x)).join('|'));
+  cek('PDF: murid terlambat ditandai di kolom kunjungan terakhir', ada(t, 'Terlambat sejak mulai PKL'));
+  /* tab Berkas */
+  await tunggu(() => d.getElementById('pdf-halaman').disabled === false, 3000);
+  ubah(w, d.getElementById('f-tindak'), '');
+  d.querySelector('#tabs-tampilan [data-tab=berkas]').click();
+  H.tangkapPdf(w);
+  d.getElementById('pdf-halaman').click();
+  await tunggu(() => !!w._pdf, 10000);
+  t = H.semuaTeksPdf(w._pdf.doc);
+  cek('PDF tab Berkas: nama tabel-berkas, judul dan kolom berkas', /_tabel-berkas_/.test(w._pdf.nama) && has(t, 'Berkas Penerjunan Murid', 'Buku jurnal', 'MoU', 'BPJS (panitia)'), w._pdf.nama);
+  cek('PDF tab Berkas: berisi 3 murid bimbingan', has(t, 'Andi', 'Citra', 'Dewi') && !t.includes('Eko'));
+  cek('tidak ada galat JavaScript (PDF pembimbing)', galat.length === 0, galat.join(' || '));
+
+  /* admin: semua murid, tanpa nama pembimbing di pengesahan */
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, pb(db, 'a1')));
+  await siap(d);
+  H.tangkapPdf(w);
+  d.getElementById('pdf-halaman').click();
+  await tunggu(() => !!w._pdf, 10000);
+  t = H.semuaTeksPdf(w._pdf.doc);
+  cek('PDF admin: judul "Seluruh Murid", 5 murid, kolom Pembimbing', has(t, 'Tabel Monitoring Seluruh Murid', 'Andi', 'Citra', 'Dewi', 'Eko', 'Fani', 'Pembimbing', 'Pak Budi'), t.slice(0, 8).join('|'));
+  cek('PDF admin: pengesahan bawaan (Kepala sekolah dan Humas), bukan pembimbing', has(t, 'Humas / Penyusun laporan') && !t.includes('Pembimbing PKL'));
+
+  /* data kunjungan belum tersedia: PDF tetap bisa dibuat */
+  db = buatDb();
+  db._progresGagal = true;
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
+  H.tangkapPdf(w);
+  d.getElementById('pdf-halaman').click();
+  cek('PDF saat data kunjungan belum tersedia tetap dibuat tanpa tahap atau penanda terlambat', await tunggu(() => !!w._pdf, 10000) && (() => { const g2 = H.gabungTeksPdf(w._pdf.doc); return g2.includes('Tabel Monitoring Murid Bimbingan') && g2.includes('Andi') && !g2.includes('Sedang monitoring') && !g2.includes('Terlambat'); })());
+
+  /* pustaka PDF gagal dimuat */
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
+  delete w.jspdf;
+  w.document.head.appendChild = (el) => { setTimeout(() => el.onerror && el.onerror(), 0); };
+  d.getElementById('pdf-halaman').click();
+  cek('pustaka PDF gagal dimuat: pesan galat jelas dan tombol pulih', await tunggu(() => /Pustaka PDF gagal dimuat/.test(d.getElementById('galat').textContent) && d.getElementById('pdf-halaman').disabled === false, 4000), d.getElementById('galat').textContent);
 
   /* ---------- migrasi belum dijalankan ---------- */
   db = buatDb();

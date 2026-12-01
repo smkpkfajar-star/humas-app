@@ -56,6 +56,7 @@
     $('tidak-ada').hidden = true;
     $('memuat').hidden = true;
     $('isi-halaman').hidden = false;
+    $('pdf-halaman').hidden = false;
     $('h-siswa').textContent = m.nama;
     $('identitas').textContent = [m.kelas, m.prodi, m.nis].filter(Boolean).join(' · ');
     var t = data.tempat;
@@ -414,6 +415,67 @@
     });
   }
 
+  /* ---------- Unduh PDF: kartu monitoring satu murid (semua data dari database) ---------- */
+  var namaSaya = '', peranSaya = '';
+  var timerKabarPdf = null;
+
+  function teksTgl(iso) { return iso ? PKLSaring.tglId(String(iso).slice(0, 10)) : ''; }
+
+  function pesanPdf(teks, err) {
+    if (err) { galat(teks); return; }
+    galat('');
+    var k = $('kabar');
+    k.textContent = teks;
+    k.hidden = false;
+    clearTimeout(timerKabarPdf);
+    timerKabarPdf = setTimeout(function () { k.hidden = true; }, 6000);
+  }
+
+  function ambilPdf() {
+    var L = window.PKLLaporan;
+    var m = data.murid, t = data.tempat, hari = L.hariIniLokal();
+    var ks = data.kunjungan.slice().sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); });
+    var kej = data.kejadian.slice().sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); });
+    var q = PKLMonitor.kuota(ks);
+    var alasan = PKLKontrol.peringatanMurid(m, ks, kej, hari);
+    var kv = function (judul, baris) { return Object.assign({ judul: judul }, L.bagianTabel({ kepala: ['Keterangan', 'Isi'], baris: baris, nomor: false, lebar: [52] })); };
+    var bagian = [{ kartu: [['Kunjungan', q.terpakai + ' dari ' + q.maks], ['Monitoring', q.monitoring + ' dari ' + q.maksMonitoring], ['Penerjunan', q.penerjunan ? 'Sudah' : 'Belum', !q.penerjunan], ['Penarikan', q.penarikan ? 'Sudah' : 'Belum']] }];
+    if (alasan.length) bagian.push({ catatan: 'Perlu perhatian: ' + alasan.join('; ') + '.' });
+    bagian.push(kv('Identitas dan tempat PKL', [
+      ['Nama', m.nama], ['Kelas', m.kelas || ''], ['Prodi', m.prodi || ''], ['NIS', m.nis || ''], ['Tempat PKL', t ? t.nama : 'Belum diisi'],
+      ['Alamat', t && t.alamat || ''], ['Kontak', t && t.kontak || ''], ['Pendamping lapangan', t && t.pendamping || ''], ['BPJS (diisi panitia)', m.bpjs || '']
+    ]));
+    bagian.push(kv('Status penerjunan', URUT_KONTROL.map(function (k) {
+      var def = PKLKontrol.KOLOM_GURU[k];
+      return [def.nama, def.jenis === 'tanggal' ? teksTgl(m[k]) : (m[k] || '')];
+    })));
+    bagian.push(Object.assign({ judul: 'Riwayat kunjungan' }, L.bagianTabel({
+      kepala: ['Tanggal', 'Jenis', 'Kehadiran', 'Penilaian', 'Catatan dan tindak lanjut'],
+      baris: ks.map(function (k) {
+        return [teksTgl(k.tanggal), PKLMonitor.labelJenis(k.jenis || 'monitoring'), PKLMonitor.labelKehadiran(k.kehadiran),
+          'Sikap: ' + PKLMonitor.labelSkala(k.sikap) + '\nKesesuaian: ' + PKLMonitor.labelSkala(k.kesesuaian),
+          [k.catatan, k.tindak_lanjut ? 'Tindak lanjut: ' + k.tindak_lanjut : ''].filter(Boolean).join('\n')];
+      }),
+      rata: ['tengah', 'kiri', 'kiri', 'kiri', 'kiri'], lebar: [22, 24, 24, 38], kosong: 'Belum pernah dikunjungi.'
+    })));
+    bagian.push(Object.assign({ judul: 'Kejadian penting' }, L.bagianTabel({
+      kepala: ['Tanggal', 'Kejadian', 'Tindakan', 'Bantuan', 'Status', 'Tanggapan panitia'],
+      baris: kej.map(function (k) { return [teksTgl(k.tanggal), k.kejadian || '', k.tindakan || '', k.butuh_bantuan ? 'Ya' : '-', k.status || '', k.tanggapan_panitia || '']; }),
+      rata: ['tengah', 'kiri', 'kiri', 'tengah', 'tengah', 'kiri'], lebar: [22, 44, 40, 16, 18], warna: { status: 4 }, kosong: 'Belum ada kejadian tercatat.'
+    })));
+    var pembimbing = peranSaya === 'pembimbing';
+    return PKLData.muatPeriode().catch(function () { return null; }).then(function (p) {
+      return {
+        spec: {
+          id: 'murid-' + m.nama, judul: 'Kartu Monitoring Murid', orientasi: 'portrait', subjudul: [m.nama, m.kelas, m.prodi].filter(Boolean).join(' · '),
+          info: [pembimbing ? 'Pembimbing: ' + namaSaya : '', t ? 'Tempat PKL: ' + t.nama : ''], bagian: bagian
+        },
+        opsi: { hariIni: hari, periode: L.periodeDari(p), oleh: namaSaya, pengesahan: pembimbing ? L.pengesahanPembimbing(namaSaya, hari) : undefined }
+      };
+    });
+  }
+  if (window.PKLLaporan) window.PKLLaporan.hubungkanTombol($('pdf-halaman'), ambilPdf, pesanPdf);
+
   bangunKontrol();
   bangunPilihan('g-jenis', 'jenis', PKLMonitor.JENIS.map(function (j) { return { nilai: j.nilai, label: j.label }; }));
   $('g-jenis').addEventListener('change', function () { if (data) renderTeman(); });
@@ -427,6 +489,8 @@
 
   PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
     PKLKepala.pasang(profil);
+    namaSaya = profil.nama || '';
+    peranSaya = profil.peran;
     if (!id) return tidakAda();
     return PKLData.muatPeriode().catch(function () { return null; }).then(function () {
       var p = PKLMonitor.ambilPeriode();

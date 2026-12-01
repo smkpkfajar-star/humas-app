@@ -51,7 +51,41 @@
     return b && b.monitoring_terakhir ? t + ' · terakhir ' + S.tglId(b.monitoring_terakhir) : t;
   }
 
+  /**
+   * Spesifikasi PDF untuk progres yang sedang tampil (baris sudah tersaring).
+   * o: { sebagai ('walas'|'bimbingan'|''), kelasWali, pembimbing (nama), syarat (teks penyaring), jumlahSemua }.
+   */
+  function spesifikasiPdf(daftar, o) {
+    var urut = (daftar || []).slice().sort(function (a, b) {
+      return String(a.kelas || '').localeCompare(String(b.kelas || ''), 'id', { numeric: true }) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id');
+    });
+    var h = hitungTahap(urut);
+    var label = {};
+    TAHAP.forEach(function (t) { label[t.nilai] = t.label; });
+    var sebagaiId = o.sebagai === 'walas' ? 'progres-kelas' : (o.sebagai === 'bimbingan' ? 'progres-bimbingan' : 'progres-semua');
+    var info = [];
+    if (o.pembimbing) info.push('Pembimbing: ' + o.pembimbing);
+    if (o.sebagai === 'walas' && o.kelasWali && o.kelasWali.length) info.push('Wali kelas: ' + o.kelasWali.join(', '));
+    if (o.syarat) info.push('Penyaring: ' + o.syarat);
+    info.push('Menampilkan ' + urut.length + ' dari ' + o.jumlahSemua + ' murid.');
+    return {
+      id: sebagaiId,
+      judul: o.sebagai === 'walas' ? 'Progres PKL Kelas yang Diwalasi' : (o.sebagai === 'bimbingan' ? 'Progres PKL Murid Bimbingan' : 'Progres PKL Seluruh Murid'),
+      subjudul: 'Penerjunan, monitoring, dan penarikan', info: info,
+      kartu: [['Murid', urut.length], [label.belum, h.belum, h.belum > 0], [label.monitoring, h.monitoring], [label.selesai, h.selesai]],
+      kepala: ['Nama', 'Kelas', 'Pembimbing', 'Tempat PKL', 'Penerjunan', 'Monitoring', 'Penarikan', 'Tahap'],
+      baris: urut.map(function (b) {
+        return [b.nama || '', b.kelas || '', b.pembimbing_nama || '', b.tempat_nama || '', b.penerjunan_tgl ? S.tglId(b.penerjunan_tgl) : 'Belum',
+          Number(b.monitoring_jumlah) > 0 ? ringkasMonitoring(b) : 'Belum' + (b.monitoring_maks ? ' (0 dari ' + b.monitoring_maks + ')' : ''),
+          b.penarikan_tgl ? S.tglId(b.penarikan_tgl) : 'Belum', label[tahap(b)]];
+      }),
+      rata: ['kiri', 'tengah', 'kiri', 'kiri', 'tengah', 'kiri', 'tengah', 'kiri'], lebar: [34], warna: { tahap: 7 },
+      kosong: 'Tidak ada murid yang cocok dengan penyaring.'
+    };
+  }
+
   var api = {
+    spesifikasiPdf: spesifikasiPdf,
     TAHAP: TAHAP, SCOPE: SCOPE, tahap: tahap, saring: saring, adaSaring: adaSaring, hitungTahap: hitungTahap,
     kelasWalas: kelasWalas, labelHubungan: labelHubungan, ringkasMonitoring: ringkasMonitoring, adaWalas: adaWalas, adaBimbingan: adaBimbingan
   };
@@ -212,6 +246,7 @@
     $('memuat').hidden = true;
     $('isi-halaman').hidden = false;
     var ada = baris.length > 0;
+    $('pdf-halaman').hidden = !ada;
     $('kosong-awal').hidden = ada;
     $('saring-area').hidden = !ada;
     $('ringkas').hidden = !ada;
@@ -231,6 +266,39 @@
       $('galat').hidden = false;
     }).then(function () { tombol.disabled = false; tombol.textContent = 'Muat ulang'; });
   }
+
+  /* ---------- Unduh PDF: isi yang sama dengan tabel yang tampil (penyaring ikut) ---------- */
+  function pilihTeks(id) { var e = $(id); return e.options[e.selectedIndex] ? e.options[e.selectedIndex].textContent : ''; }
+
+  function teksSyarat() {
+    var sy = syaratSaring(), bagian = [];
+    if (isi(sy.kata)) bagian.push('kata "' + isi(sy.kata) + '"');
+    if (sy.kelas) bagian.push('kelas ' + sy.kelas);
+    if (sy.tahap) bagian.push(pilihTeks('f-tahap'));
+    if (sy.pembimbing) bagian.push('pembimbing ' + pilihTeks('f-pembimbing'));
+    return bagian.join('; ');
+  }
+
+  function pesanPdf(teks, err) {
+    if (err) { $('galat').textContent = teks; $('galat').hidden = false; } else { $('galat').hidden = true; }
+  }
+
+  function ambilPdf() {
+    var L = root.PKLLaporan;
+    var hari = L.hariIniLokal();
+    var pembimbing = profilSaya.peran === 'pembimbing';
+    var periode = root.PKLData.muatPeriode ? root.PKLData.muatPeriode().catch(function () { return null; }) : Promise.resolve(null);
+    return periode.then(function (p) {
+      return {
+        spec: spesifikasiPdf(saring(baris, syaratSaring()), { sebagai: sebagai, kelasWali: kelasWali, pembimbing: pembimbing ? profilSaya.nama : '', syarat: teksSyarat(), jumlahSemua: baris.length }),
+        opsi: { hariIni: hari, periode: L.periodeDari(p), oleh: profilSaya.nama, pengesahan: pembimbing ? L.pengesahanPembimbing(profilSaya.nama, hari) : undefined }
+      };
+    });
+  }
+  if (root.PKLLaporan) root.PKLLaporan.hubungkanTombol($('pdf-halaman'), ambilPdf, function (teks, err) {
+    pesanPdf(teks, err);
+    if (!err) { var d = $('diperbarui'); d.title = teks; }
+  });
 
   $('cari').addEventListener('input', gambar);
   ['f-kelas', 'f-tahap', 'f-pembimbing'].forEach(function (id) { $(id).addEventListener('change', gambar); });

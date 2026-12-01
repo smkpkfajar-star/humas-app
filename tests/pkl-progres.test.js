@@ -98,3 +98,43 @@ test('normKelas: huruf kecil, spasi ujung dibuang, spasi ganda menjadi satu', ()
   assert.equal(S.normKelas(null), '');
   assert.equal(S.normKelas('\tXII RPL 1'), 'xii rpl 1');
 });
+
+/* ---------- isi PDF progres ---------- */
+const PG = require('../assets/js/pkl-progres.js');
+const spPdf = (rows, o) => PG.spesifikasiPdf(rows, Object.assign({ sebagai: 'bimbingan', jumlahSemua: rows.length, pembimbing: 'Bu Sumirah', syarat: '', kelasWali: [] }, o || {}));
+
+test('PDF progres: baris diurut kelas lalu nama; kolom dan teks sama dengan layar', () => {
+  const sp = spPdf(daftar);
+  assert.deepEqual(sp.kepala, ['Nama', 'Kelas', 'Pembimbing', 'Tempat PKL', 'Penerjunan', 'Monitoring', 'Penarikan', 'Tahap']);
+  assert.deepEqual(sp.baris.map((b) => b[0]), ['Andi', 'Citra', 'Dewi', 'Eko'], 'XII RPL 1, XII RPL 2 (Citra, Dewi), XII RPL 10 (urut alami)');
+  const andi = sp.baris.find((b) => b[0] === 'Andi');
+  assert.deepEqual(andi, ['Andi', 'XII RPL 1', 'Bu Sumirah', 'CV Maju', '23/11/2026', '2 dari 8 · terakhir 10/12/2026', 'Belum', 'Sedang monitoring']);
+  const dewi = sp.baris.find((b) => b[0] === 'Dewi');
+  assert.deepEqual(dewi.slice(4), ['23/11/2026', '8 dari 8', '20/05/2027', 'Sudah ditarik']);
+});
+
+test('PDF progres: murid tanpa kunjungan "Belum" di semua tahap; kartu menghitung tahap', () => {
+  const sp = spPdf([m('z', 'XII A', 'bimbingan')]);
+  assert.deepEqual(sp.baris[0].slice(4), ['Belum', 'Belum (0 dari 8)', 'Belum', 'Belum diterjunkan']);
+  assert.deepEqual(spPdf(daftar).kartu, [['Murid', 4], ['Belum diterjunkan', 1, true], ['Sedang monitoring', 2], ['Sudah ditarik', 1]]);
+});
+
+test('PDF progres: id, judul, dan keterangan menurut tampilan (bimbingan, kelas, admin)', () => {
+  assert.deepEqual([spPdf(daftar).id, spPdf(daftar).judul], ['progres-bimbingan', 'Progres PKL Murid Bimbingan']);
+  const wali = spPdf(daftar, { sebagai: 'walas', kelasWali: ['XII RPL 2', 'XII RPL 10'], syarat: 'kelas XII RPL 2' });
+  assert.deepEqual([wali.id, wali.judul], ['progres-kelas', 'Progres PKL Kelas yang Diwalasi']);
+  assert.ok(wali.info.includes('Wali kelas: XII RPL 2, XII RPL 10'));
+  assert.ok(wali.info.includes('Penyaring: kelas XII RPL 2'));
+  const adm = spPdf(daftar, { sebagai: '', pembimbing: '' });
+  assert.deepEqual([adm.id, adm.judul], ['progres-semua', 'Progres PKL Seluruh Murid']);
+  assert.ok(!adm.info.some((x) => /^Pembimbing:/.test(x)));
+  assert.ok(spPdf(daftar, { jumlahSemua: 9 }).info.includes('Menampilkan 4 dari 9 murid.'));
+});
+
+test('PDF progres: tidak mengubah daftar asli; tanpa baris -> pesan kosong', () => {
+  const salinan = daftar.map((x) => x.id);
+  spPdf(daftar);
+  assert.deepEqual(daftar.map((x) => x.id), salinan);
+  assert.match(spPdf([]).kosong, /Tidak ada murid/);
+  assert.equal(PG.spesifikasiPdf(undefined, { jumlahSemua: 0 }).baris.length, 0);
+});
