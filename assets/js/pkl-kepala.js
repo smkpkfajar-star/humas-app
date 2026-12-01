@@ -70,7 +70,7 @@
       { id: 'bimbingan', label: 'Checklist bimbingan', ikon: 'kunjungan', href: '/PKL/pembimbing/#bimbingan' },
       { id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: '/PKL/pembimbing/#data' }
     ] }];
-    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Kelas saya', ikon: 'kelas', href: '/PKL/pembimbing/#kelas' }] });
+    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: '/PKL/pembimbing/#kelas' }] });
     return menu;
   }
 

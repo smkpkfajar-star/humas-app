@@ -54,6 +54,24 @@ const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/p
   dl.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
   cek('data: perubahan tersimpan ke tempat PKL', await tunggu(() => db.tempat_pkl.some((t) => t.alamat === 'Jl. Uji 1'), 2500), galat.join(' || '));
   cek('checklist: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
+
+  /* ---- wali kelas: memantau PKL murid di kelasnya ---- */
+  {
+    const db2 = buatDb();
+    db2.walas_kelas.push({ kelas: 'XII DKV 1', wali_id: 'g1' });
+    const g1 = db2.profil.find((p) => p.id === 'g1');
+    const r = await bukaHalaman({ file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: g1, db: db2, skrip: SKRIP });
+    await tunggu(() => r.d.getElementById('isi-halaman').hidden === false, 4000);
+    await tunggu(() => !!r.d.querySelector('#rel .rel__item--walas'), 3000);
+    cek('wali kelas: menu Pantau kelas muncul', !!r.d.querySelector('#rel .rel__item--walas') && /Pantau kelas/.test(r.d.querySelector('#rel .rel__item--walas').textContent), r.d.getElementById('rel').textContent.slice(0, 120));
+    r.w.location.hash = '#kelas';
+    r.w.dispatchEvent(new r.w.HashChangeEvent('hashchange'));
+    await tunda(80);
+    const kep = [...r.d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
+    cek('wali kelas: tabel pantauan kelas (murid, pembimbing, tempat, penerjunan, monitoring, penarikan) tanpa kolom Aksi', /Pembimbing/.test(kep) && /Penerjunan/.test(kep) && /Monitoring/.test(kep) && /Penarikan/.test(kep) && !/Aksi/.test(kep), kep);
+    cek('wali kelas: judul Pantau PKL kelas dan ada baris murid kelasnya', /Pantau PKL kelas/.test(r.d.getElementById('h-judul').textContent) && r.d.querySelectorAll('#tabel tbody tr').length > 0, r.d.getElementById('h-judul').textContent);
+    cek('wali kelas: tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
+  }
   console.log(hasil.join('\n'));
   console.log('Lolos: ' + hasil.filter((x) => x.startsWith('LOLOS')).length + ' / ' + hasil.length);
   process.exit(hasil.some((x) => x.startsWith('GAGAL')) ? 1 : 0);

@@ -56,3 +56,17 @@ test('saring dan hitungTab: tab Semua / Belum lengkap / Lengkap dan pencarian', 
   assert.deepEqual(C.saring(baris, 'semua', 'sinar').map((b) => b.item.murid.nama), ['Citra']);
   assert.equal(C.saring(baris, 'belum', 'andi').length, 0);
 });
+
+test('centangKelas: baris progres_pkl -> centang kunjungan untuk wali kelas', () => {
+  const dasar = { penerjunan_tgl: null, monitoring_jumlah: 0, monitoring_terakhir: null, monitoring_maks: 8, penarikan_tgl: null };
+  const belum = C.centangKelas(dasar, HARI);
+  assert.deepEqual([belum.penerjunan.ya, belum.penarikan.ya, belum.lengkap, belum.terlambat], [false, false, false, false]);
+  const telat = C.centangKelas({ ...dasar, penerjunan_tgl: '2026-11-23', monitoring_jumlah: 1, monitoring_terakhir: '2026-11-25' }, HARI);
+  assert.equal(telat.penerjunan.ya, true);
+  assert.deepEqual([telat.monitoring.n, telat.monitoring.maks, telat.monitoring.sebagian], [1, 8, true]);
+  assert.equal(telat.terlambat, true);
+  assert.equal(telat.hari, 36);
+  const selesai = C.centangKelas({ penerjunan_tgl: '2026-11-23', monitoring_jumlah: 8, monitoring_terakhir: '2026-12-20', monitoring_maks: 8, penarikan_tgl: '2026-12-29' }, HARI);
+  assert.equal(selesai.lengkap, true);
+  assert.equal(selesai.terlambat, false);
+});

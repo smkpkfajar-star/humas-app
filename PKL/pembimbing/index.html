@@ -66,10 +66,18 @@
                     <button type="button" class="tab-garis" role="tab" data-tab="lengkap" aria-selected="false" tabindex="-1">Lengkap <span class="tab-garis__n">0</span></button>
                 </div>
                 <div class="saring saring--tabel">
-                    <div class="field field--cari">
-                        <label class="field__label" for="cari">Cari murid</label>
-                        <div class="field__control">
-                            <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, atau tempat PKL">
+                    <div class="saring__pilih">
+                        <div class="field field--cari">
+                            <label class="field__label" for="cari">Cari murid</label>
+                            <div class="field__control">
+                                <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, atau tempat PKL">
+                            </div>
+                        </div>
+                        <div class="field" id="kelas-pilih" hidden>
+                            <label class="field__label" for="f-kelas">Kelas</label>
+                            <div class="field__control">
+                                <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -89,10 +97,6 @@
                 <div class="tabel-bungkus" id="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel checklist murid">
                     <table class="tabel" id="tabel"></table>
                 </div>
-            </section>
-
-            <section id="kelas" class="walas-kelas" aria-label="Kelas saya" hidden>
-                <div id="kelas-isi"></div>
             </section>
         </div>
     </main>

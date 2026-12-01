@@ -2311,3 +2311,27 @@ body.panel-aktif dialog.dlg--langkah .dlg__kaki { border-radius: 0 !important; g
 @media (max-width: 560px) {
   body.panel-aktif dialog.dlg--langkah { border-radius: 12px 12px 0 0 !important; border-bottom: 0; }
 }
+
+/* ==========================================================================
+   Halaman panel pembimbing: tata letak rapi (ringkasan angka, tab, pencarian, tabel) dan jarak yang konsisten.
+   ========================================================================== */
+#bagian-tabel { display: grid; gap: var(--sp-4); min-width: 0; }
+#bagian-tabel > * { margin: 0; min-width: 0; }
+#bagian-tabel .tabs-garis { margin: 0; }
+body.panel-aktif #bagian-tabel .saring { padding: 0; border: 0; background: transparent; box-shadow: none; margin: 0; }
+body.panel-aktif #bagian-tabel .saring__pilih { display: grid; grid-template-columns: minmax(220px, 360px) minmax(160px, 240px); gap: var(--sp-4); align-items: end; }
+body.panel-aktif #bagian-tabel .field--cari { max-width: none; }
+#bagian-tabel .section-note { font-size: .8125rem; color: var(--text-2); }
+#bagian-tabel .notice { margin: 0; }
+#isi-halaman > .strip { margin-bottom: var(--sp-5); }
+#tabel .cek { white-space: nowrap; }
+#tabel .lencana { margin-left: var(--sp-2); }
+#tabel td.tabel__aksi-kolom .tombol { white-space: nowrap; }
+@media (max-width: 640px) {
+  body.panel-aktif #bagian-tabel .saring__pilih { grid-template-columns: 1fr; }
+  #isi-halaman > .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #isi-halaman > .strip .strip__sel { padding: var(--sp-3) var(--sp-2) var(--sp-3) 0; }
+  #isi-halaman > .strip .strip__nilai { font-size: 1.375rem; }
+  #isi-halaman > .strip .strip__label { font-size: .75rem; }
+  body.panel-aktif .banner .section-title { font-size: 1.375rem; }
+}
