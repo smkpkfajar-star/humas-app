@@ -166,6 +166,7 @@
       { id: 'bantuan', judul: 'Antrean bantuan' },
       { id: 'pengingat', judul: 'Pengingat kunjungan' },
       { id: 'rekap', judul: 'Rekap & cetak' },
+      { id: 'ekspor', judul: 'Ekspor PDF' },
       { id: 'profil', judul: 'Akun', kolom: [
         ['Nama', function (r) { return r.nama; }],
         ['Peran', function (r) { return r.peran; }, 'peran'],
@@ -628,18 +629,38 @@
     return peta[nilai] || (kunci === 'status_pkl' ? 'warn' : 'netral');
   }
 
+  /** Kunci pembanding kelas: huruf kecil, spasi ujung dibuang, spasi ganda jadi satu (sama dengan norm_kelas di database). */
+  function kunciKelas(k) { return String(k == null ? '' : k).trim().toLowerCase().replace(/\s+/g, ' '); }
+
   /**
    * Baris pengaturan wali kelas: semua kelas yang ada pada murid (dan kelas yang sudah punya wali
-   * tetapi sudah tidak punya murid), urut alami. -> [{ kelas, jumlah, wali_id }].
+   * tetapi sudah tidak punya murid), urut alami. Penulisan kelas yang hanya beda spasi/huruf besar-kecil
+   * dianggap satu kelas, seperti di database. label = tulisan yang paling banyak dipakai murid.
+   * -> [{ kelas, jumlah, wali_id, varian }]; varian = tulisan kelas yang tersimpan pada penetapan.
    */
   function daftarWalas(d) {
-    var jumlah = {}, wali = {};
-    (d.siswa || []).forEach(function (s) { var k = String(s.kelas == null ? '' : s.kelas).trim(); if (k) jumlah[k] = (jumlah[k] || 0) + 1; });
-    (d.walas || []).forEach(function (w) { wali[w.kelas] = w.wali_id; });
-    var kelas = Object.keys(jumlah);
-    Object.keys(wali).forEach(function (k) { if (!(k in jumlah)) kelas.push(k); });
-    return kelas.sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); })
-      .map(function (k) { return { kelas: k, jumlah: jumlah[k] || 0, wali_id: wali[k] || '' }; });
+    var grup = {};
+    var ambil = function (k) { return grup[k] || (grup[k] = { tulisan: {}, jumlah: 0, wali: '', varian: [] }); };
+    (d.siswa || []).forEach(function (s) {
+      var label = String(s.kelas == null ? '' : s.kelas).trim();
+      var key = kunciKelas(label);
+      if (!key) return;
+      var g = ambil(key);
+      g.jumlah++;
+      g.tulisan[label] = (g.tulisan[label] || 0) + 1;
+    });
+    (d.walas || []).forEach(function (w) {
+      var key = kunciKelas(w.kelas);
+      if (!key) return;
+      var g = ambil(key);
+      if (g.varian.indexOf(w.kelas) === -1) g.varian.push(w.kelas);
+      g.wali = g.wali || w.wali_id;
+    });
+    return Object.keys(grup).map(function (key) {
+      var g = grup[key];
+      var label = Object.keys(g.tulisan).sort(function (a, c) { return g.tulisan[c] - g.tulisan[a] || a.localeCompare(c, 'id'); })[0] || String(g.varian[0]).trim();
+      return { kelas: label, jumlah: g.jumlah, wali_id: g.wali || '', varian: g.varian };
+    }).sort(function (a, c) { return a.kelas.localeCompare(c.kelas, 'id', { numeric: true }); });
   }
 
   var api = {
@@ -718,6 +739,7 @@
     dudi: 'Kelengkapan data DUDI. Klik tempat untuk melengkapi, atau buat tautan agar DUDI mengisinya sendiri.',
     bantuan: 'Kejadian yang meminta bantuan panitia. Tulis tanggapan lalu tandai selesai.',
     pengingat: 'Murid yang sudah lama tidak dikunjungi, per pembimbing, dengan pesan pengingat siap salin.',
+    ekspor: 'Unduh laporan PDF siap bagikan (ringkasan, rekap, progres, wali kelas, tindak lanjut, kejadian, dan direktori DUDI). Dibuat di browser Anda.',
     rekap: 'Rekap kunjungan dan kelengkapan kontrol untuk laporan. Bisa diunduh (CSV, terbuka di Excel) atau dicetak.',
     riwayat: 'Catatan siapa menambah, mengubah, atau menghapus data. Hanya admin yang bisa melihat.',
     plot: 'Pindahkan murid ke pembimbing lain. Centang murid, pilih pembimbing tujuan, lalu pindahkan.',
@@ -1090,7 +1112,7 @@
     $('h-admin').textContent = tab.judul;
     $('admin-sub').textContent = KETERANGAN[aktif] || '';
     $('ringkas').hidden = aktif !== 'ringkasan';
-    var AREA = { plot: 'plot-area', walas: 'walas-area', pengaturan: 'pengaturan-area', bantuan: 'bantuan-area', pengingat: 'pengingat-area', rekap: 'rekap-area' };
+    var AREA = { ekspor: 'ekspor-area', plot: 'plot-area', walas: 'walas-area', pengaturan: 'pengaturan-area', bantuan: 'bantuan-area', pengingat: 'pengingat-area', rekap: 'rekap-area' };
     $('tabel-area').hidden = aktif === 'ringkasan' || !!AREA[aktif];
     Object.keys(AREA).forEach(function (k) { $(AREA[k]).hidden = aktif !== k; });
     $('btn-tambah').hidden = !BISA_TAMBAH[aktif];
@@ -1098,6 +1120,7 @@
     if (aktif === 'pengaturan') { gambarPengaturan(); return; }
     if (aktif === 'plot') { gambarPlot(); return; }
     if (aktif === 'walas') { gambarWalas(); return; }
+    if (aktif === 'ekspor') { gambarEkspor(); return; }
     if (aktif === 'bantuan') { gambarBantuan(); return; }
     if (aktif === 'pengingat') { gambarPengingat(); return; }
     if (aktif === 'rekap') { gambarRekap(); return; }
@@ -1482,6 +1505,64 @@
     }).then(function () { tombolSimpan.disabled = false; });
   }
 
+  /* ---------- Ekspor PDF ---------- */
+  var KUNCI_PENANDATANGAN = 'pkl-ekspor-penandatangan';
+
+  function bacaPenandatangan() {
+    try { var o = JSON.parse(root.localStorage.getItem(KUNCI_PENANDATANGAN) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  function simpanPenandatangan() {
+    var o = { kepala: $('ttd-kepala').value.trim(), humas: $('ttd-humas').value.trim() };
+    try { root.localStorage.setItem(KUNCI_PENANDATANGAN, JSON.stringify(o)); } catch (e) { /* tanpa penyimpanan: tetap dipakai untuk unduhan ini */ }
+    return o;
+  }
+
+  function unduhLaporan(jenis, tombol) {
+    var teksAsli = tombol.textContent;
+    var semuaTombol = document.querySelectorAll('#ekspor-area button[data-jenis]');
+    [].forEach.call(semuaTombol, function (b) { b.disabled = true; });
+    tombol.textContent = 'Menyiapkan…';
+    var o = simpanPenandatangan();
+    root.PKLLaporan.unduh(jenis, data, { hariIni: hariIniLokal(), kepala: o.kepala, humas: o.humas }).then(function (h) {
+      kabar('PDF "' + h.nama + '" (' + h.halaman + ' halaman) sudah diunduh.', false);
+    }).catch(function (err) {
+      kabar(err && err.message ? err.message : 'PDF belum bisa dibuat. Coba lagi.', true);
+    }).then(function () {
+      [].forEach.call(semuaTombol, function (b) { b.disabled = false; });
+      tombol.textContent = teksAsli;
+    });
+  }
+
+  function gambarEkspor() {
+    var daftar = $('ekspor-daftar');
+    var ada = !!root.PKLLaporan;
+    $('ekspor-belum').hidden = ada;
+    $('ekspor-isi').hidden = !ada;
+    if (!ada || daftar.childElementCount) return;
+    var ttd = bacaPenandatangan();
+    $('ttd-kepala').value = ttd.kepala || '';
+    $('ttd-humas').value = ttd.humas || '';
+    root.PKLLaporan.JENIS.forEach(function (j) {
+      var k = el('article', 'ekspor-kartu');
+      k.appendChild(el('h3', 'ekspor-kartu__judul', j.judul));
+      k.appendChild(el('p', 'ekspor-kartu__ket', j.ket));
+      var kaki = el('div', 'ekspor-kartu__kaki');
+      kaki.appendChild(el('span', 'tag', 'A4 ' + (j.orientasi === 'landscape' ? 'lanskap' : 'potret')));
+      var b = el('button', 'tombol tombol--utama', 'Unduh PDF');
+      b.type = 'button';
+      b.setAttribute('data-jenis', j.id);
+      b.setAttribute('aria-label', 'Unduh PDF: ' + j.judul);
+      b.addEventListener('click', function () { unduhLaporan(j.id, b); });
+      kaki.appendChild(b);
+      k.appendChild(kaki);
+      daftar.appendChild(k);
+    });
+    var paket = $('ekspor-paket');
+    paket.setAttribute('data-jenis', 'paket');
+    paket.addEventListener('click', function () { unduhLaporan('paket', paket); });
+    $('paket-meta').textContent = 'Berisi ' + root.PKLLaporan.URUTAN_PAKET.length + ' laporan.';
+  }
+
   /* ---------- Wali kelas ---------- */
   function gambarWalas() {
     var ada = data.walasAda !== false;
@@ -1506,7 +1587,7 @@
       var o0 = el('option', null, '— belum ditetapkan —'); o0.value = ''; pilih.appendChild(o0);
       pb.forEach(function (p) { var o = el('option', null, p[1]); o.value = p[0]; pilih.appendChild(o); });
       pilih.value = b.wali_id;
-      pilih.addEventListener('change', function () { simpanWalas(b.kelas, pilih.value, pilih); });
+      pilih.addEventListener('change', function () { simpanWalas(b.kelas, pilih.value, pilih, b.varian); });
       td.appendChild(pilih);
       r.appendChild(td);
       badan.appendChild(r);
@@ -1518,12 +1599,24 @@
     $('walas-ringkas').textContent = punya + ' dari ' + baris.length + ' kelas sudah punya wali kelas.';
   }
 
-  function simpanWalas(kelas, waliId, pilih) {
+  /**
+   * Menetapkan atau mencabut wali kelas. Penulisan kelas yang berbeda hanya spasi/huruf besar-kecil
+   * (varian) disatukan: varian lain dihapus agar satu kelas tidak punya dua penetapan.
+   */
+  function simpanWalas(kelas, waliId, pilih, varian) {
     pilih.disabled = true;
-    var q = waliId
-      ? klien().from('walas_kelas').upsert({ kelas: kelas, wali_id: waliId }, { onConflict: 'kelas' }).select('kelas')
-      : klien().from('walas_kelas').delete().eq('kelas', kelas).select('kelas');
-    Promise.resolve(q).then(function (r) {
+    var lain = (varian || []).filter(function (v) { return v !== kelas; });
+    var tabel = function () { return klien().from('walas_kelas'); };
+    var proses;
+    if (waliId) {
+      proses = Promise.resolve(lain.length ? tabel().delete().in('kelas', lain) : { error: null }).then(function (r) {
+        if (r.error) throw r.error;
+        return tabel().upsert({ kelas: kelas, wali_id: waliId }, { onConflict: 'kelas' }).select('kelas');
+      });
+    } else {
+      proses = Promise.resolve(tabel().delete().in('kelas', [kelas].concat(lain)).select('kelas'));
+    }
+    proses.then(function (r) {
       if (r.error) throw r.error;
       var p = konteks.profil[waliId];
       return selesai_(waliId ? 'Wali kelas ' + kelas + ' ditetapkan: ' + (p ? p.nama : '') + '.' : 'Wali kelas ' + kelas + ' dikosongkan.');

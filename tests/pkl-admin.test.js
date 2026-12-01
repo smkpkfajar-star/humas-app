@@ -357,9 +357,9 @@ test('daftarWalas: semua kelas dari murid + kelas lama yang masih punya wali, ur
     walas: [{ kelas: 'XII RPL 2', wali_id: 'g1' }, { kelas: 'XI LAMA', wali_id: 'g2' }]
   });
   assert.deepEqual(r, [
-    { kelas: 'XI LAMA', jumlah: 0, wali_id: 'g2' },
-    { kelas: 'XII RPL 2', jumlah: 2, wali_id: 'g1' },
-    { kelas: 'XII RPL 10', jumlah: 1, wali_id: '' }
+    { kelas: 'XI LAMA', jumlah: 0, wali_id: 'g2', varian: ['XI LAMA'] },
+    { kelas: 'XII RPL 2', jumlah: 2, wali_id: 'g1', varian: ['XII RPL 2'] },
+    { kelas: 'XII RPL 10', jumlah: 1, wali_id: '', varian: [] }
   ]);
   assert.deepEqual(A.daftarWalas({}), []);
 });
@@ -367,3 +367,18 @@ test('tab Wali kelas ada di definisi tab admin', () => {
   assert.ok(A.definisiTab().some((t) => t.id === 'walas' && t.judul === 'Wali kelas'));
 });
 
+test('daftarWalas: penulisan kelas beda spasi/huruf besar-kecil dianggap satu kelas (seperti di database)', () => {
+  const r = A.daftarWalas({
+    siswa: [{ kelas: 'XII RPL 1' }, { kelas: 'XII RPL 1' }, { kelas: 'xii  rpl 1 ' }, { kelas: 'XII DKV 1' }],
+    walas: [{ kelas: 'xii rpl 1', wali_id: 'g9' }]
+  });
+  assert.deepEqual(r.map((x) => [x.kelas, x.jumlah, x.wali_id]), [['XII DKV 1', 1, ''], ['XII RPL 1', 3, 'g9']]);
+  assert.deepEqual(r[1].varian, ['xii rpl 1'], 'tulisan tersimpan dicatat agar bisa disatukan saat disimpan');
+});
+
+test('daftarWalas: dua penetapan untuk satu kelas (tulisan berbeda) tampil sebagai satu baris', () => {
+  const r = A.daftarWalas({ siswa: [{ kelas: 'K 1' }], walas: [{ kelas: 'K 1', wali_id: 'g1' }, { kelas: 'k  1', wali_id: 'g2' }] });
+  assert.equal(r.length, 1);
+  assert.equal(r[0].wali_id, 'g1');
+  assert.deepEqual(r[0].varian, ['K 1', 'k  1']);
+});

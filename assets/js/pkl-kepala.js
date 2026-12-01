@@ -40,7 +40,7 @@
   var ITEM_PROGRES = { id: 'progres', label: 'Progres PKL', ikon: 'kunjungan', href: '/PKL/pembimbing/progres/' };
   /* Wali kelas: fitur tersendiri (grup menu sendiri) yang hanya muncul bagi pembimbing yang ditetapkan superadmin. */
   var ITEM_PROGRES_KELAS = { id: 'progres-kelas', label: 'Progres kelas', ikon: 'murid', href: '/PKL/pembimbing/progres/?sebagai=walas' };
-  var ITEM_TABEL = { id: 'tabel', label: 'Tabel kontrol', ikon: 'tabel', href: '/PKL/pembimbing/tabel/' };
+  var ITEM_TABEL = { id: 'tabel', label: 'Tabel monitoring', ikon: 'tabel', href: '/PKL/pembimbing/tabel/' };
 
   function menuAdmin() {
     var d = function (id, label, ikon) {
@@ -50,7 +50,7 @@
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
       { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat'), ITEM_PROGRES, ITEM_TABEL] },
       { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Wali kelas', 'akun'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
-      { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
+      { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('ekspor', 'Ekspor PDF', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
       { judul: 'Data layanan', item: [
         d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'murid'), d('tempat', 'Tempat PKL', 'tempat'),
         d('kunjungan', 'Kunjungan', 'kunjungan'), d('kejadian', 'Kejadian', 'kejadian'), d('laporan', 'Laporan siswa', 'laporan')

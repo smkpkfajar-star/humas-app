@@ -184,6 +184,7 @@ async function bukaHalaman({ file, url, skrip, pengguna, db }) {
   w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new w.Event('close')); };
   w.scrollTo = () => {};
+  w.HTMLCanvasElement.prototype.getContext = function () { return null; };   /* jsdom tanpa paket canvas (dipakai jsPDF saat dimuat) */
   w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {} }));
   w.URL.createObjectURL = () => 'blob:uji';
   w.URL.revokeObjectURL = () => {};

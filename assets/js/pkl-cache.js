@@ -16,7 +16,7 @@
 
   var AWALAN = 'pkl-cache:';
   /* milidetik. progres dan tabel berubah oleh kunjungan/isian; penetapan wali kelas jarang berubah. */
-  var TTL = { progres: 10 * 60 * 1000, tabel: 10 * 60 * 1000, walas: 60 * 60 * 1000 };
+  var TTL = { progres: 10 * 60 * 1000, tabel: 10 * 60 * 1000, walas: 60 * 60 * 1000, periode: 60 * 60 * 1000 };
   var TOLERANSI_JAM = 60 * 1000; /* catatan bertanggal "di masa depan" lebih dari ini dianggap rusak */
   var memori = {};
 

@@ -6,11 +6,11 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const admin = db.profil.find((p) => p.id === 'a1');
   const { w, d, galat } = await bukaHalaman({
     file: 'PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: admin, db,
-    skrip: ['assets/js/pkl-kontrol.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-admin.js']
+    skrip: ['assets/js/pkl-kontrol.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'assets/js/pkl-laporan.js', 'assets/js/pkl-admin.js']
   });
   const siap = await tunggu(() => d.getElementById('memuat').hidden === true && d.getElementById('panel').hidden === false, 4000);
   cek('panel admin selesai memuat', siap);
-  cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 17, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
+  cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 18, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
   cek('Ringkasan memuat deretan angka dan tabel progres', d.querySelectorAll('#ringkas .strip__sel').length >= 10 && !!d.querySelector('#ringkas table'), d.querySelectorAll('#ringkas .strip__sel').length + ' sel');
 
   async function buka(hash) {
@@ -74,6 +74,37 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   barisKelas('XII RPL 1').querySelector('select').value = '';
   barisKelas('XII RPL 1').querySelector('select').dispatchEvent(new w.Event('change', { bubbles: true }));
   cek('Wali kelas: mengosongkan menghapus penetapan', await tunggu(() => db.walas_kelas.length === 0, 2500), JSON.stringify(db.walas_kelas));
+
+  /* ---- Ekspor PDF ---- */
+  w.jspdf.jsPDF.API.save = function (nama) { w._pdf = { nama: nama, kepala: Buffer.from(this.output('arraybuffer')).slice(0, 5).toString(), halaman: this.getNumberOfPages() }; return this; };
+  await buka('#ekspor');
+  cek('Ekspor: area tampil dengan 10 kartu laporan dan tombol paket lengkap', lihat('ekspor-area') && d.querySelectorAll('#ekspor-daftar .ekspor-kartu').length === 10 && !!d.getElementById('ekspor-paket'), d.querySelectorAll('#ekspor-daftar .ekspor-kartu').length);
+  cek('Ekspor: judul halaman dan menu "Ekspor PDF" aktif', d.getElementById('h-admin').textContent === 'Ekspor PDF' && !!d.querySelector('#rel .rel__item--aktif') && /Ekspor PDF/.test(d.querySelector('#rel .rel__item--aktif').textContent), d.getElementById('h-admin').textContent);
+  cek('Ekspor: tiap kartu punya tombol berlabel jelas dan bentuk halaman', [...d.querySelectorAll('#ekspor-daftar .ekspor-kartu')].every((k) => /Unduh PDF/.test(k.querySelector('button').textContent) && /A4 (potret|lanskap)/.test(k.textContent) && k.querySelector('button').getAttribute('aria-label')));
+  cek('Ekspor: keterangan paket menyebut 10 laporan', /10 laporan/.test(d.getElementById('paket-meta').textContent), d.getElementById('paket-meta').textContent);
+  d.getElementById('ttd-kepala').value = 'Drs. Contoh Kepala';
+  d.getElementById('ttd-humas').value = 'Sumirah, S.Pd.';
+  klik(w, d.querySelector('button[data-jenis="progres"]'));
+  cek('Ekspor: tombol dinonaktifkan selama PDF dibuat (tidak bisa diklik dua kali)', [...d.querySelectorAll('#ekspor-area button[data-jenis]')].every((b) => b.disabled) && /Menyiapkan/.test(d.querySelector('button[data-jenis="progres"]').textContent));
+  cek('Ekspor: PDF "Progres" dibuat dan disimpan dengan nama sesuai jenis dan tanggal', await tunggu(() => !!w._pdf, 10000) && /^PKL-SMK-Tamansiswa-Jetis_progres_2026-12-(19|20)\.pdf$/.test(w._pdf.nama) && w._pdf.kepala === '%PDF-' && w._pdf.halaman >= 1, JSON.stringify(w._pdf));
+  cek('Ekspor: pemberitahuan sukses menyebut nama berkas dan jumlah halaman', await tunggu(() => /sudah diunduh/.test(d.getElementById('kabar').textContent), 3000) && /halaman/.test(d.getElementById('kabar').textContent), d.getElementById('kabar').textContent);
+  cek('Ekspor: tombol aktif kembali dan teksnya pulih', await tunggu(() => [...d.querySelectorAll('#ekspor-area button[data-jenis]')].every((b) => !b.disabled), 3000) && d.querySelector('button[data-jenis="progres"]').textContent === 'Unduh PDF');
+  cek('Ekspor: nama penandatangan diingat di browser ini', (() => { try { const o = JSON.parse(w.localStorage.getItem('pkl-ekspor-penandatangan')); return o.kepala === 'Drs. Contoh Kepala' && o.humas === 'Sumirah, S.Pd.'; } catch (e) { return false; } })());
+  w._pdf = null;
+  klik(w, d.getElementById('ekspor-paket'));
+  cek('Ekspor: paket lengkap menghasilkan satu PDF bernama "Laporan-Lengkap" dengan banyak halaman', await tunggu(() => !!w._pdf, 15000) && /Laporan-Lengkap_2026-12-(19|20)\.pdf$/.test(w._pdf.nama) && w._pdf.halaman >= 10, JSON.stringify(w._pdf));
+  await tunggu(() => [...d.querySelectorAll('#ekspor-area button[data-jenis]')].every((b) => !b.disabled), 5000);
+  await buka('#siswa');
+  await buka('#ekspor');
+  cek('Ekspor: pindah tab lalu kembali tidak menggandakan kartu', d.querySelectorAll('#ekspor-daftar .ekspor-kartu').length === 10);
+  cek('Ekspor: nama penandatangan terisi lagi dari browser', d.getElementById('ttd-kepala').value === 'Drs. Contoh Kepala');
+
+  /* pustaka PDF gagal dimuat (mis. tanpa jaringan): pesan jelas, tombol pulih */
+  delete w.jspdf;
+  w.document.head.appendChild = (el) => { setTimeout(() => el.onerror && el.onerror(), 0); };
+  klik(w, d.querySelector('button[data-jenis="dudi"]'));
+  cek('Ekspor: pustaka PDF gagal dimuat -> pesan galat jelas di pemberitahuan', await tunggu(() => /Pustaka PDF gagal dimuat/.test(d.getElementById('kabar').textContent) && d.getElementById('kabar').classList.contains('kabar--galat'), 3000), d.getElementById('kabar').textContent);
+  cek('Ekspor: setelah gagal tombol aktif kembali', [...d.querySelectorAll('#ekspor-area button[data-jenis]')].every((b) => !b.disabled));
 
   /* ---- Plot pembimbing ---- */
   await buka('#plot');

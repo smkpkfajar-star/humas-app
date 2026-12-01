@@ -39,7 +39,7 @@
     }
     var k = id + ':' + nama;
     if (!sedangMuat[k]) {
-      var p = Promise.resolve().then(ambil).then(function (data) { root.PKLCache.tulis(id, nama, data); return data; });
+      var p = Promise.resolve().then(ambil).then(function (data) { if (data != null) root.PKLCache.tulis(id, nama, data); return data; });
       var bersih = function () { delete sedangMuat[k]; };
       p.then(bersih, bersih);
       sedangMuat[k] = p;
@@ -92,12 +92,16 @@
    * Tanpa tabel/baris (migrasi belum dijalankan) dipakai nilai bawaan. Mengembalikan baris atau null.
    */
   async function muatPeriode() {
-    var r = await c().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1);
-    if (r.error || !r.data || !r.data.length) return null;
-    var p = r.data[0];
+    var p = await dariCache('periode', ambilPeriode, false);
+    if (!p) return null;
     if (root.PKLMonitor) root.PKLMonitor.aturPeriode({ mulai: p.mulai, selesai: p.selesai, maks: p.maks_kunjungan });
     if (root.PKLKontrol) root.PKLKontrol.aturPeriode({ mulai: p.mulai, selesai: p.selesai });
     return p;
+  }
+  async function ambilPeriode() {
+    var r = await c().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1);
+    if (r.error || !r.data || !r.data.length) return null;
+    return r.data[0];
   }
 
   /* ---------- Foto bukti kunjungan (Storage privat 'bukti-kunjungan') ---------- */

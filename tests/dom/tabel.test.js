@@ -1,148 +1,185 @@
 const H = require('./harness.js');
-const { cek, tunggu, tunda, buatDb, bukaHalaman, hasil } = H;
+const { cek, tunggu, tunda, buatDb, bukaHalaman, hasil, ROOT } = H;
+const T = require(ROOT + '/assets/js/pkl-tabel.js');
 
-const SKRIP = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-tabel.js'];
+const SKRIP = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-tabel.js'];
 const URL_TABEL = 'https://situs.uji/PKL/pembimbing/tabel/';
-const buka = (db, pengguna) => bukaHalaman({ file: 'PKL/pembimbing/tabel/index.html', url: URL_TABEL, pengguna, db, skrip: SKRIP });
+const buka = (db, pengguna, hash) => bukaHalaman({ file: 'PKL/pembimbing/tabel/index.html', url: URL_TABEL + (hash || ''), pengguna, db, skrip: SKRIP });
 const ubah = (w, el, nilai) => { el.value = nilai; el.dispatchEvent(new w.Event('change', { bubbles: true })); };
 const ketikCari = (w, d, nilai) => { const c = d.getElementById('cari'); c.value = nilai; c.dispatchEvent(new w.Event('input', { bubbles: true })); };
 const nama = (d) => [...d.querySelectorAll('#tabel-kontrol tbody tr td strong')].map((x) => x.textContent);
 const baris = (d, n) => [...d.querySelectorAll('#tabel-kontrol tbody tr')].find((r) => r.querySelector('td strong').textContent === n);
+const kepala = (d) => [...d.querySelectorAll('#tabel-kontrol thead th')].map((x) => x.textContent);
+const sel = (r) => [...r.querySelectorAll('td')];
 const kontrol = (el) => el.querySelectorAll('select, input, textarea');
-const opsi = (sel) => [...sel.options].map((o) => o.textContent);
+const opsi = (s) => [...s.options].map((o) => o.textContent);
+const siap = (d) => tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+const pb = (db, id) => db.profil.find((p) => p.id === id);
+const hariIniDi = (w) => { const t = new w.Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+const c = (r) => sel(r).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
 
 (async () => {
-  /* ---------- pembimbing g1 (Sumirah): s1, s2, s3 miliknya; s4, s5 milik g2 ---------- */
+  /* ---------- pembimbing g1: Andi (RPL 1), Citra (RPL 2), Dewi (DKV 1) ---------- */
   let db = buatDb();
-  const guru = db.profil.find((p) => p.id === 'g1');
-  let { w, d, galat } = await buka(db, guru);
-  cek('tabel selesai memuat', await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000));
-  cek('pembimbing HANYA melihat murid bimbingannya (3 dari 5)', nama(d).join(',') === 'Andi,Citra,Dewi' || nama(d).length === 3, nama(d).join(','));
-  cek('murid pembimbing lain (Eko, Fani) tidak ada sama sekali di halaman', !/Eko|Fani|Pak Budi|Bengkel Z/.test(d.getElementById('tabel-kontrol').textContent));
-  cek('keterangan jumlah: dari murid bimbingan Anda', /3 dari 3 murid bimbingan Anda/.test(d.getElementById('ringkas').textContent), d.getElementById('ringkas').textContent);
-  cek('15 kepala kolom', d.querySelectorAll('#tabel-kontrol thead th').length === 15);
+  let { w, d, galat } = await buka(db, pb(db, 'g1'));
+  cek('tabel monitoring selesai memuat', await siap(d));
+  const hariIni = hariIniDi(w);
+  const lalu = (iso) => T.selisihHari(iso, hariIni);
+  cek('judul "Tabel monitoring" dan tab Monitoring terpilih', /Tabel monitoring/.test(d.querySelector('h1').textContent) && d.querySelectorAll('#tabs-tampilan [role=tab]').length === 2 && d.querySelector('#tabs-tampilan [aria-selected=true]').getAttribute('data-tab') === 'monitoring');
+  cek('pembimbing HANYA melihat 3 murid bimbingannya (Eko, Fani tidak ada)', nama(d).length === 3 && !/Eko|Fani|Pak Budi/.test(d.getElementById('tabel-kontrol').textContent), nama(d).join(','));
+  cek('urutan prioritas: yang paling lama tidak dikunjungi di atas (Dewi, Citra, Andi)', nama(d).join(',') === 'Dewi,Citra,Andi', nama(d).join(','));
+  cek('kolom tab Monitoring berfokus pada kunjungan', kepala(d).join('|') === 'Nama|Kelas|Tempat PKL|Tahap|Penerjunan|Monitoring|Kunjungan terakhir|Berikutnya|Status PKL|Kendala|Tindak lanjut|Aksi', kepala(d).join('|'));
+  const strip = [...d.querySelectorAll('#strip .strip__sel')].map((x) => x.querySelector('dt').textContent + '=' + x.querySelector('dd').textContent);
+  cek('deretan angka: murid 3, terlambat 1, belum diterjunkan 1, monitoring 2, ditarik 0', strip.join(' | ') === 'Murid=3 | Terlambat dikunjungi=1 | Belum diterjunkan=1 | Sedang monitoring=2 | Sudah ditarik=0', strip.join(' | '));
 
-  const andi = baris(d, 'Andi');
-  cek('setiap baris punya 10 sel yang bisa diubah', [...d.querySelectorAll('#tabel-kontrol tbody tr')].every((r) => kontrol(r).length === 10));
-  cek('kolom BPJS (milik panitia) hanya teks', !kontrol(andi.querySelectorAll('td')[12]).length && /Terdaftar/.test(andi.querySelectorAll('td')[12].textContent));
-  cek('kolom nama, kelas, pembimbing, tempat hanya teks', [0, 1, 2, 3].every((i) => !kontrol(andi.querySelectorAll('td')[i]).length));
+  const andi = baris(d, 'Andi'), citra = baris(d, 'Citra'), dewi = baris(d, 'Dewi');
+  cek('Andi: tahap Sedang monitoring (tag proses), penerjunan, monitoring 1 dari 8', c(andi)[3] === 'Sedang monitoring' && !!andi.querySelector('.tag--proses') && c(andi)[4] === '23/11/2026' && /^1 dari 8/.test(c(andi)[5]), c(andi).join(' | '));
+  const meter = andi.querySelector('.meter');
+  cek('Andi: batang kemajuan monitoring (aria-valuenow 1 dari 8, lebar 13%)', !!meter && meter.getAttribute('aria-valuenow') === '1' && meter.getAttribute('aria-valuemax') === '8' && meter.firstChild.style.width === '13%', meter && meter.outerHTML);
+  const terakhir = (r) => ({ tanggal: sel(r)[6].firstChild.textContent, sub: (sel(r)[6].querySelector('.tabel__sub') || {}).textContent });
+  cek('Andi: kunjungan terakhir bertanggal + berapa hari lalu, tidak ditandai terlambat', terakhir(andi).tanggal === '10/12/2026' && terakhir(andi).sub === lalu('2026-12-10') + ' hari lalu' && !andi.classList.contains('tabel__telat') && !andi.querySelector('.tabel__sub--telat'), JSON.stringify(terakhir(andi)));
+  cek('Andi: kunjungan berikutnya "Monitoring ke-2"', c(andi)[7] === 'Monitoring ke-2', c(andi)[7]);
+  cek('Citra: monitoring 0 dari 8, terakhir = penerjunan, belum terlambat (27 hari)', /^0 dari 8/.test(c(citra)[5]) && terakhir(citra).tanggal === '23/11/2026' && terakhir(citra).sub === lalu('2026-11-23') + ' hari lalu' && !citra.classList.contains('tabel__telat'), JSON.stringify(terakhir(citra)));
+  cek('Dewi: belum diterjunkan (tag merah), belum pernah dikunjungi, TERLAMBAT sejak mulai PKL', c(dewi)[3] === 'Belum diterjunkan' && !!dewi.querySelector('.tag--perhatian') && c(dewi)[4] === 'Belum' && /Belum pernah/.test(c(dewi)[6]) && /Terlambat sejak mulai PKL/.test(c(dewi)[6]) && dewi.classList.contains('tabel__telat'), c(dewi).join(' | '));
+  cek('Dewi: berikutnya "Penerjunan"', c(dewi)[7] === 'Penerjunan');
+  const aksi = andi.querySelector('a.link-btn');
+  cek('aksi "Catat kunjungan" menuju halaman detail murid itu', !!aksi && aksi.textContent === 'Catat kunjungan' && aksi.getAttribute('href') === '/PKL/pembimbing/siswa/?id=s1', aksi && aksi.getAttribute('href'));
+  cek('nama murid adalah tautan ke detail', andi.querySelector('a.tabel__nama').getAttribute('href') === '/PKL/pembimbing/siswa/?id=s1');
+  cek('sel yang bisa diubah di tab Monitoring: tepat 3 (status, kendala, tindak lanjut)', [...d.querySelectorAll('#tabel-kontrol tbody tr')].every((r) => kontrol(r).length === 3) && kontrol(andi)[0].tagName === 'SELECT' && kontrol(andi)[1].tagName === 'TEXTAREA', kontrol(andi).length);
+  cek('pilihan penyaring: kelas milik sendiri, 3 tahap, 4 "perlu ditindak"; pembimbing disembunyikan', opsi(d.getElementById('f-kelas')).length === 4 && opsi(d.getElementById('f-tahap')).length === 4 && opsi(d.getElementById('f-tindak')).length === 5 && d.getElementById('f-pembimbing-wadah').hidden === true, opsi(d.getElementById('f-tindak')).join('|'));
+  cek('keterangan jumlah menyebut terlambat dikunjungi', /Menampilkan 3 dari 3 murid bimbingan Anda · 1 terlambat dikunjungi\./.test(d.getElementById('ringkas').textContent), d.getElementById('ringkas').textContent);
 
-  /* penyaring: bentuk dan isi */
-  cek('pilihan kelas berisi kelas murid sendiri saja', opsi(d.getElementById('f-kelas')).join('|') === 'Semua kelas|XII DKV 1|XII RPL 1|XII RPL 2' || (opsi(d.getElementById('f-kelas')).length === 4 && !opsi(d.getElementById('f-kelas')).some((x) => /TKR/.test(x))), opsi(d.getElementById('f-kelas')).join('|'));
-  cek('pilihan status berisi semua status + "Belum diisi"', opsi(d.getElementById('f-status')).length === 1 + 7 + 1 && opsi(d.getElementById('f-status')).includes('Belum diisi'));
-  cek('pilihan perlu ditindak berisi 4 pilihan', opsi(d.getElementById('f-tindak')).length === 5);
-  cek('pilihan pembimbing disembunyikan untuk pembimbing', d.getElementById('f-pembimbing-wadah').hidden === true);
-  cek('tombol Atur ulang nonaktif saat tanpa penyaring', d.getElementById('f-reset').disabled === true);
-
-  ubah(w, d.getElementById('f-kelas'), 'XII RPL 1');
-  cek('saring kelas', nama(d).join(',') === 'Andi' && !d.getElementById('f-reset').disabled, nama(d).join(','));
-  ubah(w, d.getElementById('f-kelas'), '');
-  ubah(w, d.getElementById('f-status'), '__kosong');
-  cek('saring status "Belum diisi"', nama(d).join(',') === 'Citra', nama(d).join(','));
-  ubah(w, d.getElementById('f-status'), '');
+  /* penyaring */
+  ubah(w, d.getElementById('f-tindak'), 'terlambat');
+  cek('saring "Terlambat dikunjungi": hanya Dewi', nama(d).join(',') === 'Dewi', nama(d).join(','));
+  ubah(w, d.getElementById('f-tindak'), 'belum-pernah');
+  cek('saring "Belum pernah dikunjungi": hanya Dewi', nama(d).join(',') === 'Dewi', nama(d).join(','));
   ubah(w, d.getElementById('f-tindak'), 'kendala');
-  cek('saring "kendala belum ditindaklanjuti"', nama(d).join(',') === 'Citra', nama(d).join(','));
-  ubah(w, d.getElementById('f-tindak'), 'bpjs');
-  cek('saring "BPJS belum terdaftar"', nama(d).join(',') === 'Citra', nama(d).join(','));
-  ubah(w, d.getElementById('f-tindak'), 'belum-lengkap');
-  cek('saring "data kontrol belum lengkap" memuat Citra dan Dewi', nama(d).includes('Citra') && nama(d).includes('Dewi') && !nama(d).includes('Andi'), nama(d).join(','));
-  ketikCari(w, d, 'zzz');
-  cek('gabungan syarat tanpa hasil: pesan kosong tampil, tabel disembunyikan', d.getElementById('kosong').hidden === false && d.getElementById('tabel-bungkus').hidden === true);
-  cek('pesan "belum ada murid" TIDAK tampil saat hanya penyaring yang kosong', d.getElementById('kosong-awal').hidden === true);
+  cek('saring "Kendala belum ditindaklanjuti": Citra (kendala tanpa tindak lanjut)', nama(d).join(',') === 'Citra', nama(d).join(','));
+  ubah(w, d.getElementById('f-tindak'), 'terlambat');
+  ubah(w, d.getElementById('f-tahap'), 'selesai');
+  cek('syarat yang tidak ada yang cocok: pesan kosong tampil dan tabel disembunyikan', d.getElementById('kosong').hidden === false && nama(d).length === 0 && d.getElementById('tabel-bungkus').hidden === true);
+  ubah(w, d.getElementById('f-tahap'), '');
+  ubah(w, d.getElementById('f-tindak'), '');
+  ubah(w, d.getElementById('f-tahap'), 'monitoring');
+  cek('saring tahap "Sedang monitoring": Citra dan Andi (urutan prioritas)', nama(d).join(',') === 'Citra,Andi', nama(d).join(','));
+  cek('tombol Atur ulang menghitung 1 penyaring', /Atur ulang \(1\)/.test(d.getElementById('f-reset').textContent));
   d.getElementById('f-reset').click();
-  cek('Atur ulang mengosongkan semua penyaring dan memulihkan 3 baris', nama(d).length === 3 && ['cari', 'f-kelas', 'f-status', 'f-tindak'].every((id) => d.getElementById(id).value === '') && d.getElementById('f-reset').disabled === true);
-
-  /* mengedit */
-  const selJurnal = andi.querySelector('select[aria-label^="Buku jurnal"]');
-  const andiBaru = baris(d, 'Andi').querySelector('select[aria-label^="Buku jurnal"]');
-  ubah(w, andiBaru, 'Belum');
-  cek('mengubah sel sendiri tersimpan ke database', await tunggu(() => db.siswa.find((s) => s.id === 's1').buku_jurnal === 'Belum'));
-  cek('sel diberi tanda tersimpan dan ada kabar', await tunggu(() => andiBaru.classList.contains('sel--ok') && /Tersimpan/.test(d.getElementById('kabar').textContent)), d.getElementById('kabar').textContent);
-  void selJurnal;
-
-  const tgl = baris(d, 'Andi').querySelector('input[type=date]');
-  ubah(w, tgl, '2026-11-23');
-  cek('tanggal sah tersimpan', await tunggu(() => db.siswa.find((s) => s.id === 's1').tgl_ambil_jurnal === '2026-11-23'));
-
-  const kendala = baris(d, 'Andi').querySelector('textarea');
-  ubah(w, kendala, 'x'.repeat(2001));
-  await tunda(60);
-  cek('teks melebihi batas ditolak sebelum dikirim, dengan pesan', db.siswa.find((s) => s.id === 's1').kendala === null && /maksimal 2000/.test(d.getElementById('galat').textContent), d.getElementById('galat').textContent);
-  cek('sel yang ditolak kembali ke nilai semula dan bertanda galat', kendala.value === '' && kendala.classList.contains('sel--galat'), kendala.value.length);
-  ubah(w, kendala, '  Jarak jauh  ');
-  cek('teks dipangkas lalu disimpan', await tunggu(() => db.siswa.find((s) => s.id === 's1').kendala === 'Jarak jauh'));
-  ubah(w, andiBaru, '');
-  cek('mengosongkan sel menyimpan null', await tunggu(() => db.siswa.find((s) => s.id === 's1').buku_jurnal === null));
-
-  /* upaya melewati halaman: klien palsu menerapkan RLS seperti server (update murid milik g2 oleh g1) */
-  const hasilCoba = await w.PKLData.simpanKontrol('s4', { buku_jurnal: 'Belum' }).then(() => 'berhasil', (e) => e.message);
-  cek('RLS: pembimbing tidak bisa mengubah murid pembimbing lain walau memanggil langsung', hasilCoba !== 'berhasil' && db.siswa.find((s) => s.id === 's4').buku_jurnal === 'Sudah', hasilCoba);
-  const data = await w.PKLData.tabelKontrol();
-  cek('fungsi tabelKontrol untuk pembimbing tidak pernah mengembalikan murid orang lain', data.length === 3 && data.every((b) => b.pembimbing_id === 'g1'), data.map((b) => b.nama).join(','));
-
+  cek('Atur ulang memulihkan 3 baris', nama(d).length === 3 && d.getElementById('f-reset').disabled === true);
+  ubah(w, d.getElementById('f-urut'), 'nama');
+  cek('urut "Nama (A–Z)"', nama(d).join(',') === 'Andi,Citra,Dewi', nama(d).join(','));
+  ubah(w, d.getElementById('f-urut'), 'kelas');
+  cek('urut "Kelas" (DKV 1, RPL 1, RPL 2)', nama(d).join(',') === 'Dewi,Andi,Citra', nama(d).join(','));
+  ubah(w, d.getElementById('f-urut'), 'prioritas');
+  ketikCari(w, d, 'zzz');
+  cek('tanpa hasil: pesan kosong tampil dan tabel disembunyikan', d.getElementById('kosong').hidden === false && d.getElementById('tabel-bungkus').hidden === true);
   ketikCari(w, d, '<img src=x onerror=1>');
   cek('masukan pencarian tidak pernah menjadi HTML', !d.querySelector('#tabel-kontrol img'));
-  cek('menu Tabel kontrol ada di sidebar', !!d.querySelector('#rel .rel__item[href="/PKL/pembimbing/tabel/"]'));
+  ketikCari(w, d, '');
+
+  /* mengedit */
+  const status = kontrol(baris(d, 'Andi'))[0];
+  ubah(w, status, 'Menyusul - pembinaan');
+  cek('mengubah status PKL sendiri tersimpan ke database', await tunggu(() => db.siswa.find((s) => s.id === 's1').status_pkl === 'Menyusul - pembinaan'));
+  cek('sel diberi tanda tersimpan dan ada kabar', await tunggu(() => status.classList.contains('sel--ok') && /Tersimpan: Status PKL — Andi/.test(d.getElementById('kabar').textContent)), d.getElementById('kabar').textContent);
+  const kendala = kontrol(baris(d, 'Andi'))[1];
+  ubah(w, kendala, 'x'.repeat(2001));
+  await tunda(60);
+  cek('teks melebihi batas ditolak sebelum dikirim dan sel kembali semula', db.siswa.find((s) => s.id === 's1').kendala === null && /maksimal 2000/.test(d.getElementById('galat').textContent) && kendala.value === '' && kendala.classList.contains('sel--galat'));
+  ubah(w, kendala, '  Transportasi sulit  ');
+  cek('teks dipangkas lalu disimpan', await tunggu(() => db.siswa.find((s) => s.id === 's1').kendala === 'Transportasi sulit'));
+  const hasilCoba = await w.PKLData.simpanKontrol('s4', { status_pkl: 'Pindah tempat' }).then(() => 'berhasil', (e) => e.message);
+  cek('RLS: pembimbing tidak bisa mengubah murid pembimbing lain walau memanggil langsung', hasilCoba !== 'berhasil' && db.siswa.find((s) => s.id === 's4').status_pkl === 'Sudah mulai PKL', hasilCoba);
+
+  /* tab Berkas penerjunan */
+  d.querySelector('#tabs-tampilan [data-tab=berkas]').click();
+  cek('tab Berkas: kolom jurnal, tanggal, penyerahan, MoU, BA, BPJS', kepala(d).join('|') === 'Nama|Kelas|Buku jurnal|Tgl ambil jurnal|Tgl mulai PKL|Penyerahan resmi|Tgl penyerahan|MoU|BA|BPJS (panitia)', kepala(d).join('|'));
+  cek('tab Berkas ditandai terpilih dan alamat memuat #berkas', d.querySelector('#tabs-tampilan [aria-selected=true]').getAttribute('data-tab') === 'berkas' && w.location.hash === '#berkas', w.location.hash);
+  cek('tab Berkas: 7 sel yang bisa diubah per baris; BPJS hanya teks', [...d.querySelectorAll('#tabel-kontrol tbody tr')].every((r) => kontrol(r).length === 7 && !kontrol(sel(r)[9]).length));
+  cek('tab Berkas: pilihan "perlu ditindak" berganti ke berkas, urutan disembunyikan', opsi(d.getElementById('f-tindak')).includes('Data kontrol belum lengkap') && !opsi(d.getElementById('f-tindak')).some((x) => /Terlambat/.test(x)) && d.getElementById('f-urut-wadah').hidden === true, opsi(d.getElementById('f-tindak')).join('|'));
+  ubah(w, d.getElementById('f-tindak'), 'belum-lengkap');
+  cek('tab Berkas: saring "belum lengkap" (Citra, Dewi)', nama(d).sort().join(',') === 'Citra,Dewi', nama(d).join(','));
+  ubah(w, d.getElementById('f-tindak'), '');
+  ubah(w, kontrol(baris(d, 'Andi'))[0], 'Belum');
+  cek('tab Berkas: mengubah buku jurnal tersimpan', await tunggu(() => db.siswa.find((s) => s.id === 's1').buku_jurnal === 'Belum'));
+  d.querySelector('#tabs-tampilan [data-tab=monitoring]').click();
+  cek('kembali ke tab Monitoring: kolom dan pilihan pulih, #berkas hilang dari alamat', kepala(d).length === 12 && d.getElementById('f-urut-wadah').hidden === false && w.location.hash === '' && opsi(d.getElementById('f-tindak')).some((x) => /Terlambat/.test(x)));
   cek('tidak ada galat JavaScript (pembimbing)', galat.length === 0, galat.join(' || '));
+
+  /* sekali muat + Muat ulang */
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
+  cek('tabel_kontrol dan progres_pkl masing-masing diminta 1 kali saat halaman dibuka', db._rpc.tabel_kontrol === 1 && db._rpc.progres_pkl === 1, db._rpc.tabel_kontrol + '/' + db._rpc.progres_pkl);
+  cek('periode masa PKL diminta 1 kali', db._from.pkl_periode === 1, db._from.pkl_periode);
+  await w.PKLData.tabelKontrol(); await w.PKLData.progresPkl(); await w.PKLData.muatPeriode();
+  cek('dipanggil lagi: memakai cache, tidak ada permintaan baru', db._rpc.tabel_kontrol === 1 && db._rpc.progres_pkl === 1 && db._from.pkl_periode === 1);
+  cek('tertulis "Diperbarui HH.MM"', await tunggu(() => /Diperbarui \d{2}[.:]\d{2}/.test(d.getElementById('diperbarui').textContent), 2000), d.getElementById('diperbarui').textContent);
+  const jumlahKelas = d.getElementById('f-kelas').options.length;
+  d.getElementById('f-muat').click();
+  cek('"Muat ulang" memaksa permintaan baru (2 kali) dan tombol aktif kembali', await tunggu(() => db._rpc.tabel_kontrol === 2 && db._rpc.progres_pkl === 2 && d.getElementById('f-muat').disabled === false, 3000), db._rpc.tabel_kontrol + '/' + db._rpc.progres_pkl);
+  cek('setelah muat ulang pilihan tidak ganda dan semua baris tetap ada', d.getElementById('f-kelas').options.length === jumlahKelas && d.getElementById('f-tahap').options.length === 4 && nama(d).length === 3);
+  ubah(w, kontrol(baris(d, 'Andi'))[0], 'Pindah tempat');
+  await tunggu(() => db.siswa.find((s) => s.id === 's1').status_pkl === 'Pindah tempat');
+  await w.PKLData.tabelKontrol();
+  cek('menyimpan sel membuang cache tabel (permintaan berikutnya mengambil data baru)', db._rpc.tabel_kontrol === 3, db._rpc.tabel_kontrol);
+  cek('data kunjungan (progres) tidak ikut dibuang saat sel kontrol berubah', db._rpc.progres_pkl === 2, db._rpc.progres_pkl);
+
+  /* buka langsung ke tab Berkas lewat #berkas */
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, pb(db, 'g1'), '#berkas'));
+  await siap(d);
+  cek('alamat #berkas membuka tab Berkas penerjunan', d.querySelector('#tabs-tampilan [aria-selected=true]').getAttribute('data-tab') === 'berkas' && kepala(d).includes('Buku jurnal'), kepala(d).join('|'));
+
+  /* data kunjungan (progres_pkl) belum tersedia */
+  db = buatDb();
+  db._progresGagal = true;
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
+  cek('progres belum tersedia: pemberitahuan menyebut migrasi-walas.sql', d.getElementById('kunjungan-belum').hidden === false && /migrasi-walas\.sql/.test(d.getElementById('kunjungan-belum').textContent));
+  cek('progres belum tersedia: tabel tetap tampil, kolom kunjungan "—", sel tetap bisa diubah', nama(d).length === 3 && c(baris(d, 'Andi'))[3] === '—' && kontrol(baris(d, 'Andi')).length === 3, c(baris(d, 'Andi')).join(' | '));
+  cek('progres belum tersedia: tidak ada murid dianggap terlambat, penyaring kunjungan disembunyikan', !/terlambat/.test(d.getElementById('ringkas').textContent) && d.getElementById('f-tahap-wadah').hidden === true && !opsi(d.getElementById('f-tindak')).some((x) => /Terlambat|Belum pernah/.test(x)) && d.querySelectorAll('#strip .strip__sel').length === 1, opsi(d.getElementById('f-tindak')).join('|'));
+  cek('progres belum tersedia: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
 
   /* ---------- pembimbing tanpa murid ---------- */
   db = buatDb();
   db.profil.push({ id: 'g3', nama: 'Bu Baru', peran: 'pembimbing', nomor_induk: 'baru', prodi: null });
-  ({ w, d, galat } = await buka(db, db.profil.find((p) => p.id === 'g3')));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  cek('pembimbing tanpa murid: pesan "Belum ada murid", tanpa penyaring dan tabel', d.getElementById('kosong-awal').hidden === false && d.getElementById('saring-area').hidden === true && d.getElementById('tabel-bungkus').hidden === true);
-
-  /* ---------- sekali muat + tombol Muat ulang ---------- */
-  db = buatDb();
-  ({ w, d, galat } = await buka(db, db.profil.find((p) => p.id === 'g1')));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  cek('tabel_kontrol diminta tepat 1 kali saat halaman dibuka', db._rpc.tabel_kontrol === 1, db._rpc.tabel_kontrol);
-  await w.PKLData.tabelKontrol(); await w.PKLData.tabelKontrol();
-  cek('dipanggil lagi: memakai cache, tidak ada permintaan baru', db._rpc.tabel_kontrol === 1, db._rpc.tabel_kontrol);
-  cek('tertulis "Diperbarui HH.MM"', await tunggu(() => /Diperbarui \d{2}[.:]\d{2}/.test(d.getElementById('diperbarui').textContent), 2000), d.getElementById('diperbarui').textContent);
-  const jumlahKelas = d.getElementById('f-kelas').options.length;
-  d.getElementById('f-muat').click();
-  cek('"Muat ulang" memaksa permintaan baru (2 kali) dan tombol aktif kembali', await tunggu(() => db._rpc.tabel_kontrol === 2 && d.getElementById('f-muat').disabled === false, 3000), db._rpc.tabel_kontrol);
-  cek('setelah muat ulang pilihan penyaring tidak ganda', d.getElementById('f-kelas').options.length === jumlahKelas && d.getElementById('f-status').options.length === 1 + 7 + 1, d.getElementById('f-kelas').options.length + ' / ' + jumlahKelas);
-  cek('setelah muat ulang semua murid bimbingan tetap tampil', d.querySelectorAll('#tabel-kontrol tbody tr').length === 3);
-  ubah(w, baris(d, 'Andi').querySelector('select[aria-label^="Buku jurnal"]'), 'Belum');
-  await tunggu(() => db.siswa.find((s) => s.id === 's1').buku_jurnal === 'Belum');
-  await w.PKLData.tabelKontrol();
-  cek('menyimpan sel membuang cache tabel: permintaan berikutnya mengambil data baru', db._rpc.tabel_kontrol === 3, db._rpc.tabel_kontrol);
-  const mulaiTunggu = Date.now();
-  db._rpc.tabel_kontrol = 0;
-  await w.PKLData.tabelKontrol();
-  cek('setelah itu dipakai ulang dari cache lagi', db._rpc.tabel_kontrol === 0 && Date.now() - mulaiTunggu < 2000, db._rpc.tabel_kontrol);
-  cek('tidak ada galat JavaScript (muat ulang)', galat.length === 0, galat.join(' || '));
+  ({ w, d, galat } = await buka(db, pb(db, 'g3')));
+  await siap(d);
+  cek('pembimbing tanpa murid: pesan "Belum ada murid", tanpa tab, penyaring, dan tabel', d.getElementById('kosong-awal').hidden === false && d.getElementById('tabs-tampilan').hidden === true && d.getElementById('saring-area').hidden === true && d.getElementById('tabel-bungkus').hidden === true);
 
   /* ---------- teks dari database tidak dijalankan sebagai HTML ---------- */
   db = buatDb();
   db.siswa.find((s) => s.id === 's3').nama = '<b id="xss">Dewi</b>';
   db.siswa.find((s) => s.id === 's3').kendala = '<img src=x onerror=alert(1)>';
-  ({ w, d, galat } = await buka(db, db.profil.find((p) => p.id === 'g1')));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  cek('nama berisi HTML hanya tampil sebagai teks', !d.getElementById('xss') && /<b id="xss">/.test(d.getElementById('tabel-kontrol').textContent));
-  cek('kendala berisi HTML hanya menjadi isi kolom teks', !d.querySelector('#tabel-kontrol img') && /<img src=x/.test(baris(d, '<b id="xss">Dewi</b>').querySelector('textarea').value));
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
+  cek('nama berisi HTML hanya tampil sebagai teks (juga di tautan dan label)', !d.getElementById('xss') && /<b id="xss">/.test(d.getElementById('tabel-kontrol').textContent));
+  cek('kendala berisi HTML hanya menjadi isi kolom teks', !d.querySelector('#tabel-kontrol img') && [...d.querySelectorAll('#tabel-kontrol textarea')].some((t) => /<img src=x/.test(t.value)));
 
   /* ---------- admin: semua murid, hanya lihat ---------- */
   db = buatDb();
-  ({ w, d, galat } = await buka(db, db.profil.find((p) => p.id === 'a1')));
-  cek('admin: tabel memuat', await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000));
-  cek('admin melihat semua 5 murid', nama(d).length === 5, nama(d).join(','));
-  cek('admin: keterangan jumlah tanpa kata "bimbingan Anda"', /5 dari 5 murid\./.test(d.getElementById('ringkas').textContent), d.getElementById('ringkas').textContent);
+  ({ w, d, galat } = await buka(db, pb(db, 'a1')));
+  cek('admin: tabel memuat', await siap(d));
+  cek('admin melihat semua 5 murid dalam urutan prioritas (Dewi, Fani, Citra, Andi, Eko)', nama(d).join(',') === 'Dewi,Fani,Citra,Andi,Eko', nama(d).join(','));
+  cek('admin: ada kolom Pembimbing', kepala(d).includes('Pembimbing'));
   cek('admin: TIDAK ada satu pun sel yang bisa diubah', kontrol(d.getElementById('tabel-kontrol')).length === 0);
-  cek('admin: petunjuk menyebut hanya untuk dilihat', /hanya untuk dilihat/.test(d.getElementById('petunjuk').textContent));
-  cek('admin: ada penyaring pembimbing dengan 2 pembimbing', d.getElementById('f-pembimbing-wadah').hidden === false && opsi(d.getElementById('f-pembimbing')).length === 3, opsi(d.getElementById('f-pembimbing')).join('|'));
+  cek('admin: aksi "Lihat detail" (bukan Catat kunjungan)', [...d.querySelectorAll('#tabel-kontrol a.link-btn')].every((a) => a.textContent === 'Lihat detail') && d.querySelectorAll('#tabel-kontrol a.link-btn').length === 5);
+  const stripAdmin = [...d.querySelectorAll('#strip .strip__sel dd')].map((x) => x.textContent).join(',');
+  cek('admin: deretan angka 5 murid, 2 terlambat, 2 belum diterjunkan, 2 monitoring, 1 ditarik', stripAdmin === '5,2,2,2,1', stripAdmin);
+  cek('admin: murid yang sudah ditarik (Eko) paling bawah dan tidak terlambat', baris(d, 'Eko').classList.contains('tabel__selesai') && !baris(d, 'Eko').classList.contains('tabel__telat'));
+  cek('admin: petunjuk menyebut hanya untuk dilihat; penyaring pembimbing tampil dengan 2 pembimbing', /hanya untuk dilihat/.test(d.getElementById('petunjuk').textContent) && d.getElementById('f-pembimbing-wadah').hidden === false && d.getElementById('f-pembimbing').options.length === 3);
   ubah(w, d.getElementById('f-pembimbing'), 'g2');
-  cek('admin: saring pembimbing menampilkan murid pembimbing itu saja', nama(d).join(',') === 'Eko,Fani' || (nama(d).length === 2 && nama(d).includes('Eko')), nama(d).join(','));
-  cek('admin: pilihan kelas berisi semua kelas (5)', opsi(d.getElementById('f-kelas')).length === 6, opsi(d.getElementById('f-kelas')).join('|'));
-  cek('admin: menu Tabel kontrol ada di sidebar admin', !!d.querySelector('#rel .rel__item[href="/PKL/pembimbing/tabel/"]'));
+  cek('admin: saring pembimbing menampilkan murid pembimbing itu saja', nama(d).join(',') === 'Fani,Eko', nama(d).join(','));
+  d.querySelector('#tabs-tampilan [data-tab=berkas]').click();
+  cek('admin: tab Berkas juga hanya lihat', kontrol(d.getElementById('tabel-kontrol')).length === 0);
+  cek('menu "Tabel monitoring" ada di sidebar', !!d.querySelector('#rel .rel__item[href="/PKL/pembimbing/tabel/"]') && /Tabel monitoring/.test(d.querySelector('#rel .rel__item[href="/PKL/pembimbing/tabel/"]').textContent));
   cek('tidak ada galat JavaScript (admin)', galat.length === 0, galat.join(' || '));
 
   /* ---------- migrasi belum dijalankan ---------- */
   db = buatDb();
-  ({ w, d, galat } = await buka(db, db.profil.find((p) => p.id === 'g1')));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
   w.PKLAuth.klien().rpc = async () => ({ data: null, error: { message: 'Could not find the function public.tabel_kontrol in the schema cache' } });
   const pesan = await w.PKLData.tabelKontrol({ segar: true }).then(() => '', (e) => e.message);
   cek('fungsi belum ada: pesan menyebut migrasi-tabel.sql', /migrasi-tabel\.sql/.test(pesan), pesan);

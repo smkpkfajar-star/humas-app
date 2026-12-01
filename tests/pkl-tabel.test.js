@@ -7,93 +7,187 @@ const K = require('../assets/js/pkl-kontrol.js');
 const guru1 = { id: 'g1', peran: 'pembimbing' };
 const guru2 = { id: 'g2', peran: 'pembimbing' };
 const admin = { id: 'a1', peran: 'admin' };
+
+const HARI_INI = '2026-12-20';
+const MULAI = '2026-11-23';
 const lengkap = { buku_jurnal: 'Sudah', status_pkl: 'Sudah mulai PKL', mou: 'Sudah TTD dan kembali', ba: 'Sudah', bpjs: 'Terdaftar', kendala: null, tindak_lanjut: null };
-const daftar = [
+const tabel = [
   Object.assign({ id: 's1', nama: 'Andi', kelas: 'XII RPL 1', pembimbing_id: 'g1', pembimbing_nama: 'Bu Sumirah', tempat_nama: 'CV Maju' }, lengkap),
-  { id: 's2', nama: 'Citra', kelas: 'XII DKV 1', pembimbing_id: 'g2', pembimbing_nama: 'Pak Budi', tempat_nama: 'PT Sinar', buku_jurnal: null, status_pkl: null, mou: null, ba: null, bpjs: 'Belum terdaftar', kendala: 'Jarak jauh', tindak_lanjut: null },
-  Object.assign({ id: 's3', nama: 'Dewi', kelas: 'XII RPL 10', pembimbing_id: 'g1', pembimbing_nama: 'Bu Sumirah', tempat_nama: null }, lengkap, { kendala: 'Macet', tindak_lanjut: 'Ganti jadwal', status_pkl: 'Menyusul - pembinaan' }),
-  Object.assign({ id: 's4', nama: 'Eko', kelas: 'XII RPL 2', pembimbing_id: 'g2', pembimbing_nama: 'Pak Budi', tempat_nama: 'Bengkel Z' }, lengkap, { bpjs: 'Belum - proses Dukcapil', ba: 'Belum' })
+  { id: 's2', nama: 'Citra', kelas: 'XII DKV 1', pembimbing_id: 'g1', pembimbing_nama: 'Bu Sumirah', tempat_nama: 'PT Sinar', buku_jurnal: null, status_pkl: null, mou: null, ba: null, bpjs: 'Belum terdaftar', kendala: 'Jarak jauh', tindak_lanjut: null },
+  Object.assign({ id: 's3', nama: 'Dewi', kelas: 'XII RPL 10', pembimbing_id: 'g1', pembimbing_nama: 'Bu Sumirah', tempat_nama: null }, lengkap, { kendala: 'Macet', tindak_lanjut: 'Ganti jadwal' }),
+  Object.assign({ id: 's4', nama: 'Eko', kelas: 'XII RPL 2', pembimbing_id: 'g2', pembimbing_nama: 'Pak Budi', tempat_nama: 'Bengkel Z' }, lengkap, { ba: 'Belum' }),
+  Object.assign({ id: 's5', nama: 'Fani', kelas: 'XII TKR 1', pembimbing_id: 'g2', pembimbing_nama: 'Pak Budi', tempat_nama: null }, lengkap)
 ];
-const ids = (o) => T.saring(daftar, o).map((b) => b.id);
+const progres = [
+  { id: 's1', penerjunan_tgl: '2026-11-23', monitoring_jumlah: 2, monitoring_terakhir: '2026-12-10', monitoring_maks: 8, penarikan_tgl: null },
+  { id: 's2', penerjunan_tgl: '2026-11-23', monitoring_jumlah: 0, monitoring_terakhir: null, monitoring_maks: 8, penarikan_tgl: null },
+  { id: 's3', penerjunan_tgl: null, monitoring_jumlah: 0, monitoring_terakhir: null, monitoring_maks: 8, penarikan_tgl: null },
+  { id: 's4', penerjunan_tgl: '2026-11-23', monitoring_jumlah: 8, monitoring_terakhir: '2026-12-05', monitoring_maks: 8, penarikan_tgl: '2026-12-19' }
+  /* s5 sengaja tanpa baris progres */
+];
+const g = (hariIni, mulai) => T.gabung(tabel, progres, { hariIni: hariIni || HARI_INI, mulai: mulai === undefined ? MULAI : mulai });
+const baris = (id, o) => g(o && o.hariIni, o && o.mulai).find((b) => b.id === id);
+const ids = (daftar) => daftar.map((b) => b.id);
 
 test('hanya pembimbing murid itu yang boleh mengubah', () => {
-  assert.equal(T.bolehUbah(daftar[0], guru1), true);
-  assert.equal(T.bolehUbah(daftar[0], guru2), false);
-  assert.equal(T.bolehUbah(daftar[0], admin), false);
-  assert.equal(T.bolehUbah(daftar[0], null), false);
+  const b = tabel[0];
+  assert.equal(T.bolehUbah(b, guru1), true);
+  assert.equal(T.bolehUbah(b, guru2), false);
+  assert.equal(T.bolehUbah(b, admin), false);
+  assert.equal(T.bolehUbah(b, null), false);
   assert.equal(T.bolehUbah(null, guru1), false);
   assert.equal(T.bolehUbah({ pembimbing_id: undefined }, { id: undefined, peran: 'pembimbing' }), false);
 });
 
-test('kolom yang bisa diubah di tabel = persis kolom milik pembimbing', () => {
-  const ubah = T.KOLOM.filter((k) => k.ubah).map((k) => k.k).sort();
-  assert.deepEqual(ubah, Object.keys(K.KOLOM_GURU).sort());
-  assert.equal(T.KOLOM.find((k) => k.k === 'bpjs').ubah, undefined);
+test('kolom yang bisa diubah di kedua tab = persis kolom milik pembimbing (tanpa duplikat, BPJS tidak)', () => {
+  const ubah = T.KOLOM_MONITORING.concat(T.KOLOM_BERKAS).filter((k) => k.ubah).map((k) => k.k);
+  assert.deepEqual([...ubah].sort(), Object.keys(K.KOLOM_GURU).sort());
+  assert.equal(new Set(ubah).size, ubah.length);
+  assert.equal(T.KOLOM_BERKAS.find((k) => k.k === 'bpjs').ubah, undefined);
+  assert.deepEqual(T.KOLOM_MONITORING.filter((k) => k.ubah).map((k) => k.k), ['status_pkl', 'kendala', 'tindak_lanjut']);
 });
 
-test('saring tanpa syarat mengembalikan semua', () => {
-  assert.deepEqual(ids({}), ['s1', 's2', 's3', 's4']);
-  assert.deepEqual(ids(), ['s1', 's2', 's3', 's4']);
+test('kolomUntuk: kolom Pembimbing hanya untuk admin; monitoring berfokus pada kunjungan', () => {
+  const label = (tab, peran) => T.kolomUntuk(tab, peran).map((k) => k.label);
+  assert.ok(!label('monitoring', 'pembimbing').includes('Pembimbing'));
+  assert.ok(label('monitoring', 'admin').includes('Pembimbing'));
+  assert.ok(!label('berkas', 'pembimbing').includes('Pembimbing'));
+  assert.deepEqual(label('monitoring', 'pembimbing'), ['Nama', 'Kelas', 'Tempat PKL', 'Tahap', 'Penerjunan', 'Monitoring', 'Kunjungan terakhir', 'Berikutnya', 'Status PKL', 'Kendala', 'Tindak lanjut', 'Aksi']);
+  assert.equal(label('apa-saja', 'pembimbing')[1], 'Kelas', 'tab tak dikenal jatuh ke monitoring');
+  assert.ok(label('monitoring', 'pembimbing').includes('Kunjungan terakhir') && !label('monitoring', 'pembimbing').includes('MoU'));
 });
 
-test('saring menurut kata: teks biasa pada nama, kelas, pembimbing, tempat', () => {
-  assert.deepEqual(ids({ kata: 'sinar' }), ['s2']);
-  assert.deepEqual(ids({ kata: ' RPL ' }), ['s1', 's3', 's4']);
-  assert.deepEqual(ids({ kata: 'budi' }), ['s2', 's4']);
-  assert.deepEqual(ids({ kata: '.*' }), []);
+test('selisihHari: kalender, bukan jam; tanggal tak sah = null', () => {
+  assert.equal(T.selisihHari('2026-12-10', '2026-12-20'), 10);
+  assert.equal(T.selisihHari('2026-12-20', '2026-12-20'), 0);
+  assert.equal(T.selisihHari('2026-12-20', '2026-12-10'), -10);
+  assert.equal(T.selisihHari('2026-12-10T23:59:59Z', '2026-12-11'), 1);
+  assert.equal(T.selisihHari('', '2026-12-20'), null);
+  assert.equal(T.selisihHari('2026-13-40', '2026-12-20'), null);
+  assert.equal(T.selisihHari('kemarin', '2026-12-20'), null);
+  assert.equal(T.selisihHari('2026-12-31', '2027-01-01'), 1, 'melewati pergantian tahun');
 });
 
-test('saring menurut kelas: harus persis sama (RPL 1 bukan RPL 10)', () => {
-  assert.deepEqual(ids({ kelas: 'XII RPL 1' }), ['s1']);
-  assert.deepEqual(ids({ kelas: 'XII RPL 10' }), ['s3']);
-  assert.deepEqual(ids({ kelas: 'XII TKR 1' }), []);
+test('gabung: tahap, tanggal terakhir, hari sejak terakhir, dan kunjungan berikutnya', () => {
+  const andi = baris('s1');
+  assert.equal(andi.adaKunjungan, true);
+  assert.equal(andi.tahap, 'monitoring');
+  assert.equal(andi.terakhir, '2026-12-10');
+  assert.equal(andi.hariTerakhir, 10);
+  assert.equal(andi.acuanHari, 10);
+  assert.equal(andi.terlambat, false);
+  assert.equal(andi.berikutnya, 'Monitoring ke-3');
+  assert.equal(andi.nama, 'Andi', 'kolom tabel_kontrol ikut terbawa');
+  const citra = baris('s2');
+  assert.deepEqual([citra.tahap, citra.terakhir, citra.hariTerakhir, citra.berikutnya], ['monitoring', '2026-11-23', 27, 'Monitoring ke-1']);
+  const dewi = baris('s3');
+  assert.deepEqual([dewi.tahap, dewi.terakhir, dewi.hariTerakhir, dewi.acuanHari, dewi.berikutnya], ['belum', '', null, 27, 'Penerjunan']);
+  const eko = baris('s4');
+  assert.deepEqual([eko.tahap, eko.terakhir, eko.berikutnya, eko.terlambat], ['selesai', '2026-12-19', 'Selesai', false]);
 });
 
-test('saring menurut status PKL, termasuk "belum diisi"', () => {
-  assert.deepEqual(ids({ status: 'Sudah mulai PKL' }), ['s1', 's4']);
-  assert.deepEqual(ids({ status: 'Menyusul - pembinaan' }), ['s3']);
-  assert.deepEqual(ids({ status: T.STATUS_KOSONG }), ['s2']);
+test('gabung: terlambat bila lewat 30 hari sejak kunjungan terakhir, atau sejak awal masa PKL bila belum pernah', () => {
+  assert.equal(baris('s1', { hariIni: '2027-01-09' }).terlambat, false, '30 hari tepat belum terlambat');
+  assert.equal(baris('s1', { hariIni: '2027-01-10' }).terlambat, true, '31 hari terlambat');
+  assert.equal(baris('s3', { hariIni: '2026-12-22' }).terlambat, false, 'Dewi: 29 hari sejak mulai PKL');
+  assert.equal(baris('s3', { hariIni: '2026-12-24' }).terlambat, true, 'Dewi: 31 hari sejak mulai PKL');
+  assert.equal(baris('s3', { hariIni: '2030-01-01', mulai: '' }).terlambat, false, 'tanpa awal masa PKL tidak bisa dinilai');
+  assert.equal(baris('s4', { hariIni: '2030-01-01' }).terlambat, false, 'sudah ditarik tidak pernah terlambat');
+  assert.equal(baris('s1', { hariIni: '2026-12-01' }).hariTerakhir, 0, 'tanggal terakhir di masa depan tidak negatif');
+  assert.equal(T.gabung(tabel, progres, { hariIni: '2027-03-01', mulai: MULAI, batas: 100 }).find((b) => b.id === 's1').terlambat, false, 'batas bisa diatur');
 });
 
-test('saring menurut pembimbing (id)', () => {
-  assert.deepEqual(ids({ pembimbing: 'g2' }), ['s2', 's4']);
-  assert.deepEqual(ids({ pembimbing: 'tidak-ada' }), []);
+test('gabung: murid tanpa data kunjungan tidak dinilai (tidak dianggap terlambat)', () => {
+  const fani = baris('s5', { hariIni: '2030-01-01' });
+  assert.equal(fani.adaKunjungan, false);
+  assert.deepEqual([fani.tahap, fani.terlambat, fani.berikutnya, fani.terakhir], ['', false, '', '']);
+  const tanpaSemua = T.gabung(tabel, [], { hariIni: HARI_INI, mulai: MULAI });
+  assert.ok(tanpaSemua.every((b) => !b.adaKunjungan && !b.terlambat && b.berikutnya === ''));
+  assert.deepEqual(T.gabung([], progres, {}), []);
+  assert.deepEqual(T.gabung(undefined, undefined), []);
 });
 
-test('saring "perlu ditindak": belum lengkap, kendala, BPJS, belum mulai', () => {
-  assert.deepEqual(ids({ tindak: 'belum-lengkap' }), ['s2', 's4']);           // s2: semua kosong; s4: BA belum; s3 lengkap
-  assert.deepEqual(ids({ tindak: 'kendala' }), ['s2']);                      // s3 sudah ada tindak lanjut
-  assert.deepEqual(ids({ tindak: 'bpjs' }), ['s2', 's4']);
-  assert.deepEqual(ids({ tindak: 'belum-mulai' }), ['s2', 's3']);
+test('berikutnya: kuota monitoring penuh -> Penarikan', () => {
+  assert.equal(T.berikutnya({ adaKunjungan: true, tahap: 'monitoring', monitoring_jumlah: 8, monitoring_maks: 8 }), 'Penarikan');
+  assert.equal(T.berikutnya({ adaKunjungan: true, tahap: 'monitoring', monitoring_jumlah: 7, monitoring_maks: 8 }), 'Monitoring ke-8');
+  assert.equal(T.berikutnya({ adaKunjungan: true, tahap: 'belum', monitoring_jumlah: 0, monitoring_maks: 8 }), 'Penerjunan');
+  assert.equal(T.berikutnya({ adaKunjungan: true, tahap: 'selesai' }), 'Selesai');
+  assert.equal(T.berikutnya({ adaKunjungan: false }), '');
+  assert.equal(T.berikutnya(null), '');
+});
+
+test('saring menurut tahap, kelas, kata (teks biasa), dan pembimbing', () => {
+  const d = g();
+  assert.deepEqual(ids(T.saring(d, { tahap: 'belum' })), ['s3']);
+  assert.deepEqual(ids(T.saring(d, { tahap: 'monitoring' })), ['s1', 's2']);
+  assert.deepEqual(ids(T.saring(d, { tahap: 'selesai' })), ['s4']);
+  assert.deepEqual(ids(T.saring(d, { kelas: 'XII RPL 1' })), ['s1']);
+  assert.deepEqual(ids(T.saring(d, { kelas: 'XII RPL 10' })), ['s3'], 'RPL 1 bukan RPL 10');
+  assert.deepEqual(ids(T.saring(d, { kata: 'sinar' })), ['s2']);
+  assert.deepEqual(ids(T.saring(d, { kata: '.*' })), []);
+  assert.deepEqual(ids(T.saring(d, { pembimbing: 'g2' })), ['s4', 's5']);
+  assert.deepEqual(ids(T.saring(d, {})), ['s1', 's2', 's3', 's4', 's5']);
+});
+
+test('saring "perlu ditindak": terlambat, belum pernah, kendala, dan filter berkas lama', () => {
+  const d = g('2027-01-10');
+  assert.deepEqual(ids(T.saring(d, { tindak: 'terlambat' })), ['s1', 's2', 's3'], 'Andi 31 hari, Citra 48 hari, Dewi sejak mulai');
+  assert.deepEqual(ids(T.saring(g(), { tindak: 'belum-pernah' })), ['s3'], 'hanya yang punya data kunjungan dan nol kunjungan');
+  assert.deepEqual(ids(T.saring(d, { tindak: 'kendala' })), ['s2'], 'Dewi sudah punya tindak lanjut');
+  assert.deepEqual(ids(T.saring(d, { tindak: 'bpjs' })), ['s2']);
+  assert.deepEqual(ids(T.saring(d, { tindak: 'belum-lengkap' })), ['s2', 's4']);
+  assert.deepEqual(ids(T.saring(d, { tindak: 'belum-mulai' })), ['s2']);
 });
 
 test('syarat digabung dengan DAN', () => {
-  assert.deepEqual(ids({ pembimbing: 'g2', tindak: 'bpjs' }), ['s2', 's4']);
-  assert.deepEqual(ids({ pembimbing: 'g2', tindak: 'bpjs', kelas: 'XII RPL 2' }), ['s4']);
-  assert.deepEqual(ids({ kata: 'andi', tindak: 'bpjs' }), []);
+  const d = g('2027-01-10');
+  assert.deepEqual(ids(T.saring(d, { tindak: 'terlambat', tahap: 'belum' })), ['s3']);
+  assert.deepEqual(ids(T.saring(d, { tindak: 'terlambat', kelas: 'XII DKV 1' })), ['s2']);
+  assert.deepEqual(ids(T.saring(d, { tindak: 'terlambat', kata: 'andi', pembimbing: 'g2' })), []);
 });
 
-test('opsiKelas: hanya kelas yang ada, urut alami, tanpa kosong dan ganda', () => {
-  assert.deepEqual(T.opsiKelas(daftar.concat([{ kelas: 'XII RPL 1' }, { kelas: '' }, { kelas: null }])),
-    ['XII DKV 1', 'XII RPL 1', 'XII RPL 2', 'XII RPL 10']);
-  assert.deepEqual(T.opsiKelas([]), []);
+test('urutkan prioritas: yang sudah ditarik paling bawah, yang paling lama tidak dikunjungi paling atas', () => {
+  const d = g('2027-01-10');
+  const urut = ids(T.urutkan(d, 'prioritas'));
+  assert.equal(urut[urut.length - 1], 's4', 'Eko sudah ditarik');
+  assert.deepEqual(urut.slice(0, 3), ['s2', 's3', 's1'], 'Citra 48 hari, Dewi 48 hari sejak mulai (nama), Andi 31 hari');
+  assert.equal(urut[3], 's5', 'tanpa data kunjungan di antara yang belum ditarik namun tak bisa dinilai');
+  assert.deepEqual(ids(T.urutkan(d, 'tidak-dikenal')), urut, 'cara tak dikenal = prioritas');
 });
 
-test('opsiPembimbing: unik per id, urut nama', () => {
-  assert.deepEqual(T.opsiPembimbing(daftar), [{ id: 'g2', nama: 'Pak Budi' }, { id: 'g1', nama: 'Bu Sumirah' }].sort((a, b) => a.nama.localeCompare(b.nama, 'id')));
-  assert.deepEqual(T.opsiPembimbing([]), []);
+test('urutkan nama dan kelas (urut alami: RPL 2 sebelum RPL 10)', () => {
+  const d = g();
+  assert.deepEqual(ids(T.urutkan(d, 'nama')), ['s1', 's2', 's3', 's4', 's5']);
+  assert.deepEqual(ids(T.urutkan(d, 'kelas')), ['s2', 's1', 's4', 's3', 's5'], 'DKV 1, RPL 1, RPL 2, RPL 10, TKR 1');
+  const asli = g();
+  const salinan = asli.slice();
+  T.urutkan(asli, 'prioritas');
+  assert.deepEqual(ids(asli), ids(salinan), 'tidak mengubah daftar asli');
 });
 
-test('adaSaring: hanya true bila ada syarat bermakna', () => {
+test('hitungMonitoring: total, terlambat, dan jumlah per tahap', () => {
+  assert.deepEqual(T.hitungMonitoring(g('2027-01-10')), { total: 5, terlambat: 3, belum: 1, monitoring: 2, selesai: 1 });
+  assert.deepEqual(T.hitungMonitoring(g()), { total: 5, terlambat: 0, belum: 1, monitoring: 2, selesai: 1 });
+  assert.deepEqual(T.hitungMonitoring([]), { total: 0, terlambat: 0, belum: 0, monitoring: 0, selesai: 0 });
+  assert.deepEqual(T.hitungMonitoring(), { total: 0, terlambat: 0, belum: 0, monitoring: 0, selesai: 0 });
+});
+
+test('adaSaring, daftar opsi, dan helper kecil', () => {
   assert.equal(T.adaSaring({}), false);
-  assert.equal(T.adaSaring({ kata: '   ' }), false);
-  assert.equal(T.adaSaring({ kata: 'a' }), true);
-  assert.equal(T.adaSaring({ tindak: 'bpjs' }), true);
-  assert.equal(T.adaSaring({ status: T.STATUS_KOSONG }), true);
+  assert.equal(T.adaSaring({ kata: '  ' }), false);
+  assert.equal(T.adaSaring({ tahap: 'belum' }), true);
+  assert.equal(T.adaSaring({ tindak: 'terlambat' }), true);
+  assert.ok(T.OPSI_TINDAK_MONITORING.some((o) => o.nilai === 'terlambat') && !T.OPSI_TINDAK_BERKAS.some((o) => o.nilai === 'terlambat'));
+  assert.deepEqual(T.OPSI_URUT.map((o) => o.nilai), ['prioritas', 'nama', 'kelas']);
+  assert.equal(T.teksHariLalu(0), 'hari ini');
+  assert.equal(T.teksHariLalu(10), '10 hari lalu');
+  assert.equal(T.teksHariLalu(null), '');
+  assert.equal(T.tglId('2026-11-23'), '23/11/2026');
+  assert.deepEqual(T.opsiKelas(tabel), ['XII DKV 1', 'XII RPL 1', 'XII RPL 2', 'XII RPL 10', 'XII TKR 1']);
+  assert.deepEqual(T.opsiPembimbing(tabel).map((p) => p.id), ['g1', 'g2'], 'urut nama: Bu Sumirah sebelum Pak Budi');
 });
 
-test('tglId mengubah YYYY-MM-DD menjadi DD/MM/YYYY, kosong tetap kosong', () => {
-  assert.equal(T.tglId('2026-11-23'), '23/11/2026');
-  assert.equal(T.tglId(''), '');
-  assert.equal(T.tglId(null), '');
+test('murid tanpa data kunjungan: acuanHari kosong (tidak ikut terurut sebagai yang paling terlambat)', () => {
+  assert.equal(baris('s5', { hariIni: '2030-01-01' }).acuanHari, null);
+  assert.equal(baris('s3', { hariIni: '2026-12-24' }).acuanHari, 31);
 });

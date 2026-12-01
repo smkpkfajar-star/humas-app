@@ -1937,3 +1937,36 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .hasil__atas .section-note { margin: 0; }
 .hasil__muat { display: inline-flex; align-items: baseline; gap: var(--sp-3); }
 .tugas__kosong { margin: var(--sp-3) 0 0; font-size: var(--t-sm); line-height: 1.5; color: var(--text-2); text-align: left; }
+
+/* ---------- Ekspor PDF (panel admin) ---------- */
+.ekspor__aman { margin: 0 0 var(--sp-4); }
+.ekspor__subjudul { margin: var(--sp-6) 0 var(--sp-3); font-size: var(--t-lg); }
+.ekspor-paket { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); padding: var(--sp-5); border: 1px solid var(--brand-border); border-radius: var(--r-kartu); background: var(--brand-tint); }
+.ekspor-paket__judul { margin: 0; font-size: var(--t-h3); }
+.ekspor-paket__ket { margin: var(--sp-1) 0 0; color: var(--text-2); }
+.ekspor-paket__meta { margin: var(--sp-1) 0 0; font-size: var(--t-sm); font-weight: 600; color: var(--brand-hover); }
+.ekspor-paket .tombol { flex: none; }
+.ekspor-ttd { margin-top: var(--sp-5); }
+.field__opsional { font-weight: 400; color: var(--text-2); }
+.ekspor-daftar { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-4); }
+.ekspor-kartu { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5); border: 1px solid var(--border); border-radius: var(--r-kartu); background: var(--surface); }
+.ekspor-kartu__judul { margin: 0; font-size: var(--t-lg); line-height: 1.3; }
+.ekspor-kartu__ket { flex: 1; margin: 0; font-size: var(--t-sm); color: var(--text-2); }
+.ekspor-kartu__kaki { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+@media (max-width: 640px) { .ekspor-paket { flex-direction: column; align-items: stretch; } .ekspor-paket .tombol { width: 100%; } }
+
+/* ---------- Tabel monitoring ---------- */
+.tag--proses { background: #FFF6E0; border-color: #F0D79A; color: #8A5A00; }
+.meter { display: block; width: 96px; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--garis-lembut); overflow: hidden; }
+.meter > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.monitor__angka { font-variant-numeric: tabular-nums; }
+.tabel__sub { display: block; font-size: var(--t-xs); color: var(--text-2); }
+.tabel__sub--telat { color: #B42318; font-weight: 600; }
+.tabel__nama { color: inherit; text-decoration: none; }
+.tabel__nama:hover strong { color: var(--brand); text-decoration: underline; }
+.tabel__nama:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+.tabel--kontrol tbody tr.tabel__telat > td:first-child { box-shadow: inset 3px 0 0 #D92D20, 1px 0 0 var(--garis-lembut); }
+.tabel--kontrol tbody tr.tabel__selesai > td { color: var(--text-2); }
+.tabs-garis[role="tablist"] { margin-bottom: var(--sp-4); }
+.skel-tabs { display: flex; align-items: flex-end; gap: var(--sp-5); min-height: 37px; margin-bottom: var(--sp-4); padding-bottom: 12px; box-sizing: border-box; border-bottom: 1px solid var(--border); }
+.skel-tabs .skel--teks { width: 110px; height: 14px; }
