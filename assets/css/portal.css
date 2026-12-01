@@ -2069,31 +2069,6 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 }
 
 /* ==========================================================================
-   Tabel monitoring di HP: kartu murid ringkas. Sebelum dibuka hanya terlihat nama, kelas,
-   dan SATU peringatan paling mendesak; rincian muncul saat "Lihat rincian" ditekan.
-   Di layar lebar ringkasan ini disembunyikan (tabel tetap penuh).
-   ========================================================================== */
-.tabel__peringatan, .tabel__buka { display: none; }
-@media (max-width: 640px) {
-  #tabel-kontrol td.tabel__tetap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding-bottom: var(--sp-2); border-bottom: 0; }
-  #tabel-kontrol td.tabel__tetap > :first-child { flex: 1 1 100%; }
-  #tabel-kontrol td:not(.tabel__tetap) { display: none !important; }
-  #tabel-kontrol tr.tabel__terbuka td:not(.tabel__tetap) { display: block !important; }
-  #tabel-kontrol tr.tabel__terbuka td.tabel__tetap { border-bottom: 1px solid var(--garis-lembut, var(--border)); margin-bottom: var(--sp-1); }
-  .tabel__peringatan { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; line-height: 1.3; }
-  .tabel__peringatan::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-  .tabel__peringatan--bahaya { background: #FDECEC; color: #B42318; }
-  .tabel__peringatan--waspada { background: #FFF4E0; color: #9A5B00; }
-  .tabel__peringatan--aman { background: var(--brand-tint); color: var(--brand); }
-  .tabel__buka { display: inline-flex; align-items: center; margin-left: auto; min-height: 44px; padding: 0 var(--sp-3); border: 0; background: none; color: var(--brand); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
-  .tabel__buka::after { content: ''; width: 7px; height: 7px; margin-left: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
-  .tabel__buka[aria-expanded="true"]::after { transform: rotate(-135deg) translateY(-2px); }
-  .tabel__buka:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
-  #tabel-kontrol tbody tr { padding-bottom: var(--sp-1); }
-}
-@media (prefers-reduced-motion: reduce) { .tabel__buka::after { transition: none; } }
-
-/* ==========================================================================
    Shimmer di HP: tabel kerangka menjadi kartu agar tidak terpotong / meluber ke samping.
    ========================================================================== */
 @media (max-width: 640px) {
