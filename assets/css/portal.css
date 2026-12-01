@@ -2480,3 +2480,29 @@ html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { 
   .wpanel__kepala, .wpanel__isi { padding-left: var(--sp-4); padding-right: var(--sp-4); }
 }
 @media (prefers-reduced-motion: reduce) { .batang__isi, .grafik__batang, .donat__ruas, .wsegmen__tombol { animation: none; transition: none; } }
+
+/* ==========================================================================
+   Halaman pembimbing: dua kolom di layar lebar (tabel di kiri, kolom samping berisi jadwal, tanggapan, pintasan di kanan).
+   ========================================================================== */
+.halaman-dua { display: grid; gap: var(--sp-5); min-width: 0; }
+.halaman-dua__utama { display: grid; gap: var(--sp-4); min-width: 0; align-content: start; }
+.halaman-dua__utama > .strip { margin-bottom: 0; }
+.halaman-dua__samping { display: grid; gap: var(--sp-4); align-content: start; min-width: 0; }
+@media (min-width: 1180px) {
+  .halaman-dua { grid-template-columns: minmax(0, 1fr) 312px; align-items: start; }
+  .halaman-dua__samping { position: sticky; top: var(--sp-5); }
+}
+.scard { display: grid; gap: var(--sp-3); align-content: start; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.scard__kepala { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.scard__judul { margin: 0; font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
+.scard__ket { font-family: "Geist Mono", ui-monospace, monospace; font-size: .71875rem; color: var(--text-2); white-space: nowrap; }
+.scard__kosong { margin: 0; font-size: .875rem; color: var(--text-2); line-height: 1.5; }
+.sdaftar, .spintas { display: grid; margin: 0; padding: 0; list-style: none; }
+.sbaris { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--border); }
+.sbaris:first-child { border-top: 0; padding-top: 0; }
+.sbaris__teks { display: grid; min-width: 0; gap: 2px; }
+.sbaris__teks strong { font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
+.sbaris__teks small { font-size: .78125rem; color: var(--text-2); line-height: 1.4; overflow-wrap: anywhere; }
+.spintas__tautan { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 40px; padding: 0 var(--sp-1); border-top: 1px solid var(--border); color: var(--text); font-size: .875rem; font-weight: 500; text-decoration: none; }
+.spintas li:first-child .spintas__tautan { border-top: 0; }
+.spintas__tautan:hover { color: #DB2777; }

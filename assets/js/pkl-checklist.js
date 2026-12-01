@@ -709,6 +709,89 @@
     }).catch(function () { /* migrasi wali kelas belum ada: bagian ini tidak tampil */ });
   }
 
+  /* ---------- Kolom samping: jadwal kunjungan dari superadmin, tanggapan panitia, pintasan ---------- */
+  function tglId(iso) { var p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function kartuS(judul, ket) {
+    var k = el('section', 'scard');
+    var kep = el('header', 'scard__kepala');
+    kep.appendChild(el('h3', 'scard__judul', judul));
+    if (ket) kep.appendChild(el('span', 'scard__ket', ket));
+    k.appendChild(kep);
+    return k;
+  }
+  function barisS(utama, kecil, lencana, tingkat) {
+    var li = el('li', 'sbaris');
+    var t = el('span', 'sbaris__teks');
+    t.appendChild(el('strong', null, utama));
+    if (kecil) t.appendChild(el('small', null, kecil));
+    li.appendChild(t);
+    if (lencana) li.appendChild(el('span', 'wdaftar__lencana' + (tingkat ? ' wdaftar__lencana--' + tingkat : ''), lencana));
+    return li;
+  }
+
+  function gambarSamping() {
+    var sm = $('samping');
+    sm.textContent = '';
+    var hari = hariIni();
+
+    /* jadwal kunjungan yang diatur superadmin */
+    var ja = root.PKLMonitor.jadwalAktif(hari);
+    var kj = kartuS('Jadwal kunjungan', tglPendek(hari));
+    var ul = el('ul', 'sdaftar');
+    if (ja.aktif.length) {
+      ja.aktif.forEach(function (w) {
+        var sisa = R.selisihHari(hari, w.selesai);
+        ul.appendChild(barisS(root.PKLMonitor.namaJadwal(w), tglId(w.mulai) + ' – ' + tglId(w.selesai), sisa === 0 ? 'Hari terakhir' : sisa + ' hari lagi', sisa <= 3 ? 'waspada' : 'ok'));
+      });
+    } else if (!ja.ada) {
+      var p = root.PKLMonitor.ambilPeriode();
+      ul.appendChild(barisS('Mengikuti masa PKL', tglId(p.mulai) + ' – ' + tglId(p.selesai), 'Terbuka', 'ok'));
+    } else {
+      ul.appendChild(barisS('Tidak ada jadwal aktif hari ini', 'Kunjungan baru dibuka sesuai jadwal dari superadmin', '', ''));
+    }
+    if (ja.berikut) {
+      var lagi = R.selisihHari(hari, ja.berikut.mulai);
+      ul.appendChild(barisS('Berikutnya: ' + root.PKLMonitor.namaJadwal(ja.berikut), 'Mulai ' + tglId(ja.berikut.mulai) + ' – ' + tglId(ja.berikut.selesai), lagi + ' hari lagi', ''));
+    }
+    kj.appendChild(ul);
+    sm.appendChild(kj);
+
+    /* tanggapan panitia atas kejadian yang dilaporkan */
+    var tg = [];
+    daftar.forEach(function (it) {
+      (it.kejadian || []).forEach(function (k) { if (isi(k.tanggapan_panitia)) tg.push({ murid: it.murid, k: k }); });
+    });
+    tg.sort(function (a, b) { return String(b.k.diubah_pada || b.k.tanggal).localeCompare(String(a.k.diubah_pada || a.k.tanggal)); });
+    var kt = kartuS('Tanggapan panitia', tg.length ? tg.length + ' tanggapan' : '');
+    if (!tg.length) kt.appendChild(el('p', 'scard__kosong', 'Belum ada tanggapan dari panitia atas kejadian yang Anda laporkan.'));
+    var ul2 = el('ul', 'sdaftar');
+    tg.slice(0, 4).forEach(function (x) {
+      var ring = isi(x.k.tanggapan_panitia);
+      ul2.appendChild(barisS(x.murid.nama, ring.length > 110 ? ring.slice(0, 110) + '…' : ring, x.k.status === 'Selesai' ? 'Selesai' : 'Proses', x.k.status === 'Selesai' ? 'ok' : 'waspada'));
+    });
+    kt.appendChild(ul2);
+    sm.appendChild(kt);
+
+    /* pintasan: yang perlu dikerjakan */
+    var bimbingan = daftar.map(function (item) { return { item: item, c: centangBimbingan(item, hari) }; });
+    var data = daftar.map(function (item) { return { item: item, c: centangData(item) }; });
+    var telat = bimbingan.filter(function (b) { return b.c.terlambat; }).length;
+    var belumData = data.filter(function (b) { return !b.c.lengkap; }).length;
+    var ks = kartuS('Perlu dikerjakan');
+    var ul3 = el('ul', 'spintas');
+    [['#bimbingan', 'Kunjungan terlambat', telat, telat ? 'bahaya' : 'ok'], ['#data', 'Data belum lengkap', belumData, belumData ? 'waspada' : 'ok']].forEach(function (x) {
+      var li = el('li');
+      var a = el('a', 'spintas__tautan');
+      a.href = '/PKL/pembimbing/' + x[0];
+      a.appendChild(el('span', null, x[1]));
+      a.appendChild(el('span', 'wdaftar__lencana wdaftar__lencana--' + x[3], x[2] ? String(x[2]) : '✓'));
+      li.appendChild(a);
+      ul3.appendChild(li);
+    });
+    ks.appendChild(ul3);
+    sm.appendChild(ks);
+  }
+
   /* ---------- tampilan bagian ---------- */
   var JUDUL = {
     bimbingan: ['Checklist bimbingan', 'Centang kunjungan setiap murid bimbingan Anda: penerjunan, monitoring, dan penarikan. Tekan Catat untuk mencatat kunjungan.'],
@@ -763,6 +846,7 @@
       $('isi-halaman').hidden = false;
       $('galat').hidden = true;
       tampilBagian();
+      gambarSamping();
       return muatKelas();
     }).catch(function () {
       $('memuat').hidden = true;

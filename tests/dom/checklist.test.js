@@ -20,6 +20,11 @@ const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/p
   cek('checklist: tab Lengkap menyaring baris', d.querySelectorAll('#tabel tbody tr').length <= semua && d.querySelector('#tabs [data-tab="lengkap"]').getAttribute('aria-selected') === 'true');
   klik(w, d.querySelector('#tabs [data-tab="semua"]'));
 
+  /* kolom samping: jadwal kunjungan, tanggapan panitia, pintasan */
+  const judulS = [...d.querySelectorAll('#samping .scard__judul')].map((x) => x.textContent);
+  cek('kolom samping: kartu Jadwal kunjungan, Tanggapan panitia, dan Perlu dikerjakan tampil', judulS.join('|') === 'Jadwal kunjungan|Tanggapan panitia|Perlu dikerjakan', judulS.join('|'));
+  cek('kolom samping: pintasan menuju #bimbingan dan #data', [...d.querySelectorAll('#samping .spintas__tautan')].map((a) => a.getAttribute('href')).join(',') === '/PKL/pembimbing/#bimbingan,/PKL/pembimbing/#data');
+
   /* wawasan: grafik progres, perlu perhatian, kunjungan per bulan; penyaring status */
   cek('wawasan: satu panel dengan tiga tampilan (Progres, Perlu perhatian, Per bulan); awalnya donat + 3 batang', d.querySelectorAll('#wawasan .wpanel').length === 1 && d.querySelectorAll('#wawasan .wsegmen__tombol').length === 3 && !!d.querySelector('#wawasan .donat') && d.querySelectorAll('#wawasan .batang').length === 3);
   klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)));
