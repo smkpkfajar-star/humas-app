@@ -57,9 +57,14 @@
     var s = await c.auth.getSession();
     var sesi = s.data && s.data.session;
     if (!sesi) return null;
+    /* profil jarang berubah: dipakai ulang dari cache sesi (30 menit) agar pindah halaman tidak menunggu jaringan */
+    var cache = root.PKLCache;
+    var hit = cache ? cache.baca(sesi.user.id, 'profil') : null;
+    if (hit && hit.data) return hit.data;
     var r = await c.from('profil').select('id, nama, peran, prodi, nomor_induk')
       .eq('id', sesi.user.id).maybeSingle();
     if (r.error) throw r.error;
+    if (cache && r.data) cache.tulis(sesi.user.id, 'profil', r.data);
     return r.data;
   }
 

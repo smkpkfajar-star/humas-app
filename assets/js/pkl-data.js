@@ -184,12 +184,19 @@
    * Murid yang boleh dilihat pengguna (guru: muridnya; panitia: semua), urut kelas lalu nama.
    * Pembatasan dilakukan RLS, jadi kueri tanpa filter id.
    */
-  async function daftarSiswaBimbingan() {
+  async function daftarSiswaBimbingan(opsi) {
+    return dariCache('bimbingan', ambilDaftarSiswaBimbingan, opsi && opsi.segar);
+  }
+  async function ambilDaftarSiswaBimbingan() {
     var murid = cek(await c().from('siswa').select(KOLOM_MURID).order('kelas').order('nama'));
     if (!murid.length) return [];
-    var tempat = cek(await c().from('tempat_pkl').select(KOLOM_TEMPAT));
-    var kun = cek(await urutKunjungan(c().from('kunjungan').select(KOLOM_KUNJUNGAN)));
-    var kej = cek(await c().from('log_kejadian').select(KOLOM_KEJADIAN).order('tanggal', { ascending: false }));
+    /* tiga permintaan berjalan bersamaan (bukan berurutan) agar halaman lebih cepat */
+    var hasil = await Promise.all([
+      c().from('tempat_pkl').select(KOLOM_TEMPAT),
+      urutKunjungan(c().from('kunjungan').select(KOLOM_KUNJUNGAN)),
+      c().from('log_kejadian').select(KOLOM_KEJADIAN).order('tanggal', { ascending: false })
+    ]);
+    var tempat = cek(hasil[0]), kun = cek(hasil[1]), kej = cek(hasil[2]);
     var petaTempat = {};
     tempat.forEach(function (t) { petaTempat[t.id] = t; });
     var petaKun = kelompok(kun);
@@ -270,7 +277,7 @@
     var r = await c().from('siswa').update(nilai).eq('id', siswaId).select(KOLOM_MURID);
     if (r.error) throw new Error(pesanData(r.error, 'data murid'));
     if (!r.data.length) throw new Error('Data murid tidak dapat diubah.');
-    await buangCache('tabel');
+    await Promise.all([buangCache('tabel'), buangCache('bimbingan')]);
     return r.data[0];
   }
 
@@ -279,6 +286,7 @@
     var r = await c().from('tempat_pkl').update(nilai).eq('id', id).select(KOLOM_TEMPAT);
     if (r.error) throw new Error(pesanData(r.error, 'data tempat'));
     if (!r.data.length) throw new Error('Data tempat tidak dapat diubah. Pastikan migrasi-tempat-guru.sql sudah dijalankan.');
+    await buangCache('bimbingan');
     return r.data[0];
   }
 
@@ -289,11 +297,13 @@
       r = await c().from('log_kejadian').update(nilai).eq('id', kejadianId).select(KOLOM_KEJADIAN);
       if (r.error) throw new Error(pesanData(r.error, 'kejadian'));
       if (!r.data.length) throw new Error('Kejadian tidak dapat diubah.');
+      await buangCache('bimbingan');
       return r.data[0];
     }
     var baris = Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() });
     r = await c().from('log_kejadian').insert(baris).select(KOLOM_KEJADIAN);
     if (r.error) throw new Error(pesanData(r.error, 'kejadian'));
+    await buangCache('bimbingan');
     return r.data[0];
   }
 
@@ -304,13 +314,13 @@
       r = await c().from('kunjungan').update(nilai).eq('id', kunjunganId).select(KOLOM_KUNJUNGAN);
       if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
       if (!r.data.length) throw new Error('Kunjungan tidak dapat diubah.');
-      await buangCache('progres');
+      await Promise.all([buangCache('progres'), buangCache('bimbingan')]);
       return r.data[0];
     }
     var baris = Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() });
     r = await c().from('kunjungan').insert(baris).select(KOLOM_KUNJUNGAN);
     if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
-    await buangCache('progres');
+    await Promise.all([buangCache('progres'), buangCache('bimbingan')]);
     return r.data[0];
   }
 
@@ -326,6 +336,7 @@
     var baris = ids.map(function (sid) { return Object.assign({}, nilai, { siswa_id: sid, pembimbing_id: peta ? peta[sid] : pembimbing }); });
     var r = await c().from('kunjungan').insert(baris).select('id');
     if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
+    await Promise.all([buangCache('progres'), buangCache('bimbingan')]);
     return r.data.length;
   }
 
