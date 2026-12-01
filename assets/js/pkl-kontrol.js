@@ -125,6 +125,18 @@
     return { ok: Object.keys(galat).length === 0, galat: galat, nilai: nilai };
   }
 
+  /** Memeriksa SATU sel kolom kontrol (untuk tabel). Kosong menjadi null. kolom di luar KOLOM_GURU ditolak. */
+  function validasiSel(kolom, input) {
+    var def = Object.prototype.hasOwnProperty.call(KOLOM_GURU, kolom) ? KOLOM_GURU[kolom] : null;
+    if (!def) return { ok: false, galat: 'Kolom ini tidak dapat diubah pembimbing.', nilai: null };
+    var v = isi(input);
+    if (!v) return { ok: true, galat: '', nilai: null };
+    if (def.jenis === 'opsi' && OPSI[def.opsi].indexOf(v) === -1) return { ok: false, galat: def.nama + ': pilihan tidak dikenal.', nilai: null };
+    if (def.jenis === 'tanggal' && !tanggalSah(v)) return { ok: false, galat: def.nama + ': tanggal tidak valid.', nilai: null };
+    if (def.jenis === 'teks' && v.length > def.maks) return { ok: false, galat: def.nama + ' maksimal ' + def.maks + ' karakter.', nilai: null };
+    return { ok: true, galat: '', nilai: v };
+  }
+
   function benar(v) { return v === true || /^(true|on|ya|1)$/i.test(String(v)); }
 
   function validasiKejadian(input, hariIni) {
@@ -234,7 +246,7 @@
   return {
     kelengkapanTempat: kelengkapanTempat, validasiTempat: validasiTempat, LABEL_TEMPAT: LABEL_TEMPAT, nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
     aturPeriode: aturPeriode, OPSI: OPSI, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
-    peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol,
+    peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol, validasiSel: validasiSel,
     validasiKejadian: validasiKejadian, cari: cari, tanggalSah: tanggalSah
   };
 });

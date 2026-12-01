@@ -152,6 +152,19 @@
     return { murid: murid, tempat: tempat, kunjungan: kun, kejadian: kej, temanSatuTempat: teman };
   }
 
+  /**
+   * Semua murid untuk tabel kontrol (dilihat semua pembimbing dan panitia), urut kelas lalu nama.
+   * Lewat fungsi database tabel_kontrol() yang hanya mengembalikan kolom kontrol; tabel siswa tidak dibuka.
+   */
+  async function tabelKontrol() {
+    var r = await c().rpc('tabel_kontrol');
+    if (r.error) {
+      if (/tabel_kontrol|schema cache/i.test(r.error.message || '')) throw new Error('Tabel belum aktif. Jalankan migrasi-tabel.sql di Supabase.');
+      throw new Error(r.error.message);
+    }
+    return r.data || [];
+  }
+
   /** Guru: simpan kolom kontrol (hanya kolom milik guru yang diterima server). */
   async function simpanKontrol(siswaId, nilai) {
     var r = await c().from('siswa').update(nilai).eq('id', siswaId).select(KOLOM_MURID);
@@ -276,7 +289,7 @@
 
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: daftarSiswaBimbinganLama,
-    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
+    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, tabelKontrol: tabelKontrol, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
     simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: ambilLaporan,
     tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
     kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya

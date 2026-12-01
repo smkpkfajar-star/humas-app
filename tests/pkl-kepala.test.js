@@ -10,7 +10,7 @@ test('menu admin memuat semua data layanan, menu pembimbing tidak', () => {
   for (const id of ['ringkasan', 'plot', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'laporan']) assert.ok(admin.includes(id), id);
   const pb = semuaId(K.menuPembimbing());
   assert.deepEqual(pb.filter((i) => ['profil', 'tempat', 'laporan', 'ringkasan', 'plot'].includes(i)), []);
-  assert.deepEqual(pb, ['beranda']);
+  assert.deepEqual(pb, ['beranda', 'tabel']);
 });
 test('setiap item menu punya id unik, label, dan tautan di bawah /PKL/', () => {
   for (const menu of [K.menuAdmin(), K.menuPembimbing()]) {
@@ -30,4 +30,17 @@ test('itemAktif pembimbing: beranda dan halaman detail menyalakan Beranda', () =
 });
 test('itemAktif admin di halaman detail murid tidak menyalakan menu apa pun', () => {
   assert.equal(K.itemAktif('admin', { pathname: '/PKL/pembimbing/siswa/', search: '?id=1', hash: '' }), '');
+});
+
+test('tabel kontrol ada di menu pembimbing dan admin, mengarah ke satu halaman', () => {
+  for (const menu of [K.menuAdmin(), K.menuPembimbing()]) {
+    const item = menu.flatMap((g) => g.item).find((i) => i.id === 'tabel');
+    assert.ok(item);
+    assert.equal(item.href, '/PKL/pembimbing/tabel/');
+  }
+});
+test('itemAktif di halaman tabel menyalakan Tabel kontrol untuk pembimbing maupun admin', () => {
+  for (const peran of ['pembimbing', 'admin']) {
+    assert.equal(K.itemAktif(peran, { pathname: '/PKL/pembimbing/tabel/', search: '', hash: '' }), 'tabel');
+  }
 });

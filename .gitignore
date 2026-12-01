@@ -5,3 +5,6 @@ __pycache__/
 # Hasil impor akun (memuat kata sandi)
 supabase/impor/hasil/
 supabase/impor/data/
+
+# Dependensi uji DOM (tests/dom)
+node_modules/

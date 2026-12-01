@@ -1,0 +1,12 @@
+{
+  "name": "pkl-uji-dom",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Uji DOM halaman PKL (jsdom, tanpa jaringan). Terpisah dari situs: tidak ikut dipasang oleh Vercel.",
+  "scripts": {
+    "test": "node beranda.test.js && node admin.test.js && node detail-dudi.test.js && node a11y.test.js && node tabel.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

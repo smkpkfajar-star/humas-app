@@ -201,3 +201,18 @@ test('validasiTempat: email salah ditolak, kontak bukan nomor hanya diberi perin
   assert.equal(K.validasiTempat({ kontak: '0274 123456' }).peringatan, '');
   assert.equal(K.validasiTempat({}).peringatan, '');
 });
+
+test('validasiSel memeriksa satu sel kolom kontrol', () => {
+  assert.deepEqual(K.validasiSel('buku_jurnal', 'Sudah'), { ok: true, galat: '', nilai: 'Sudah' });
+  assert.deepEqual(K.validasiSel('buku_jurnal', ''), { ok: true, galat: '', nilai: null });
+  assert.equal(K.validasiSel('buku_jurnal', 'Mungkin').ok, false);
+  assert.equal(K.validasiSel('tgl_mulai_pkl', '2026-02-30').ok, false);
+  assert.equal(K.validasiSel('tgl_mulai_pkl', '2026-11-23').nilai, '2026-11-23');
+  assert.equal(K.validasiSel('kendala', 'x'.repeat(2001)).ok, false);
+  assert.equal(K.validasiSel('kendala', '  jauh  ').nilai, 'jauh');
+});
+test('validasiSel menolak kolom milik panitia atau kolom tak dikenal', () => {
+  for (const k of ['bpjs', 'nama', 'pembimbing_id', 'tempat_id', 'nis', 'kelas', 'constructor', '__proto__']) {
+    assert.equal(K.validasiSel(k, 'apa saja').ok, false, k);
+  }
+});

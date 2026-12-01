@@ -30,17 +30,21 @@
     lonceng: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
     jam: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
     tepi: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',
-    keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'
+    keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+    tabel: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M3 15h18M9 3v18'
   };
 
   /* ---------- Menu per peran (bagian murni, bisa diuji) ---------- */
+  /* Tabel kontrol semua murid: dilihat pembimbing dan panitia, diubah hanya oleh pembimbing murid itu. */
+  var ITEM_TABEL = { id: 'tabel', label: 'Tabel kontrol', ikon: 'tabel', href: '/PKL/pembimbing/tabel/' };
+
   function menuAdmin() {
     var d = function (id, label, ikon) {
       return { id: id, label: label, ikon: ikon, href: '/PKL/admin/#' + id };
     };
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
-      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat')] },
+      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat'), ITEM_TABEL] },
       { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
       { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
       { judul: 'Data layanan', item: [
@@ -53,7 +57,8 @@
   function menuPembimbing() {
     return [
       { judul: 'Bimbingan saya', item: [
-        { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' }
+        { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' },
+        ITEM_TABEL
       ] }
     ];
   }
@@ -61,6 +66,7 @@
   /** id item menu yang aktif untuk lokasi {pathname, search, hash} dan peran. */
   function itemAktif(peran, lok) {
     var path = lok.pathname || '';
+    if (path.indexOf('/PKL/pembimbing/tabel') === 0) return 'tabel';
     if (peran === 'admin' && path.indexOf('/PKL/admin/') === 0) {
       var h = String(lok.hash || '').replace('#', '');
       return h || 'ringkasan';

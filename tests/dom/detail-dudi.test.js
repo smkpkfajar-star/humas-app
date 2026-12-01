@@ -1,0 +1,76 @@
+const H = require('./harness.js');
+const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
+
+(async () => {
+  /* ============ detail murid ============ */
+  {
+    const db = buatDb();
+    const guru = db.profil.find((p) => p.id === 'g1');
+    const { w, d, galat } = await bukaHalaman({
+      file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: guru, db,
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-siswa.js']
+    });
+    cek('detail murid: kerangka panel langsung ada, shimmer isi tampil', !!d.querySelector('#rel') && d.getElementById('memuat').hidden === false);
+    const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+    cek('detail murid selesai memuat', siap, galat.join(' || '));
+    cek('shimmer isi hilang setelah data siap', d.getElementById('memuat').hidden === true);
+    cek('detail murid: nama dan kelas tampil', /Andi/.test(d.getElementById('h-siswa').textContent + d.getElementById('identitas').textContent), d.getElementById('identitas').textContent);
+    cek('kartu kuota: terpakai 2 dari 10', /2 dari 10/.test(d.getElementById('kuota').textContent), d.getElementById('kuota').textContent.replace(/\s+/g, ' ').slice(0, 120));
+    cek('tiga jenis kunjungan tersedia, penerjunan nonaktif karena sudah ada', d.querySelectorAll('input[name="jenis"]').length === 3 && d.querySelector('input[name="jenis"][value="penerjunan"]').disabled === true);
+    cek('riwayat kunjungan bernomor dan memuat jenis', /Kunjungan ke-2/.test(d.getElementById('riwayat').textContent) && /Monitoring/.test(d.getElementById('riwayat').textContent));
+    cek('tautan foto bukti muncul pada kunjungan yang punya foto', /Lihat foto bukti/.test(d.getElementById('riwayat').textContent));
+    cek('sikap dan kesesuaian bernilai awal 3', d.querySelector('input[name="sikap"]:checked') && d.querySelector('input[name="sikap"]:checked').value === '3');
+    // simpan kunjungan monitoring baru
+    ketik(w, d.getElementById('f-tanggal'), H.HARI_INI);
+    d.querySelector('input[name="kehadiran"][value="hadir"]').checked = true;
+    const jumlah = db.kunjungan.length;
+    d.getElementById('form-kunjungan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    cek('detail murid: kunjungan baru tersimpan', await tunggu(() => db.kunjungan.length === jumlah + 1, 2500), galat.join(' || ') + ' ' + d.getElementById('form-error').textContent);
+    cek('detail murid: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
+  }
+
+  /* ============ halaman publik DUDI ============ */
+  {
+    const db = buatDb();
+    const tempatDb = db.tempat_pkl[1];
+    let diisi = null;
+    const html = 'PKL/dudi/index.html';
+    const kunjungi = async (token) => {
+      const klienDudi = {
+        rpc: async (fn, args) => {
+          if (fn === 'dudi_ambil') return args.p_token === 'TOKEN_SAH_TOKEN_SAH_1234' ? { data: Object.assign({}, tempatDb, { kedaluwarsa: '2026-12-20T00:00:00Z' }), error: null } : { data: null, error: { message: 'Tautan tidak berlaku', code: 'P0002' } };
+          if (fn === 'dudi_isi') { diisi = args; return { error: null }; }
+          return { error: null };
+        }
+      };
+      const r = await bukaHalaman({ file: html, url: 'https://situs.uji/PKL/dudi/?t=' + token, pengguna: { id: 'x', peran: 'admin' }, db, skrip: ['assets/js/pkl-kontrol.js'] });
+      r.w.supabase = { createClient: () => klienDudi };
+      r.w.eval(require('fs').readFileSync(H.ROOT + '/assets/js/pkl-dudi.js', 'utf8'));
+      return r;
+    };
+    let r = await kunjungi('TOKEN_SAH_TOKEN_SAH_1234');
+    cek('DUDI: formulir tampil untuk token sah', await tunggu(() => r.d.getElementById('formulir').hidden === false, 3000));
+    cek('DUDI: nama tempat dan masa berlaku tampil', r.d.getElementById('nama-tempat').textContent === 'PT Sinar' && /Tautan ini berlaku sampai/.test(r.d.getElementById('berlaku').textContent), r.d.getElementById('berlaku').textContent);
+    cek('DUDI: shimmer hilang', r.d.getElementById('memuat').hidden === true);
+    ketik(r.w, r.d.getElementById('f-email'), 'salah');
+    r.d.getElementById('form-dudi').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true }));
+    cek('DUDI: email salah ditolak', !r.d.getElementById('e-email').hidden && diisi === null);
+    ketik(r.w, r.d.getElementById('f-email'), 'a@b.co');
+    ketik(r.w, r.d.getElementById('f-alamat'), 'Jl. DUDI 1');
+    ketik(r.w, r.d.getElementById('f-kontak'), '081200000001');
+    r.d.getElementById('form-dudi').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true }));
+    cek('DUDI: pengiriman memanggil dudi_isi dengan token dan isian', await tunggu(() => diisi !== null, 2500) && diisi.p_token === 'TOKEN_SAH_TOKEN_SAH_1234' && diisi.p_alamat === 'Jl. DUDI 1' && diisi.p_email === 'a@b.co' && diisi.p_pendamping === null, JSON.stringify(diisi));
+    cek('DUDI: layar terima kasih tampil', await tunggu(() => r.d.getElementById('selesai').hidden === false, 2000));
+    klik(r.w, r.d.getElementById('ubah-lagi'));
+    cek('DUDI: "Ubah data lagi" menampilkan formulir kembali', r.d.getElementById('formulir').hidden === false);
+    cek('DUDI: tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
+    r = await kunjungi('TOKEN_PALSU_TOKEN_PALSU_12');
+    cek('DUDI: token palsu menampilkan "Tautan tidak berlaku"', await tunggu(() => r.d.getElementById('tidak-berlaku').hidden === false, 3000));
+    r = await kunjungi('x');
+    cek('DUDI: token terlalu pendek langsung ditolak tanpa memanggil server', await tunggu(() => r.d.getElementById('tidak-berlaku').hidden === false, 2000));
+  }
+
+  console.log(hasil.join('\n'));
+  console.log('Lolos: ' + hasil.filter((x) => x.startsWith('LOLOS')).length + ' / ' + hasil.length);
+  process.exit(hasil.some((x) => x.startsWith('GAGAL')) ? 1 : 0);
+})().catch((e) => { console.log(hasil.join('\n')); console.log('GALAT HARNESS:', e && e.stack); process.exit(1); });

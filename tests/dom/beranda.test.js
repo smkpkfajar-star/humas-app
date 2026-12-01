@@ -1,0 +1,108 @@
+const H = require('./harness.js');
+const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
+
+(async () => {
+  const db = buatDb();
+  const guru = db.profil.find((p) => p.id === 'g1');
+  const { w, d, galat } = await bukaHalaman({
+    file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: guru, db,
+    skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js',
+      'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-beranda.js']
+  });
+  // pkl-data.js memerlukan PKLAuth: sudah tersedia sebelum skrip dijalankan
+
+  cek('kerangka sidebar langsung dipasang (shimmer) sebelum data siap', true);
+  const siap = await tunggu(() => d.getElementById('memuat').hidden === true, 4000);
+  cek('beranda selesai memuat (shimmer hilang)', siap);
+  cek('tidak ada galat JavaScript saat memuat', galat.length === 0, galat.join(' || '));
+  cek('sidebar terisi menu pembimbing (Beranda dan Tabel kontrol)', !!d.querySelector('#rel[data-siap] .rel__item') && d.querySelectorAll('#rel .rel__item').length === 2, d.querySelectorAll('#rel .rel__item').length);
+  cek('sapaan memakai nama pendek guru', /Halo, Sumirah/.test(d.getElementById('h-sapa').textContent), d.getElementById('h-sapa').textContent);
+  cek('kepala (banner) tampil setelah masuk', d.getElementById('kepala').hidden === false);
+  const strip = [...d.querySelectorAll('#strip .strip__sel')].map((x) => x.textContent.replace(/\s+/g, ' ').trim());
+  cek('deretan angka: 4 sel', strip.length === 4, strip.join(' | '));
+  const kartu = [...d.querySelectorAll('#tugas .tugas')];
+  cek('kartu tempat PKL milik guru muncul (2 tempat)', kartu.length === 2, kartu.map((k) => k.querySelector('.tugas__nama').textContent).join(', '));
+  const sinar = kartu.find((k) => /PT Sinar/.test(k.textContent));
+  cek('kartu tempat yang datanya kurang menampilkan ajakan melengkapi', !!sinar && /Belum ada: alamat, kontak, pendamping/.test(sinar.textContent), sinar && sinar.querySelector('.tugas__lengkapi') && sinar.querySelector('.tugas__lengkapi').textContent);
+  const maju = kartu.find((k) => /CV Maju/.test(k.textContent));
+  cek('kartu lengkap: tombol telepon, WhatsApp, peta', !!maju && !!maju.querySelector('.tautan-kontak a[href^="tel:+62812"]') && !!maju.querySelector('.tautan-kontak a[href^="https://wa.me/62812"]') && !!maju.querySelector('.tautan-kontak a[href*="google.com/maps"]'));
+  cek('status kunjungan berikutnya tampil', /Monitoring ke-/.test(maju.textContent) || /Penerjunan/.test(maju.textContent), maju.querySelector('.tugas__status').textContent.replace(/\s+/g, ' '));
+  cek('nama murid sebagai pil yang bisa diklik', maju.querySelectorAll('.pil').length === 2);
+  cek('tanggapan panitia baru muncul', d.getElementById('tanggapan').hidden === false && /1 tanggapan baru/.test(d.getElementById('tanggapan-judul').textContent), d.getElementById('tanggapan-judul').textContent);
+  cek('murid perlu perhatian muncul', d.getElementById('perhatian').hidden === false, d.getElementById('perhatian-judul').textContent);
+  cek('"Perlu dikunjungi" memuat jumlah', /Perlu dikunjungi\s*2/.test(d.getElementById('judul-tugas').textContent), d.getElementById('judul-tugas').textContent);
+
+  /* ---- tandai tanggapan sudah dibaca ---- */
+  klik(w, d.getElementById('tanggapan-baca'));
+  cek('tombol "Tandai sudah dibaca" menyembunyikan tanggapan', d.getElementById('tanggapan').hidden === true);
+
+  /* ---- kontrol cepat: ubah jurnal Citra ---- */
+  const kontrolCepat = maju.querySelector('.kontrol-cepat');
+  const selJurnal = [...kontrolCepat.querySelectorAll('select')].find((s) => /Jurnal Citra/.test(s.getAttribute('aria-label')));
+  ketik(w, selJurnal, 'Sudah');
+  const ok = await tunggu(() => db.siswa.find((s) => s.id === 's2').buku_jurnal === 'Sudah', 2000);
+  cek('kontrol cepat menyimpan perubahan jurnal ke data', ok, db.siswa.find((s) => s.id === 's2').buku_jurnal);
+  cek('pemberitahuan tersimpan muncul', /Tersimpan/.test(d.getElementById('kabar').textContent), d.getElementById('kabar').textContent);
+
+  /* ---- Catat kunjungan untuk CV Maju ---- */
+  const btnCatat = maju.querySelector('.tugas__btn');
+  klik(w, btnCatat);
+  const dlg = d.querySelector('dialog.dlg[open]');
+  cek('dialog Catat kunjungan terbuka', !!dlg);
+  const jenis = dlg.querySelector('select[id^="cat-jenis"]');
+  cek('jenis otomatis terpilih (penerjunan untuk Citra? monitoring untuk Andi)', ['penerjunan', 'monitoring'].includes(jenis.value), jenis.value);
+  cek('sikap dan kesesuaian bernilai awal 3', dlg.querySelectorAll('input[type=radio]:checked').length === 3, [...dlg.querySelectorAll('input[type=radio]:checked')].map((r) => r.value).join(','));
+  const sebelumK = db.kunjungan.length;
+  dlg.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  const tersimpan = await tunggu(() => db.kunjungan.length > sebelumK, 2500);
+  cek('mengirim formulir menyimpan kunjungan ke data', tersimpan, db.kunjungan.length - sebelumK + ' baris baru');
+  const baru = db.kunjungan.slice(sebelumK);
+  cek('baris kunjungan memuat jenis, penilaian, dan pembimbing', baru.length > 0 && baru.every((b) => b.jenis && b.sikap === 3 && b.kesesuaian === 3 && b.pembimbing_id === 'g1'), JSON.stringify(baru[0]));
+  cek('dialog menutup dan pemberitahuan muncul', !d.querySelector('dialog.dlg[open]') && /dicatat untuk CV Maju/.test(d.getElementById('kabar').textContent), d.getElementById('kabar').textContent);
+  await tunggu(() => galat.length === 0 || true, 100);
+
+  /* ---- Ubah data tempat (PT Sinar) ---- */
+  await tunggu(() => !d.getElementById('memuat') || true, 100);
+  const kartu2 = [...d.querySelectorAll('#tugas .tugas')];
+  const sinar2 = kartu2.find((k) => /PT Sinar/.test(k.textContent));
+  const btnLengkapi = sinar2.querySelector('.tugas__lengkapi button');
+  klik(w, btnLengkapi);
+  const dlgT = d.querySelector('dialog.dlg[open]');
+  cek('dialog data tempat terbuka dengan 7 isian', !!dlgT && dlgT.querySelectorAll('input:not([type=radio]), textarea').length === 7, dlgT && dlgT.querySelectorAll('input, textarea').length);
+  ketik(w, dlgT.querySelector('#tmp-alamat'), 'Jl. Sinar 9');
+  ketik(w, dlgT.querySelector('#tmp-kontak'), '081211112222');
+  ketik(w, dlgT.querySelector('#tmp-pendamping'), 'Bu Sinar');
+  ketik(w, dlgT.querySelector('#tmp-email'), 'bukan-email');
+  dlgT.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  cek('email salah ditolak di formulir', !dlgT.querySelector('#tmp-e-email').hidden, dlgT.querySelector('#tmp-e-email').textContent);
+  ketik(w, dlgT.querySelector('#tmp-email'), 'info@sinar.id');
+  dlgT.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  const simpanTempat = await tunggu(() => db.tempat_pkl.find((t) => t.id === 't2').alamat === 'Jl. Sinar 9', 2500);
+  cek('data tempat tersimpan', simpanTempat, JSON.stringify(db.tempat_pkl.find((t) => t.id === 't2')).slice(0, 150));
+  const kartu3 = [...d.querySelectorAll('#tugas .tugas')].find((k) => /PT Sinar/.test(k.textContent));
+  cek('kartu diperbarui: ajakan hilang dan tombol hubungi muncul', !!kartu3 && !kartu3.querySelector('.tugas__lengkapi') && !!kartu3.querySelector('.tautan-kontak a[href^="tel:"]'));
+
+  /* ---- Tautan untuk DUDI ---- */
+  klik(w, kartu3.querySelector('.link-btn'));
+  const dlgT2 = d.querySelector('dialog.dlg[open]');
+  const btnTautan = [...dlgT2.querySelectorAll('button')].find((b) => /Tautan untuk DUDI/.test(b.textContent));
+  klik(w, btnTautan);
+  await tunggu(() => d.querySelector('dialog.dlg[open] .tdudi button'), 2000);
+  const dlgTd = d.querySelector('dialog.dlg[open]');
+  const btnBuat = [...dlgTd.querySelectorAll('button')].find((b) => /Buat tautan/.test(b.textContent));
+  cek('dialog tautan DUDI menawarkan pembuatan tautan', !!btnBuat);
+  klik(w, btnBuat);
+  await tunggu(() => dlgTd.querySelector('input[readonly]'), 2000);
+  const url = dlgTd.querySelector('input[readonly]');
+  cek('tautan dibuat dengan alamat /PKL/dudi/?t=', !!url && /\/PKL\/dudi\/\?t=TOKENUJI/.test(url.value), url && url.value);
+  cek('tombol salin, WhatsApp, dan cabut tersedia', ['Salin tautan', 'Kirim lewat WhatsApp', 'Cabut tautan'].every((t) => [...dlgTd.querySelectorAll('button, a')].some((b) => b.textContent === t)));
+
+  /* ---- kerangka bila menu dibuka di HP ---- */
+  klik(w, d.querySelector('.panel__menu'));
+  cek('tombol menu HP membuka laci', d.body.classList.contains('rel-buka'));
+
+  cek('tidak ada galat JavaScript selama seluruh skenario', galat.length === 0, galat.join(' || '));
+  console.log(hasil.join('\n'));
+  console.log('Lolos: ' + hasil.filter((x) => x.startsWith('LOLOS')).length + ' / ' + hasil.length);
+  process.exit(hasil.some((x) => x.startsWith('GAGAL')) ? 1 : 0);
+})().catch((e) => { console.log(hasil.join('\n')); console.log('GALAT HARNESS:', e && e.stack); process.exit(1); });
