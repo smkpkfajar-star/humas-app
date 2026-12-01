@@ -2274,3 +2274,9 @@ body.panel-aktif .jadwal__status, body.panel-aktif .tautan-kontak__a { border-ra
   body.panel-aktif .panel__isi > main.wrap { max-width: 1480px; }
 }
 @media (prefers-reduced-motion: reduce) { body.panel-aktif .rel { transition: none; } }
+
+/* Garis penanda lurus: garis bawah tab aktif (mis. "Menunggu tanggapan") dan garis aksen di tepi kartu tidak boleh melengkung di ujungnya. */
+body.panel-aktif .tab-garis, body.panel-aktif .tabs-garis, body.panel-aktif .tab-garis:focus-visible,
+body.panel-aktif .ringkas--besar li, body.panel-aktif tr.tabel__telat, body.panel-aktif tr.tabel__telat > td { border-radius: 0 !important; }
+body.panel-aktif .tab-garis { border-bottom-width: 2px; }
+body.panel-aktif .tabs-garis { border-bottom: 1px solid var(--border); }
