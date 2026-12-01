@@ -2111,3 +2111,118 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .tabel-bungkus .tabel:not(.tabel--jadwal) tbody tr:hover td { background: #EEF6F1; }
 .tabel-bungkus .tabel:not(.tabel--jadwal) tbody tr:last-child td { border-bottom: 0; }
 .tabel-bungkus .tabel:not(.tabel--jadwal) tbody td:first-child, .tabel-bungkus .tabel:not(.tabel--jadwal) tbody td.tabel__aksi-kolom, #plot-tabel tbody td:nth-child(2) { position: sticky; z-index: 3; }
+
+/* ==========================================================================
+   Tema panel bergaya admin SPMB (spmb.tamsis.site/admin): monokrom bersih — kanvas putih, teks arang,
+   garis tipis abu, tombol kapsul (utama hitam), status = titik kecil + kata, font Geist, fokus merah muda.
+   Hanya untuk halaman berpanel (body.panel-aktif: admin dan pembimbing); halaman publik tidak berubah.
+   Sengaja paling akhir agar menimpa aturan sebelumnya.
+   ========================================================================== */
+body.panel-aktif {
+  --brand: #171717; --brand-hover: #0A0A0A; --brand-2: #404040;
+  --brand-tint: #F5F5F5; --brand-border: #D4D4D4;
+  --accent: #EC4899;
+  --text: #171717; --text-2: #525252; --bg: #FAFAFA;
+  --border: #E5E7EB; --garis-lembut: #E5E7EB;
+  --garis-tombol: #D4D4D4; --garis-isian: #B0B0B0;
+  --ok: #16A34A; --peringatan: #F2B53A; --bahaya: #DC2626; --info: #0369A1; --netral: #8A8A8A;
+  font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -.005em;
+}
+body.panel-aktif :focus-visible { outline: 2px solid #EC4899 !important; outline-offset: 2px; }
+
+/* ---------- Judul halaman ---------- */
+body.panel-aktif .panel__isi .section-title { font-size: 1.625rem; font-weight: 600; letter-spacing: -.025em; }
+body.panel-aktif .banner .admin-sub, body.panel-aktif .admin-sub { font-size: .9375rem; color: var(--text-2); }
+body.panel-aktif .beranda__tanggal { font-family: "Geist Mono", ui-monospace, monospace; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+body.panel-aktif .panel__isi h2.section-title, body.panel-aktif .rekap-hasil__judul, body.panel-aktif .blok__judul { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; }
+
+/* ---------- Sidebar ---------- */
+body.panel-aktif .rel { background: #fff; border-right: 1px solid var(--border); }
+body.panel-aktif .rel__judul { font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
+body.panel-aktif .rel__sub { color: var(--text-2); }
+body.panel-aktif .rel__grup { font-family: "Geist Mono", ui-monospace, monospace; font-size: .71875rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #737373; }
+body.panel-aktif .rel__item { min-height: 40px; border-radius: 6px !important; color: var(--text-2); font-size: .90625rem; font-weight: 500; }
+body.panel-aktif .rel__item:hover { background: #FAFAFA; color: var(--text); }
+body.panel-aktif .rel__item--aktif, body.panel-aktif .rel__item--aktif:hover { background: #F5F5F5; color: var(--text); font-weight: 600; }
+body.panel-aktif .rel__lencana { background: #fff; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--garis-tombol); }
+body.panel-aktif .rel__lencana--perhatian { background: #EC4899; color: #fff; box-shadow: none; }
+body.panel-aktif .rel__avatar { background: #F5F5F5; box-shadow: none; color: var(--text); font-weight: 600; }
+body.panel-aktif .rel__tepi { border-color: var(--border); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+body.panel-aktif .rel__tepi:hover { background: #fff; border-color: var(--text); color: var(--text); }
+body.panel-aktif .panel__bar { background: rgba(255, 255, 255, .88); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+body.panel-aktif .panel__bar-judul { font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
+body.panel-aktif .panel__menu { box-shadow: inset 0 0 0 1px var(--garis-tombol); }
+
+/* ---------- Tombol: kapsul; utama hitam; lainnya bergaris ---------- */
+body.panel-aktif .tombol, body.panel-aktif dialog.dlg .tombol, body.panel-aktif .btn-primary, body.panel-aktif .btn-out { border-radius: 999px !important; }
+body.panel-aktif .tombol { min-height: 38px; padding: 0 18px; border: 0; background: #fff; color: var(--text); font-weight: 500; font-size: .90625rem; box-shadow: inset 0 0 0 1px var(--garis-tombol); transition: opacity .15s ease, transform .15s ease, background .15s ease; }
+body.panel-aktif .tombol:hover:not(:disabled) { background: #F5F5F5; border-color: transparent; }
+body.panel-aktif .tombol:active:not(:disabled) { transform: scale(.97); }
+body.panel-aktif .tombol--utama, body.panel-aktif .btn-primary { background: #171717; color: #fff; box-shadow: none; border: 0; }
+body.panel-aktif .tombol--utama:hover:not(:disabled), body.panel-aktif .btn-primary:hover:not(:disabled) { background: #171717; opacity: .85; }
+body.panel-aktif .tombol--bahaya { background: #DC2626; color: #fff; box-shadow: none; }
+body.panel-aktif .tombol--bahaya:hover:not(:disabled) { background: #DC2626; opacity: .85; }
+body.panel-aktif .tombol--bahaya-teks { color: #DC2626; }
+body.panel-aktif .tombol--bahaya-teks:hover:not(:disabled) { background: #FEF2F2; }
+body.panel-aktif .tombol--kecil { min-height: 32px; padding: 0 14px; font-size: .84375rem; }
+body.panel-aktif .link-btn { color: #DB2777; font-weight: 500; }
+
+/* ---------- Isian ---------- */
+body.panel-aktif .field__input, body.panel-aktif .field__input--polos, body.panel-aktif select.field__input, body.panel-aktif textarea.field__input {
+  border: 1px solid var(--garis-isian); border-radius: 6px !important; background: #fff; color: var(--text); font-size: .90625rem;
+}
+body.panel-aktif .field__input:hover { border-color: #8A8A8A; }
+body.panel-aktif .field__input:focus { border-color: #171717; box-shadow: 0 0 0 2px rgba(236, 72, 153, .3); outline: none !important; }
+body.panel-aktif .field__label { font-size: .8125rem; font-weight: 500; color: var(--text-2); }
+
+/* ---------- Kartu, dialog ---------- */
+body.panel-aktif .tugas, body.panel-aktif .kartu-form, body.panel-aktif .panel__isi .saring, body.panel-aktif .bantuan, body.panel-aktif .pengingat,
+body.panel-aktif .rute__kartu, body.panel-aktif .kelas-kartu, body.panel-aktif .blok { border: 1px solid var(--border); border-radius: 8px !important; background: #fff; box-shadow: none; }
+body.panel-aktif dialog.dlg { border: 1px solid var(--border); border-radius: 8px !important; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
+body.panel-aktif dialog.dlg::backdrop { background: rgba(10, 10, 10, .45); }
+body.panel-aktif .dlg__kepala { background: #fff; border-bottom: 1px solid var(--border); }
+body.panel-aktif .dlg__judul { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; }
+body.panel-aktif .dlg__sub { font-family: "Geist Mono", ui-monospace, monospace; font-size: .78125rem; color: var(--text-2); }
+body.panel-aktif .dlg__kaki { background: #fff; border-top: 1px solid var(--border); }
+
+/* ---------- Ringkasan angka bergaris ---------- */
+body.panel-aktif .strip { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+body.panel-aktif .strip__sel { border-top: 0; }
+body.panel-aktif .strip__label { font-size: .8125rem; color: var(--text-2); }
+body.panel-aktif .strip__nilai { font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
+body.panel-aktif .strip__titik { background: #DC2626; }
+
+/* ---------- Tab bergaris bawah ---------- */
+body.panel-aktif .tab-garis { color: var(--text-2); font-weight: 500; }
+body.panel-aktif .tab-garis[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: #171717; }
+body.panel-aktif .tab-garis__n { background: #F5F5F5; color: var(--text-2); box-shadow: none; }
+body.panel-aktif .tab-garis[aria-selected="true"] .tab-garis__n { background: #171717; color: #fff; box-shadow: none; }
+
+/* ---------- Status: titik kecil + kata (tanpa latar) ---------- */
+body.panel-aktif .lencana { gap: 6px; padding: 0; border: 0; background: transparent; color: var(--text); font-size: .875rem; font-weight: 500; --dot: var(--netral); }
+body.panel-aktif .lencana::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 999px !important; background: var(--dot); }
+body.panel-aktif .lencana--ok { background: transparent; border: 0; color: var(--text); --dot: var(--ok); }
+body.panel-aktif .lencana--warn { background: transparent; border: 0; color: var(--text); --dot: var(--peringatan); }
+body.panel-aktif .lencana--bahaya { background: transparent; border: 0; color: var(--text); --dot: var(--bahaya); }
+body.panel-aktif .lencana--info { background: transparent; border: 0; color: var(--text); --dot: var(--info); }
+body.panel-aktif .lencana--netral { background: transparent; border: 0; color: var(--text); --dot: var(--netral); }
+body.panel-aktif .rute__status--aman, body.panel-aktif .titik--aman { color: #15803D; }
+body.panel-aktif .rute__status--waspada, body.panel-aktif .titik--waspada { color: #8A5A00; }
+
+/* ---------- Tabel: kepala abu muda, tanpa selang-seling, baris disorot halus ---------- */
+body.panel-aktif .tabel-bungkus { border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+body.panel-aktif .tabel-bungkus .tabel:not(.tabel--jadwal) thead, body.panel-aktif .tabel-bungkus .tabel:not(.tabel--jadwal) thead th { background: #FAFAFA; }
+body.panel-aktif .tabel th { padding: 12px 16px; font-size: .78125rem; font-weight: 500; color: #737373; text-transform: none; letter-spacing: 0; }
+body.panel-aktif .tabel td { padding: 12px 16px; font-size: .875rem; color: var(--text); border-bottom-color: var(--border); }
+body.panel-aktif .tabel-bungkus .tabel:not(.tabel--jadwal) tbody td, body.panel-aktif .tabel-bungkus .tabel:not(.tabel--jadwal) tbody tr:nth-child(even) td { background: #fff; }
+body.panel-aktif .tabel-bungkus .tabel:not(.tabel--jadwal) tbody tr:hover td { background: #FAFAFA; }
+body.panel-aktif .tabel__buka { color: var(--text); font-weight: 600; }
+body.panel-aktif .tabel__baris:hover .tabel__buka { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+body.panel-aktif .th-urut { color: inherit; }
+body.panel-aktif .tabel th[aria-sort="ascending"] .th-urut__panah, body.panel-aktif .tabel th[aria-sort="descending"] .th-urut__panah { color: #DB2777; }
+body.panel-aktif .tabel__dipilih td { background: #FDF2F8 !important; }
+
+/* ---------- Pemberitahuan ---------- */
+body.panel-aktif .kabar { background: #171717; color: #fff; border: 0; border-radius: 8px !important; }
+body.panel-aktif .notice { border-radius: 8px !important; }
