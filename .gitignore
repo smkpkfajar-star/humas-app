@@ -8,3 +8,6 @@ supabase/impor/data/
 
 # Dependensi uji DOM (tests/dom)
 node_modules/
+
+# berisi kata sandi, jangan di-commit
+supabase/reset-sandi-semua.sql
