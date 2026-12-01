@@ -345,3 +345,17 @@ test('perluSekarang: penarikan aktif -> yang belum ditarik (atau ditarik dalam j
   assert.equal(T.perluSekarang(murid({}), [W('monitoring', '2027-01-04', '2027-01-31', 1), W('penerjunan', '2026-11-23', '2026-11-30')]), true, 'salah satu jadwal cocok');
   assert.equal(T.perluSekarang(murid({}), []), false);
 });
+
+test('peringatanTertinggi: satu peringatan paling mendesak (terlambat > kendala > belum diterjunkan > aman)', () => {
+  const b = (id, o) => Object.assign({}, baris(id, o));
+  assert.equal(T.peringatanTertinggi(b('s1'), 'monitoring').tingkat, 'aman');
+  const telat = T.peringatanTertinggi(b('s2', { hariIni: '2027-02-10' }), 'monitoring');
+  assert.deepEqual([telat.tingkat, telat.teks], ['bahaya', 'Terlambat dikunjungi']);
+  const x = Object.assign(b('s1'), { kendala: 'Jauh', tindak_lanjut: '' });
+  assert.deepEqual(T.peringatanTertinggi(x, 'monitoring'), { tingkat: 'bahaya', teks: 'Kendala belum ditindaklanjuti' });
+  const dewi = b('s3');
+  assert.equal(T.peringatanTertinggi(Object.assign({}, dewi, { kendala: '' }), 'monitoring').teks, 'Belum diterjunkan');
+  assert.equal(T.peringatanTertinggi(b('s4'), 'monitoring').teks, 'Sudah ditarik');
+  assert.equal(T.peringatanTertinggi(b('s1'), 'berkas').tingkat, 'aman');
+  assert.notEqual(T.peringatanTertinggi(b('s2'), 'berkas').tingkat, 'aman');
+});

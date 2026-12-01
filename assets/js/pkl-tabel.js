@@ -140,6 +140,29 @@
     });
   }
 
+  /**
+   * Satu peringatan paling mendesak untuk murid ini (dipakai sebagai ringkasan kartu di HP sebelum dibuka).
+   * -> { tingkat: 'bahaya' | 'waspada' | 'aman', teks }. tab: 'monitoring' | 'berkas'.
+   */
+  function peringatanTertinggi(b, tab) {
+    var K = kontrol();
+    if (tab === 'berkas') {
+      if (isi(b.kendala) && !isi(b.tindak_lanjut)) return { tingkat: 'bahaya', teks: 'Kendala belum ditindaklanjuti' };
+      if (K.BPJS_BELUM.indexOf(isi(b.bpjs)) !== -1) return { tingkat: 'waspada', teks: 'BPJS belum terdaftar' };
+      var kurang = K.kontrolBelumLengkap(b);
+      if (kurang.length) return { tingkat: 'waspada', teks: 'Data belum lengkap (' + kurang.length + ')' };
+      if (K.BELUM_MULAI.indexOf(isi(b.status_pkl)) !== -1) return { tingkat: 'waspada', teks: 'Belum mulai PKL' };
+      return { tingkat: 'aman', teks: 'Berkas lengkap' };
+    }
+    if (b.terlambat) return { tingkat: 'bahaya', teks: b.terakhir ? 'Terlambat dikunjungi' : 'Terlambat sejak mulai PKL' };
+    if (isi(b.kendala) && !isi(b.tindak_lanjut)) return { tingkat: 'bahaya', teks: 'Kendala belum ditindaklanjuti' };
+    if (b.adaKunjungan && b.tahap === 'belum') return { tingkat: 'waspada', teks: 'Belum diterjunkan' };
+    if (b.adaKunjungan && !b.terakhir) return { tingkat: 'waspada', teks: 'Belum pernah dikunjungi' };
+    if (K.BELUM_MULAI.indexOf(isi(b.status_pkl)) !== -1) return { tingkat: 'waspada', teks: 'Belum mulai PKL' };
+    if (b.tahap === 'selesai') return { tingkat: 'aman', teks: 'Sudah ditarik' };
+    return { tingkat: 'aman', teks: b.berikutnya ? 'Berikutnya: ' + b.berikutnya : 'Tidak ada yang mendesak' };
+  }
+
   function cocokTindak(b, jenis) {
     var K = kontrol();
     if (jenis === 'terlambat') return !!b.terlambat;
@@ -320,7 +343,7 @@
     KOLOM_MONITORING: KOLOM_MONITORING, KOLOM_BERKAS: KOLOM_BERKAS, OPSI_TINDAK_MONITORING: OPSI_TINDAK_MONITORING, OPSI_TINDAK_BERKAS: OPSI_TINDAK_BERKAS,
     OPSI_URUT: OPSI_URUT, LABEL_TAHAP: LABEL_TAHAP, STATUS_KOSONG: STATUS_KOSONG, BATAS_HARI: BATAS_HARI,
     teksPdf: teksPdf, spesifikasiPdf: spesifikasiPdf, rincian: rincian, perluSekarang: perluSekarang, LABEL_TAB_TAHAP: LABEL_TAB_TAHAP, bolehUbah: bolehUbah, selisihHari: selisihHari, berikutnya: berikutnya, gabung: gabung, saring: saring, urutkan: urutkan,
-    hitungMonitoring: hitungMonitoring, adaSaring: adaSaring, kolomUntuk: kolomUntuk, teksHariLalu: teksHariLalu,
+    peringatanTertinggi: peringatanTertinggi, hitungMonitoring: hitungMonitoring, adaSaring: adaSaring, kolomUntuk: kolomUntuk, teksHariLalu: teksHariLalu,
     opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, tglId: tglId
   };
   if (typeof document === 'undefined') return api;
@@ -546,6 +569,27 @@
     });
   }
 
+  /* Murid yang rinciannya sedang dibuka (kartu di HP); bertahan walau tabel digambar ulang. */
+  var terbuka = {};
+
+  /** Di HP: kartu murid menampilkan satu peringatan paling mendesak + tombol untuk membuka rincian. Di layar lebar disembunyikan CSS. */
+  function tambahRingkasanHp(td, r, b, tab) {
+    var p = peringatanTertinggi(b, tab);
+    td.appendChild(el('span', 'tabel__peringatan tabel__peringatan--' + p.tingkat, p.teks));
+    var tbl = el('button', 'tabel__buka');
+    tbl.type = 'button';
+    tbl.setAttribute('aria-expanded', terbuka[b.id] ? 'true' : 'false');
+    tbl.textContent = terbuka[b.id] ? 'Tutup rincian' : 'Lihat rincian';
+    tbl.addEventListener('click', function () {
+      var buka = !r.classList.contains('tabel__terbuka');
+      r.classList.toggle('tabel__terbuka', buka);
+      if (buka) terbuka[b.id] = true; else delete terbuka[b.id];
+      tbl.setAttribute('aria-expanded', buka ? 'true' : 'false');
+      tbl.textContent = buka ? 'Tutup rincian' : 'Lihat rincian';
+    });
+    td.appendChild(tbl);
+  }
+
   function gambar() {
     var syarat = syaratSaring();
     var dasar = dasarTampil();
@@ -571,7 +615,7 @@
     var badan = el('tbody');
     daftar.forEach(function (b) {
       var milik = bolehUbah(b, profilSaya);
-      var r = el('tr', (b.terlambat ? 'tabel__telat' : '') + (b.tahap === 'selesai' ? ' tabel__selesai' : ''));
+      var r = el('tr', (b.terlambat ? 'tabel__telat' : '') + (b.tahap === 'selesai' ? ' tabel__selesai' : '') + (terbuka[b.id] ? ' tabel__terbuka' : ''));
       kolom.forEach(function (k) {
         var td = el('td', k.tetap ? 'tabel__tetap' : null);
         td.setAttribute('data-label', k.label);
@@ -584,6 +628,7 @@
           var teks = k.k === 'berikutnya' ? b.berikutnya : teksSel(b, k);
           td.appendChild(teks ? document.createTextNode(teks) : el('span', 'tabel__kosong', '—'));
         }
+        if (k.tetap) tambahRingkasanHp(td, r, b, tab);
         r.appendChild(td);
       });
       badan.appendChild(r);
