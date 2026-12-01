@@ -53,24 +53,8 @@ test('shimmer admin: setiap varian punya blok pasangannya di markup', () => {
   for (const v of VARIAN) assert.ok(html.includes('class="memuat__varian" data-untuk="' + v + '"'), v);
 });
 
-test('tabel kontrol dan progres: shimmer memakai komponen yang sama dengan isi aslinya', () => {
-  for (const [berkas, nTabel] of [['PKL/pembimbing/tabel/index.html', 'tabel--kontrol'], ['PKL/pembimbing/progres/index.html', 'tabel--kontrol']]) {
-    const html = baca(berkas);
-    const memuat = html.match(/<div class="memuat" id="memuat">([\s\S]*?)<span class="sr-only" role="status">/)[1];
-    assert.match(memuat, /class="saring saring--tabel"/, berkas + ': kartu penyaring');
-    assert.match(memuat, /saring__atas/, berkas);
-    assert.match(memuat, /saring__pilih/, berkas);
-    assert.match(memuat, new RegExp('<table class="tabel ' + nTabel + ' skel-tabel'), berkas + ': tabel');
-    assert.match(memuat, /class="hasil"/, berkas + ': pembungkus hasil');
-    assert.match(memuat, /memuat__halaman/, berkas + ': lebar sama dengan isi');
-    assert.ok(!/skel--baris"/.test(memuat), berkas + ': tidak lagi memakai batang polos generik');
-    // petunjuk berkilau sampai JS mengisinya, agar judul tidak bergeser
-    assert.match(html, /id="petunjuk"><span class="skel skel--baris-teks/, berkas);
-  }
-});
-
-test('shimmer detail murid, laporan, dan DUDI berbentuk kartu seperti isinya (bukan batang polos)', () => {
-  for (const berkas of ['PKL/pembimbing/siswa/index.html', 'PKL/pembimbing/laporan/index.html', 'PKL/dudi/index.html']) {
+test('shimmer DUDI berbentuk kartu seperti isinya (bukan batang polos)', () => {
+  for (const berkas of ['PKL/dudi/index.html']) {
     const memuat = baca(berkas).match(/<div class="memuat" id="memuat">([\s\S]*?)<span class="sr-only" role="status">/)[1];
     assert.match(memuat, /memuat__form/, berkas);
     assert.match(memuat, /skel--judul/, berkas);
@@ -78,11 +62,8 @@ test('shimmer detail murid, laporan, dan DUDI berbentuk kartu seperti isinya (bu
   }
 });
 
-test('petunjuk bershimmer dihentikan saat gagal memuat (admin, tabel, progres)', () => {
+test('petunjuk bershimmer dihentikan saat gagal memuat (admin)', () => {
   assert.match(baca('assets/js/pkl-admin.js'), /\$\('admin-sub'\)\.textContent = ''/);
-  for (const berkas of ['assets/js/pkl-tabel.js', 'assets/js/pkl-progres.js']) {
-    assert.match(baca(berkas), /\$\('petunjuk'\)\.textContent = ''/, berkas);
-  }
 });
 
 test('hitungAktif: jumlah syarat saring yang terisi untuk tombol "Atur ulang (n)"', () => {

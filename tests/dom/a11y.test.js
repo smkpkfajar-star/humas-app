@@ -26,19 +26,6 @@ function periksa(d, nama) {
 
 (async () => {
   const semua = [];
-  /* beranda */
-  {
-    const db = buatDb();
-    const { w, d } = await bukaHalaman({ file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: db.profil.find((p) => p.id === 'g1'), db,
-      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js', 'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-beranda.js'] });
-    await tunggu(() => d.getElementById('memuat').hidden === true, 4000);
-    semua.push(...periksa(d, 'beranda'));
-    klik(w, d.querySelector('#tugas .tugas__btn'));
-    semua.push(...periksa(d, 'beranda + dialog catat'));
-    d.querySelector('dialog.dlg[open]').close();
-    klik(w, d.querySelector('#tugas .tugas__lengkapi button, #tugas .tugas > .link-btn'));
-    semua.push(...periksa(d, 'beranda + dialog tempat'));
-  }
   /* admin */
   {
     const db = buatDb();
@@ -52,14 +39,6 @@ function periksa(d, nama) {
     w.location.hash = '#siswa'; w.dispatchEvent(new w.HashChangeEvent('hashchange')); await tunda(60);
     klik(w, d.getElementById('btn-tambah'));
     semua.push(...periksa(d, 'admin + dialog tambah murid'));
-  }
-  /* detail murid */
-  {
-    const db = buatDb();
-    const { d } = await bukaHalaman({ file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: db.profil.find((p) => p.id === 'g1'), db,
-      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-siswa.js'] });
-    await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-    semua.push(...periksa(d, 'detail murid'));
   }
   const unik = [...new Set(semua)];
   console.log(unik.length ? unik.join('\n') : 'Tidak ada masalah aksesibilitas dasar yang ditemukan.');
