@@ -36,51 +36,39 @@
 
   /* ---------- Rute ---------- */
   function tombolTautan(teks, href, luar) {
-    var a = el('a', 'rute__aksi-a', teks);
+    var a = el('a', 'rute__tautan', teks);
     a.href = href;
     if (luar) { a.target = '_blank'; a.rel = 'noopener'; }
     return a;
   }
 
-  function aksiKontak(g, k) {
+  /** Kontak dilipat dalam satu tautan "Hubungi tempat" agar kartu tetap sederhana. */
+  function lipatanKontak(g) {
     var t = K.tautanKontak(g.tempat);
-    if (!t.tel && !t.wa && !t.peta) return;
-    var w = el('div', 'rute__aksi');
+    if (!t.tel && !t.wa && !t.peta) return null;
+    var d = el('details', 'rute__hubungi');
+    d.appendChild(el('summary', null, 'Hubungi tempat'));
+    var w = el('div', 'rute__tautan-daftar');
     if (t.tel) w.appendChild(tombolTautan('Telepon', t.tel, false));
-    if (t.wa) w.appendChild(tombolTautan('WhatsApp', t.wa, true));
-    if (t.peta) w.appendChild(tombolTautan('Peta', t.peta, true));
-    k.appendChild(w);
     if (t.wa) {
       var jam = new Date().getHours();
       var info = { sapaan: jam < 11 ? 'pagi' : jam < 15 ? 'siang' : jam < 18 ? 'sore' : 'malam', pendamping: g.tempat && g.tempat.pendamping, tempat: g.tempat && g.tempat.nama,
         murid: g.items.map(function (it) { return it.murid.nama; }), pembimbing: namaSaya };
-      var pesan = el('div', 'rute__pesan');
-      pesan.appendChild(el('span', 'rute__pesan-label', 'Pesan WhatsApp siap kirim'));
-      var baris = el('div', 'rute__aksi rute__aksi--dua');
-      [['kabari', 'Kabari kunjungan'], ['tidak-hadir', 'Tanya kehadiran']].forEach(function (x) {
-        baris.appendChild(tombolTautan(x[1], K.tautanWaPesan(g.tempat, x[0], info), true));
-      });
-      pesan.appendChild(baris);
-      k.appendChild(pesan);
+      w.appendChild(tombolTautan('WhatsApp', t.wa, true));
+      w.appendChild(tombolTautan('Kabari kunjungan lewat WA', K.tautanWaPesan(g.tempat, 'kabari', info), true));
+      w.appendChild(tombolTautan('Tanya kehadiran lewat WA', K.tautanWaPesan(g.tempat, 'tidak-hadir', info), true));
     }
+    if (t.peta) w.appendChild(tombolTautan('Buka peta', t.peta, true));
+    d.appendChild(w);
+    return d;
   }
 
   function kartuRute(x, nomor) {
     var g = x.g, st = x.status;
     var k = el('li', 'rute__kartu');
-    var atas = el('div', 'rute__atas');
-    atas.appendChild(el('span', 'rute__nomor', String(nomor)));
-    var judul = el('div', 'rute__judul');
-    judul.appendChild(el('h3', 'rute__nama', (g.tempat && g.tempat.nama) || 'Tempat PKL'));
-    var rincian = [g.items.length + ' murid', g.tempat && g.tempat.pendamping ? 'Pendamping: ' + g.tempat.pendamping : ''].filter(Boolean).join(' · ');
-    judul.appendChild(el('p', 'rute__rincian', rincian));
-    atas.appendChild(judul);
-    k.appendChild(atas);
+    k.appendChild(el('h3', 'rute__nama', nomor + '. ' + ((g.tempat && g.tempat.nama) || 'Tempat PKL')));
     k.appendChild(el('p', 'rute__status rute__status--' + st.tingkat, st.teks));
-    var murid = el('ul', 'rute__chips');
-    g.items.forEach(function (it) { murid.appendChild(el('li', 'rute__chip', it.murid.nama)); });
-    k.appendChild(murid);
-    aksiKontak(g, k);
+    k.appendChild(el('p', 'rute__murid', g.items.length + ' murid: ' + g.items.map(function (it) { return it.murid.nama; }).join(', ')));
     var mulai = el('button', 'tombol tombol--utama rute__mulai', 'Mulai kunjungan');
     mulai.type = 'button';
     mulai.addEventListener('click', function () {
@@ -91,31 +79,18 @@
       });
     });
     k.appendChild(mulai);
+    var h = lipatanKontak(g);
+    if (h) k.appendChild(h);
     return k;
-  }
-
-  function gambarStrip(hasil, jumlahMurid) {
-    var bahaya = hasil.rute.filter(function (x) { return x.status.tingkat === 'bahaya'; }).length;
-    var dl = $('strip');
-    dl.textContent = '';
-    [['Perlu dikunjungi', hasil.rute.length, false], ['Terlambat', bahaya, true], ['Sudah selesai', hasil.selesai, false], ['Murid bimbingan', jumlahMurid, false]].forEach(function (x) {
-      var d = el('div', 'strip__sel');
-      var dt = el('dt', 'strip__label');
-      if (x[2] && x[1] > 0) dt.appendChild(el('span', 'strip__titik', ''));
-      dt.appendChild(document.createTextNode(x[0]));
-      d.appendChild(dt);
-      d.appendChild(el('dd', 'strip__nilai', String(x[1])));
-      dl.appendChild(d);
-    });
-    dl.hidden = false;
   }
 
   function gambarRute(daftar) {
     var grup = M.kelompokTempat(daftar);
     var hasil = R.susunRute(grup, hariIni());
     var bahaya = hasil.rute.filter(function (x) { return x.status.tingkat === 'bahaya'; }).length;
-    $('ringkas-teks').textContent = daftar.length ? (hasil.rute.length ? 'Urut dari yang paling mendesak. Mulai dari nomor 1.' : 'Tidak ada kunjungan yang perlu dilakukan sekarang.') : '';
-    if (daftar.length) gambarStrip(hasil, daftar.length); else $('strip').hidden = true;
+    $('ringkas-teks').textContent = !daftar.length ? '' : hasil.rute.length
+      ? hasil.rute.length + ' tempat perlu dikunjungi' + (bahaya ? ', ' + bahaya + ' di antaranya terlambat' : '') + '.'
+      : 'Tidak ada kunjungan yang perlu dilakukan sekarang.';
     $('bagian-rute').hidden = !daftar.length;
     var ol = $('rute');
     ol.textContent = '';

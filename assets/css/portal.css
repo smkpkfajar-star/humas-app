@@ -2144,81 +2144,70 @@ html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { 
 #kepala #ringkas-teks:empty::before { content: '\00a0'; }
 
 /* ==========================================================================
-   Rute hari ini (pembimbing), Kelas saya (wali kelas), dan kunjungan langkah demi langkah.
-   Mengikuti gaya datar panel: kanvas putih, garis tipis, tanpa bayangan; status lewat lencana
-   berwarna + kata (bukan hanya warna). Sudut bawaan panel (8px) kecuali bagian bulat penuh di bawah.
+   Rute hari ini (pembimbing), Kelas saya (wali kelas), kunjungan langkah demi langkah.
+   Sengaja sederhana: satu kolom, banyak ruang, satu tombol utama per kartu. Status = titik + kata.
    ========================================================================== */
-.panel :is(.rute__nomor, .rute__status, .rute__chip, .titik, .titik::before, .rute__status::before, .langkah__bar, .langkah__bar-isi, .strip__titik) { border-radius: 999px !important; }
-.panel .rute__aksi-a, dialog.dlg .langkah-opsi__tombol, dialog.dlg .langkah-murid { border-radius: var(--r-kontrol) !important; }
+.panel :is(.titik, .titik::before, .rute__status::before, .langkah__bar, .langkah__bar-isi) { border-radius: 999px !important; }
 
-.rute { display: grid; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
-.rute__kartu { display: grid; gap: var(--sp-4); padding: var(--sp-5); border: 1px solid var(--border); background: #fff; }
-.rute__kartu:hover { border-color: var(--brand-border); }
-.rute__atas { display: flex; align-items: center; gap: var(--sp-4); }
-.rute__nomor { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; background: var(--brand); color: #fff; font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.rute__judul { min-width: 0; }
+.rute { display: grid; gap: var(--sp-4); max-width: 640px; margin: 0; padding: 0; list-style: none; }
+.rute__kartu { display: grid; gap: var(--sp-2); padding: var(--sp-5); border: 1px solid var(--border); background: #fff; }
 .rute__nama { margin: 0; font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.rute__rincian { margin: 2px 0 0; font-size: .85rem; color: var(--text-2); }
-.rute__status { display: inline-flex; align-items: center; gap: 8px; justify-self: start; max-width: 100%; margin: 0; padding: 6px 14px; font-size: .85rem; font-weight: 600; line-height: 1.35; }
-.rute__status::before { content: ''; flex: none; width: 8px; height: 8px; background: currentColor; }
-.rute__status--bahaya { background: #FDECEC; color: #B42318; }
-.rute__status--waspada { background: #FFF4E0; color: #9A5B00; }
-.rute__status--aman { background: var(--brand-tint); color: var(--brand-hover); }
-.rute__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
-.rute__chip { padding: 4px 12px; border: 1px solid var(--border); background: #fff; font-size: .82rem; color: var(--text); }
-.rute__aksi { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--sp-2); }
-.rute__aksi--dua { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.rute__aksi-a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--border); background: #fff; color: var(--text); font-size: .88rem; font-weight: 600; text-decoration: none; text-align: center; }
-.rute__aksi-a:hover { border-color: var(--brand); color: var(--brand); }
-.rute__aksi-a:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.rute__pesan { display: grid; gap: var(--sp-2); }
-.rute__pesan-label { font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
-.rute__mulai { min-height: 52px; width: 100%; font-size: 1rem; }
-.rute-tunggu { margin: var(--sp-5) 0; padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--border); }
+.rute__status { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9rem; font-weight: 600; }
+.rute__status::before { content: ''; flex: none; width: 9px; height: 9px; background: currentColor; }
+.rute__status--bahaya { color: #B42318; }
+.rute__status--waspada { color: #9A5B00; }
+.rute__status--aman { color: var(--brand); }
+.rute__murid { margin: 0; font-size: .88rem; color: var(--text-2); overflow-wrap: anywhere; }
+.rute__mulai { width: 100%; min-height: 50px; margin-top: var(--sp-3); font-size: 1rem; }
+.rute__hubungi { margin-top: var(--sp-2); }
+.rute__hubungi summary { cursor: pointer; padding: var(--sp-2) 0; font-size: .9rem; font-weight: 600; color: var(--brand); }
+.rute__tautan-daftar { display: grid; gap: var(--sp-2); padding-top: var(--sp-2); }
+.rute__tautan { display: flex; align-items: center; min-height: 44px; padding: 0 var(--sp-4); border: 1px solid var(--border); color: var(--text); font-size: .92rem; text-decoration: none; }
+.rute__tautan:hover { border-color: var(--brand); color: var(--brand); }
+.rute-tunggu { max-width: 640px; margin: var(--sp-5) 0; }
 .rute-tunggu summary { cursor: pointer; font-weight: 600; color: var(--text-2); }
 .rute-tunggu__daftar { margin: var(--sp-2) 0 0; padding-left: var(--sp-5); color: var(--text-2); }
 
-.titik { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; }
-.titik::before { content: ''; flex: none; width: 10px; height: 10px; background: currentColor; }
+.titik { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; }
+.titik::before { content: ''; flex: none; width: 9px; height: 9px; background: currentColor; }
 .titik--bahaya { color: #B42318; }
 .titik--waspada { color: #9A5B00; }
 .titik--aman { color: var(--brand); }
 .titik--kecil { margin-top: 6px; }
-.kelas-kartu { margin: 0 0 var(--sp-4); padding: var(--sp-5); border: 1px solid var(--border); background: #fff; }
-.kelas-kartu__atas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); padding-bottom: var(--sp-3); }
+.walas-kelas { max-width: 640px; }
+.kelas-kartu { margin: 0 0 var(--sp-4); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); background: #fff; }
+.kelas-kartu__atas { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-2); }
 .kelas-kartu__nama { margin: 0; font-size: 1.05rem; font-weight: 700; }
-.kelas-kartu__hitung { display: flex; flex-wrap: wrap; gap: var(--sp-4); }
+.kelas-kartu__hitung { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .kelas-murid { margin: 0; padding: 0; list-style: none; }
 .kelas-murid__baris { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--border); }
 .kelas-murid__teks { display: grid; min-width: 0; }
 .kelas-murid__teks small { color: var(--text-2); overflow-wrap: anywhere; }
 
 /* Kunjungan langkah demi langkah */
-.dlg--langkah { width: min(520px, calc(100vw - 24px)); }
-.langkah__bar { height: 4px; background: var(--bg); }
+.dlg--langkah { width: min(480px, calc(100vw - 24px)); }
+.langkah__bar { height: 3px; background: var(--bg); }
 .langkah__bar-isi { display: block; height: 100%; width: 0; background: var(--brand); transition: width .2s; }
-.langkah__badan { display: grid; gap: var(--sp-4); align-content: start; min-height: 300px; padding: var(--sp-5); overflow-y: auto; }
-.langkah__tanya { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; }
+.langkah__badan { display: grid; gap: var(--sp-4); align-content: start; min-height: 280px; padding: var(--sp-5); overflow-y: auto; }
+.langkah__tanya { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
 .langkah__bantu, .langkah__ringkas { margin: 0; font-size: .88rem; color: var(--text-2); }
-.langkah__ringkas { padding: var(--sp-3) var(--sp-4); background: var(--brand-tint); color: var(--brand-hover); font-weight: 600; }
 .langkah__galat { margin: 0 var(--sp-5) var(--sp-3); }
 .langkah-opsi { display: grid; gap: var(--sp-3); }
 .langkah-opsi--2 { grid-template-columns: 1fr 1fr; }
-.langkah-opsi__tombol { display: grid; place-items: center; align-content: center; gap: 2px; min-height: 80px; padding: var(--sp-3); border: 1px solid var(--border); background: #fff; color: var(--text); font: inherit; font-size: 1.1rem; cursor: pointer; }
+.langkah-opsi__tombol { display: grid; place-items: center; align-content: center; gap: 2px; min-height: 72px; padding: var(--sp-3); border: 1px solid var(--border); background: #fff; color: var(--text); font: inherit; font-size: 1.05rem; cursor: pointer; }
 .langkah-opsi__tombol span { font-size: .8rem; color: var(--text-2); }
-.langkah-opsi__tombol:hover { border-color: var(--brand); }
 .langkah-opsi__tombol:active { background: var(--brand-tint); }
-.langkah-opsi__tombol--pilih { border-color: var(--brand); background: var(--brand-tint); box-shadow: inset 0 0 0 1px var(--brand); }
+.langkah-opsi__tombol--pilih { border-color: var(--brand); background: var(--brand-tint); }
 .langkah-opsi__tombol:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.langkah-murid { display: flex; align-items: center; gap: var(--sp-3); min-height: 60px; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); cursor: pointer; }
-.langkah-murid input { width: 24px; height: 24px; accent-color: var(--brand); }
+.langkah-murid { display: flex; align-items: center; gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); cursor: pointer; }
+.langkah-murid input { width: 22px; height: 22px; accent-color: var(--brand); }
 .langkah-murid span { display: grid; min-width: 0; }
 .langkah-murid small { color: var(--text-2); }
 .langkah-murid--mati { opacity: .55; cursor: not-allowed; }
-.langkah__kaki .tombol { min-height: 52px; flex: 1 1 auto; }
+.langkah__kaki .tombol { min-height: 50px; flex: 1 1 auto; }
 @media (max-width: 560px) {
   .dlg--langkah { width: 100%; max-width: 100%; max-height: 94dvh; margin: auto 0 0; }
-  .langkah__badan { min-height: 320px; padding: var(--sp-4); }
+  .langkah__badan { min-height: 300px; padding: var(--sp-4); }
   .rute__kartu, .kelas-kartu { padding: var(--sp-4); }
   .dlg--langkah textarea { font-size: 16px; }
 }

@@ -11,8 +11,8 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, klik, hasil } = H;
   const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
   cek('rute: halaman selesai memuat', siap, galat.join(' || '));
   const kartu = [...d.querySelectorAll('#rute .rute__kartu')];
-  cek('rute: tempat yang perlu dikunjungi tampil sebagai kartu bernomor dengan status', kartu.length > 0 && kartu.every((k) => k.querySelector('.rute__status') && k.querySelector('.rute__nomor')), String(kartu.length));
-  cek('rute: ringkasan angka (strip) dan keterangan spanduk terisi', d.querySelectorAll('#strip .strip__sel').length === 4 && /paling mendesak/.test(d.getElementById('ringkas-teks').textContent), d.getElementById('ringkas-teks').textContent);
+  cek('rute: tempat yang perlu dikunjungi tampil sebagai kartu bernomor dengan status', kartu.length > 0 && kartu.every((k) => k.querySelector('.rute__status') && /^\d+\. /.test(k.querySelector('.rute__nama').textContent)), String(kartu.length));
+  cek('rute: ringkasan satu baris di spanduk terisi', /tempat perlu dikunjungi/.test(d.getElementById('ringkas-teks').textContent), d.getElementById('ringkas-teks').textContent);
   cek('rute: tidak ada pilihan jenis kunjungan di halaman', !d.querySelector('#rute select'));
 
   klik(w, kartu[0].querySelector('.rute__mulai'));
