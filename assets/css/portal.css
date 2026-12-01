@@ -2512,3 +2512,9 @@ body.panel-aktif .panel__isi > main.halaman-penuh { max-width: none; }
 .baris-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--sp-4); align-items: start; margin-bottom: var(--sp-5); }
 #isi-halaman > .strip { margin-bottom: var(--sp-5); }
 #isi-halaman #bagian-tabel { display: grid; gap: var(--sp-4); }
+
+/* Isi halaman pembimbing benar-benar penuh: aturan lama membatasi #isi-halaman (dan kerangka muat) hanya 900px sehingga sisi kanan kosong. */
+body.panel-aktif .panel__isi #isi-halaman, body.panel-aktif .panel__isi .memuat__halaman,
+body.panel-aktif .panel__isi > main > .form-error, body.panel-aktif .panel__isi > main > .notice, body.panel-aktif .panel__isi > main > .kabar { max-width: none; }
+body.panel-aktif .panel__isi #isi-halaman { width: 100%; }
+body.panel-aktif .panel__isi .banner .admin-sub { max-width: 80ch; }
