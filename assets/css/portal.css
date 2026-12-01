@@ -2295,3 +2295,19 @@ body.panel-aktif .tabs-garis { border-bottom: 1px solid var(--border); }
 .cek__teks { color: var(--text-2); white-space: nowrap; }
 .cek--ya .cek__teks { color: var(--text); }
 body.panel-aktif .cek__tanda { border-radius: 4px !important; }
+
+/* Pop-up: panel geser (dialog berisi formulir) tetap menempel penuh di tepi kanan: tanpa sudut membulat, tanpa garis di keempat sisi.
+   Tema tadi membulatkan dan membingkai semua dialog sehingga panel geser terlihat rusak. */
+body.panel-aktif dialog.dlg:has(> form) { border: 0; border-left: 1px solid var(--border); border-radius: 0 !important; box-shadow: -12px 0 40px rgba(0, 0, 0, .14); }
+body.panel-aktif dialog.dlg:has(> form) .dlg__kepala { border-radius: 0 !important; border-top: 0; }
+body.panel-aktif dialog.dlg:has(> form) .dlg__kaki { border-radius: 0 !important; }
+body.panel-aktif dialog.dlg:has(> form) .dlg__isi { background: #fff; }
+body.panel-aktif dialog.dlg:has(> form) .dlg__isi > h3 { grid-column: 1 / -1; margin: var(--sp-3) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--border); font-size: .9375rem; font-weight: 600; }
+body.panel-aktif dialog.dlg:has(> form) .dlg__isi > h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+/* Pop-up tengah (mis. kunjungan langkah demi langkah): bingkai tipis, sudut kecil, bayangan lembut */
+body.panel-aktif dialog.dlg:not(:has(> form)) { border: 1px solid var(--border); border-radius: 8px !important; box-shadow: 0 16px 40px rgba(0, 0, 0, .16); overflow: hidden; }
+body.panel-aktif dialog.dlg--langkah .dlg__kepala { border-radius: 0 !important; }
+body.panel-aktif dialog.dlg--langkah .dlg__kaki { border-radius: 0 !important; gap: var(--sp-3); }
+@media (max-width: 560px) {
+  body.panel-aktif dialog.dlg--langkah { border-radius: 12px 12px 0 0 !important; border-bottom: 0; }
+}
