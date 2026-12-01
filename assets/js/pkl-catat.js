@@ -19,6 +19,8 @@
     return e;
   }
 
+  var BATAS_FOTO_BARU = 15 * 60 * 1000; /* foto bukti maksimal 15 menit sebelum dikirim */
+
   function hariIniLokal() {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -258,10 +260,11 @@
     /* ----- foto bukti (opsional) ----- */
     var buktiPath = ''; /* foto yang sudah terunggah (dipakai ulang bila simpan gagal lalu dicoba lagi) */
     var kFoto = el('div', 'field field--lebar');
-    var labFoto = el('label', 'field__label', 'Foto bukti kunjungan (boleh dikosongkan)');
+    var labFoto = el('label', 'field__label', 'Foto bukti kunjungan (diambil langsung dengan kamera)');
     var foto = el('input', 'foto-bukti__input');
     foto.type = 'file';
     foto.accept = 'image/*';
+    foto.setAttribute('capture', 'environment'); /* HP membuka kamera, bukan galeri */
     foto.id = 'cat-foto-' + nomorDlg;
     labFoto.setAttribute('for', foto.id);
     var pratinjau = el('img', 'foto-bukti__img');
@@ -287,6 +290,8 @@
       if (urlPratinjau) { URL.revokeObjectURL(urlPratinjau); urlPratinjau = ''; }
       if (!f) { resetFoto(); return; }
       if (!/^image\//.test(f.type)) { resetFoto(); tampil(eFoto, 'Berkas harus berupa foto.'); return; }
+      /* bukti harus foto baru: berkas dari galeri (lama) ditolak */
+      if (f.lastModified && Date.now() - f.lastModified > BATAS_FOTO_BARU) { resetFoto(); tampil(eFoto, 'Foto harus diambil langsung sekarang dengan kamera, bukan dipilih dari galeri.'); return; }
       if (f.size > 20 * 1024 * 1024) { resetFoto(); tampil(eFoto, 'Foto terlalu besar (maksimal 20 MB).'); return; }
       tampil(eFoto, '');
       urlPratinjau = URL.createObjectURL(f);

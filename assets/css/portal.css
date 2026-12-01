@@ -2014,3 +2014,20 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
   .tabel--jadwal td input { width: 100%; }
 }
 }
+
+/* ==========================================================================
+   Catat kunjungan di HP (dipakai langsung di lapangan): isian besar, mudah ditekan,
+   tidak memicu zoom otomatis iOS, tombol foto kamera selebar layar.
+   ========================================================================== */
+.foto-bukti__input::file-selector-button { margin-right: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--brand); border-radius: 12px; background: var(--brand); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+@media (max-width: 560px) {
+  .dlg .field__input, .dlg textarea, .dlg select { font-size: 16px; min-height: 48px; }
+  .dlg textarea { min-height: 96px; }
+  .dlg .seg__opt span { min-height: 48px; }
+  .dlg .seg--4 { grid-template-columns: 1fr 1fr; }
+  .dlg .field__cek { min-height: 44px; }
+  .dlg .foto-bukti__input { display: block; font-size: 15px; }
+  .dlg .foto-bukti__input::file-selector-button { display: block; width: 100%; min-height: 52px; margin: 0 0 var(--sp-2); }
+  .dlg .foto-bukti__img { max-height: 260px; }
+  .dlg__kaki .tombol { min-height: 48px; }
+}
