@@ -118,7 +118,7 @@ function buatKlien(db, pengguna) {
     storage: { from: () => ({ upload: async () => ({ error: null }), createSignedUrl: async () => ({ data: { signedUrl: 'https://contoh/foto.jpg' }, error: null }) }) },
     rpc: async (fn, args) => {
       if (fn === 'tautan_dudi_buat') {
-        const t = { id: db._id(), tempat_id: args.p_tempat, token: 'TOKENUJI' + 'x'.repeat(24), kedaluwarsa: new Date(Date.now() + args.p_hari * 86400000).toISOString(), dicabut: false, dipakai_pada: null, dibuat_pada: new Date().toISOString() };
+        const t = { id: db._id(), tempat_id: args.p_tempat, token: 'TOKENUJI' + 'x'.repeat(24), kedaluwarsa: new Date(SEKARANG + args.p_hari * 86400000).toISOString(), dicabut: false, dipakai_pada: null, dibuat_pada: new Date().toISOString() };
         db.tempat_tautan.forEach((x) => { x.dicabut = true; });
         db.tempat_tautan.unshift(t);
         return { data: [{ token: t.token, kedaluwarsa: t.kedaluwarsa }], error: null };
