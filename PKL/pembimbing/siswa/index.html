@@ -103,8 +103,10 @@
                 <div class="section-head">
                     <h2 id="h-form" class="section-title">Catat kunjungan</h2>
                 </div>
-                <form class="login__form" id="form-kunjungan" novalidate>
-                    <div class="kuota" id="kuota" aria-live="polite"></div>
+                <div class="kuota" id="kuota" aria-live="polite"></div>
+                <button type="button" class="btn-primary" id="btn-catat-baru">Catat kunjungan baru</button>
+                <p class="section-note" id="catat-info" role="status" hidden></p>
+                <form class="login__form" id="form-kunjungan" novalidate hidden>
 
                     <div class="field">
                         <span class="field__label" id="l-jenis">Jenis kunjungan</span>
@@ -156,11 +158,6 @@
                         </div>
                         <p class="field__error" id="e-tindak" hidden></p>
                     </div>
-
-                    <fieldset class="field" id="g-teman" hidden>
-                        <legend class="field__label">Catat juga untuk murid lain di tempat PKL ini</legend>
-                        <div id="teman"></div>
-                    </fieldset>
 
                     <p class="form-error" id="form-error" role="alert" hidden></p>
 
@@ -247,6 +244,8 @@
     <script src="/assets/js/pkl-monitor.js"></script>
     <script src="/assets/js/pkl-kontrol.js"></script>
     <script src="/assets/js/pkl-halaman.js"></script>
+    <script src="/assets/js/pkl-draf.js"></script>
+    <script src="/assets/js/pkl-catat.js"></script>
     <script src="/assets/js/pkl-saring.js"></script>
     <script src="/assets/js/pkl-laporan.js"></script>
     <script src="/assets/js/pkl-kepala.js"></script>

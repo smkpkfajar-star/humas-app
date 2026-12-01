@@ -207,7 +207,7 @@
     var teman = [];
     if (murid.tempat_id) {
       tempat = cek(await c().from('tempat_pkl').select(KOLOM_TEMPAT).eq('id', murid.tempat_id).maybeSingle());
-      teman = cek(await c().from('siswa').select('id, nama, kelas').eq('tempat_id', murid.tempat_id).neq('id', id).order('nama'));
+      teman = cek(await c().from('siswa').select('id, nama, kelas, pembimbing_id').eq('tempat_id', murid.tempat_id).neq('id', id).order('nama'));
       if (teman.length) {
         /* kunjungan teman satu tempat (yang terlihat oleh pengguna) untuk memeriksa kuota sebelum menyimpan */
         var ktm = cek(await c().from('kunjungan').select('id, siswa_id, tanggal, jenis').in('siswa_id', teman.map(function (t) { return t.id; })));

@@ -8,7 +8,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     const guru = db.profil.find((p) => p.id === 'g1');
     const { w, d, galat } = await bukaHalaman({
       file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: guru, db,
-      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
     });
     cek('detail murid: kerangka panel langsung ada, shimmer isi tampil', !!d.querySelector('#rel') && d.getElementById('memuat').hidden === false);
     const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
@@ -19,13 +19,17 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     cek('tiga jenis kunjungan tersedia, penerjunan nonaktif karena sudah ada', d.querySelectorAll('input[name="jenis"]').length === 3 && d.querySelector('input[name="jenis"][value="penerjunan"]').disabled === true);
     cek('riwayat kunjungan bernomor dan memuat jenis', /Kunjungan ke-2/.test(d.getElementById('riwayat').textContent) && /Monitoring/.test(d.getElementById('riwayat').textContent));
     cek('tautan foto bukti muncul pada kunjungan yang punya foto', /Lihat foto bukti/.test(d.getElementById('riwayat').textContent));
-    cek('sikap dan kesesuaian bernilai awal 3', d.querySelector('input[name="sikap"]:checked') && d.querySelector('input[name="sikap"]:checked').value === '3');
-    // simpan kunjungan monitoring baru
-    ketik(w, d.getElementById('f-tanggal'), H.HARI_INI);
-    d.querySelector('input[name="kehadiran"][value="hadir"]').checked = true;
-    const jumlah = db.kunjungan.length;
+    cek('formulir kunjungan tersembunyi; kunjungan baru lewat tombol dialog (satu jalur)', d.getElementById('form-kunjungan').hidden === true && d.getElementById('btn-catat-baru').hidden === false && d.getElementById('btn-catat-baru').disabled === false);
+    d.getElementById('btn-catat-baru').click();
+    cek('tombol Catat kunjungan baru membuka dialog yang sama dengan beranda', await tunggu(() => !!d.querySelector('dialog .dlg__judul'), 1500) && /Catat kunjungan/.test(d.querySelector('dialog .dlg__judul').textContent));
+    // ubah kunjungan lama lewat formulir
+    w.HTMLElement.prototype.scrollIntoView = () => {};
+    const ubah = [...d.querySelectorAll('#riwayat button')].find((x) => /Ubah/.test(x.textContent));
+    ubah.click();
+    cek('klik Ubah memunculkan formulir dan menyembunyikan tombol baru', d.getElementById('form-kunjungan').hidden === false && d.getElementById('btn-catat-baru').hidden === true && /Ubah kunjungan/.test(d.getElementById('h-form').textContent));
+    ketik(w, d.getElementById('f-catatan'), 'Catatan diubah');
     d.getElementById('form-kunjungan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-    cek('detail murid: kunjungan baru tersimpan', await tunggu(() => db.kunjungan.length === jumlah + 1, 2500), galat.join(' || ') + ' ' + d.getElementById('form-error').textContent);
+    cek('detail murid: perubahan kunjungan tersimpan dan formulir tertutup lagi', await tunggu(() => db.kunjungan.some((k) => k.catatan === 'Catatan diubah') && d.getElementById('form-kunjungan').hidden === true, 2500), galat.join(' || ') + ' ' + d.getElementById('form-error').textContent);
     cek('detail murid: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
   }
 
@@ -36,7 +40,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     const guru = db.profil.find((p) => p.id === 'g1');
     const { w, d, galat } = await bukaHalaman({
       file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: guru, db,
-      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
     });
     await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
     H.tangkapPdf(w);
@@ -53,7 +57,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     /* murid lain: kejadian dengan tanggapan panitia */
     const r2 = await bukaHalaman({
       file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s2', pengguna: guru, db,
-      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
     });
     await tunggu(() => r2.d.getElementById('isi-halaman').hidden === false, 4000);
     H.tangkapPdf(r2.w);
@@ -74,14 +78,16 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     const guru = db.profil.find((p) => p.id === 'g1');
     const { w, d, galat } = await bukaHalaman({
       file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: guru, db,
-      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
     });
     await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+    w.HTMLElement.prototype.scrollIntoView = () => {};
+    [...d.querySelectorAll('#riwayat button')].find((x) => /Ubah/.test(x.textContent)).click();
     const pilih = (v) => { const r = d.querySelector('input[name="jenis"][value="' + v + '"]'); r.checked = true; r.dispatchEvent(new w.Event('change', { bubbles: true })); };
     const tgl = d.getElementById('f-tanggal');
     const sebelum = db.kunjungan.filter((k) => k.siswa_id === 's1').length;
     pilih('monitoring');
-    cek('jadwal monitoring: murid sudah punya 1 monitoring -> batas tanggal mengikuti jadwal monitoring ke-2', tgl.min === '2027-01-04' && d.getElementById('f-tanggal-jadwal').hidden === false && /Jadwal monitoring ke-2: 04\/01\/2027 sampai 31\/01\/2027/.test(d.getElementById('f-tanggal-jadwal').textContent), tgl.min + ' ' + tgl.max + ' ' + d.getElementById('f-tanggal-jadwal').textContent);
+    cek('jadwal monitoring: saat mengubah satu-satunya monitoring -> batas tanggal mengikuti jadwal monitoring ke-1', tgl.min === '2026-12-07' && d.getElementById('f-tanggal-jadwal').hidden === false && /Jadwal monitoring ke-1: 07\/12\/2026 sampai 20\/12\/2026/.test(d.getElementById('f-tanggal-jadwal').textContent), tgl.min + ' ' + tgl.max + ' ' + d.getElementById('f-tanggal-jadwal').textContent);
     tgl.value = '2026-12-01';
     d.getElementById('form-kunjungan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
     cek('jadwal monitoring: tanggal sebelum jadwal ditolak di formulir', await tunggu(() => /baru dibuka 07\/12\/2026/.test(d.getElementById('e-tanggal').textContent), 2000), d.getElementById('e-tanggal').textContent);

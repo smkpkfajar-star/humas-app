@@ -162,17 +162,6 @@
   /* ---------- Kuota kunjungan & jenis (penerjunan / monitoring / penarikan) ---------- */
   function langkah(label, status) { return el('span', 'langkah langkah--' + status, label); }
 
-  /* Nilai awal penilaian: 3 · Baik (guru tinggal mengubah bila berbeda). */
-  function nilaiAwalPenilaian() {
-    if (!nilaiRadio('sikap')) setRadio('sikap', 3);
-    if (!nilaiRadio('kesesuaian')) setRadio('kesesuaian', 3);
-  }
-
-  function pilihJenisAwal() {
-    var j = PKLMonitor.jenisAwal(data.kunjungan, hariIni());
-    if (j) setRadio('jenis', j);
-  }
-
   function renderKuota() {
     var q = PKLMonitor.kuota(data.kunjungan, ubahKunjungan);
     var w = $('kuota');
@@ -203,28 +192,12 @@
       r.parentNode.title = alasan || j.ket;
       if (alasan && r.checked) r.checked = false;
     });
-    var penuh = !ubahKunjungan && !PKLMonitor.jenisTersedia(data.kunjungan, undefined, hariIni()).length;
-    $('btn-simpan').disabled = penuh;
-    if (penuh) w.appendChild(el('p', 'kuota__penuh', q.penuh ? 'Kuota kunjungan murid ini sudah penuh.' : 'Belum ada jadwal kunjungan yang terbuka hari ini untuk murid ini. Hubungi superadmin bila jadwal perlu dibuka atau diperpanjang.'));
-  }
-
-  function renderTeman() {
-    var teman = data.temanSatuTempat || [];
-    var w = $('teman');
-    w.textContent = '';
-    var jenis = nilaiRadio('jenis') || PKLMonitor.jenisAwal(data.kunjungan, hariIni()) || 'monitoring';
-    teman.forEach(function (t) {
-      var lab = el('label', 'check');
-      var cb = el('input');
-      cb.type = 'checkbox'; cb.value = t.id; cb.name = 'teman';
-      var alasan = PKLMonitor.alasanTidakBisa(t.kunjungan || [], jenis, undefined, hariIni());
-      cb.disabled = !!alasan;
-      lab.appendChild(cb);
-      lab.appendChild(el('span', null, t.nama + ' (' + t.kelas + ')' + (alasan ? ' — ' + alasan : '')));
-      w.appendChild(lab);
-      w.appendChild(document.createElement('br'));
-    });
-    $('g-teman').hidden = !teman.length || !!ubahKunjungan;
+    var penuh = !PKLMonitor.jenisTersedia(data.kunjungan, undefined, hariIni()).length;
+    $('btn-catat-baru').disabled = penuh;
+    $('btn-catat-baru').hidden = !!ubahKunjungan;
+    var info = $('catat-info');
+    info.hidden = !penuh || !!ubahKunjungan;
+    info.textContent = penuh ? (q.penuh ? 'Kuota kunjungan murid ini sudah penuh.' : 'Belum ada jadwal kunjungan yang terbuka hari ini untuk murid ini. Hubungi superadmin bila jadwal perlu dibuka atau diperpanjang.') : '';
   }
 
   var PER_HALAMAN = 5;
@@ -279,8 +252,8 @@
     $('btn-batal').hidden = true;
     $('h-form').textContent = 'Catat kunjungan';
     sibuk($('btn-simpan'), false, 'Simpan kunjungan');
-    nilaiAwalPenilaian();
-    if (data) { pilihJenisAwal(); renderKuota(); renderTeman(); }
+    $('form-kunjungan').hidden = true;
+    if (data) renderKuota();
   }
   function mulaiUbahKunjungan(k) {
     ubahKunjungan = k.id;
@@ -294,16 +267,34 @@
     $('btn-batal').hidden = false;
     $('h-form').textContent = 'Ubah kunjungan';
     sibuk($('btn-simpan'), false, 'Simpan perubahan');
+    $('form-kunjungan').hidden = false;
     renderKuota();
-    renderTeman();
+    aturTanggalJadwal();
     $('f-tanggal').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('f-tanggal').focus({ preventScroll: true });
   }
   $('btn-batal').addEventListener('click', kosongkanKunjungan);
 
+  /* Kunjungan baru dicatat lewat dialog yang sama dengan beranda (satu jalur: jadwal, kuota, foto bukti, murid lain di tempat yang sama). */
+  $('btn-catat-baru').addEventListener('click', function () {
+    if (!data) return;
+    var items = [{ murid: data.murid, tempat: data.tempat, kunjungan: data.kunjungan }].concat((data.temanSatuTempat || []).map(function (t) {
+      return { murid: t, tempat: data.tempat, kunjungan: t.kunjungan || [] };
+    }));
+    PKLCatat.buka({
+      grup: { kunci: data.murid.tempat_id || ('murid-' + id), tempat: data.tempat, items: items },
+      peran: peranSaya || 'pembimbing', hariIni: hariIni(),
+      onSelesai: function (n, tempat, jenis) {
+        pesanPdf(n + ' kunjungan ' + String(jenis || '').toLowerCase() + ' dicatat untuk ' + tempat + '.');
+        muat();
+      }
+    });
+  });
+
   $('form-kunjungan').addEventListener('submit', function (e) {
     e.preventDefault();
     pesanForm('form-error', '');
+    if (!ubahKunjungan) return;
     var hasil = PKLMonitor.validasiKunjungan({
       tanggal: $('f-tanggal').value, jenis: nilaiRadio('jenis'), kehadiran: nilaiRadio('kehadiran'), sikap: nilaiRadio('sikap'),
       kesesuaian: nilaiRadio('kesesuaian'), catatan: $('f-catatan').value, tindak_lanjut: $('f-tindak').value
@@ -319,12 +310,9 @@
       if (f) (f.querySelector('input') || f).focus();
       return;
     }
-    var teksAsli = ubahKunjungan ? 'Simpan perubahan' : 'Simpan kunjungan';
-    var dipilih = ubahKunjungan ? [] : Array.prototype.map.call(document.querySelectorAll('input[name="teman"]:checked'), function (c) { return c.value; });
+    var teksAsli = 'Simpan perubahan';
     sibuk($('btn-simpan'), true, teksAsli);
-    var kerja = ubahKunjungan
-      ? PKLData.simpanKunjungan(id, hasil.nilai, ubahKunjungan)
-      : (dipilih.length ? PKLData.simpanKunjunganBanyak([id].concat(dipilih), hasil.nilai) : PKLData.simpanKunjungan(id, hasil.nilai));
+    var kerja = PKLData.simpanKunjungan(id, hasil.nilai, ubahKunjungan);
     kerja.then(muat).then(kosongkanKunjungan).catch(function (err) {
       sibuk($('btn-simpan'), false, teksAsli);
       pesanForm('form-error', err && err.message ? err.message : 'Kunjungan belum bisa disimpan.');
@@ -405,13 +393,9 @@
       data = hasil;
       renderIdentitas();
       isiKontrol();
-      renderTeman();
       renderRiwayat();
       renderKejadian();
-      if (!ubahKunjungan && !nilaiRadio('jenis')) pilihJenisAwal();
-      if (!ubahKunjungan) nilaiAwalPenilaian();
       renderKuota();
-      renderTeman();
     });
   }
 
@@ -493,7 +477,7 @@
     if (b) { b.hidden = !w.khusus; b.textContent = w.khusus ? 'Jadwal ' + j + (urutan ? ' ke-' + urutan : '') + ': ' + w.mulai.split('-').reverse().join('/') + ' sampai ' + w.selesai.split('-').reverse().join('/') + '.' : ''; }
   }
 
-  $('g-jenis').addEventListener('change', function () { aturTanggalJadwal(); if (data) renderTeman(); });
+  $('g-jenis').addEventListener('change', aturTanggalJadwal);
   bangunPilihan('g-kehadiran', 'kehadiran', PKLMonitor.KEHADIRAN.map(function (k) { return { nilai: k.nilai, label: k.label }; }));
   bangunPilihan('g-sikap', 'sikap', skalaOpsi());
   bangunPilihan('g-kesesuaian', 'kesesuaian', skalaOpsi());
