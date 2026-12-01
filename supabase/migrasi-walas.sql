@@ -57,6 +57,15 @@ begin
   end if;
 end $$;
 
+-- ---------- Pencocokan nama kelas ----------
+-- Nama kelas pada data murid sering berbeda tipis (spasi ganda/di ujung, huruf besar-kecil).
+-- Penetapan wali kelas dan murid dicocokkan setelah dinormalkan, bukan persis sama.
+create or replace function public.norm_kelas(k text)
+returns text language sql immutable as $$
+  select regexp_replace(lower(btrim(coalesce(k, ''))), '\s+', ' ', 'g')
+$$;
+grant execute on function public.norm_kelas(text) to authenticated;
+
 -- ---------- Progres PKL ----------
 create or replace function public.progres_pkl()
 returns table (
@@ -71,7 +80,7 @@ language sql stable security definer set search_path = public as $$
          s.pembimbing_id, p.nama, t.nama,
          case
            when public.peran_saya() = 'admin' then 'semua'
-           when s.pembimbing_id = auth.uid() and w.wali_id is not null then 'bimbingan+walas'
+           when s.pembimbing_id = auth.uid() and coalesce(wk.wali, false) then 'bimbingan+walas'
            when s.pembimbing_id = auth.uid() then 'bimbingan'
            else 'walas'
          end,
@@ -81,7 +90,14 @@ language sql stable security definer set search_path = public as $$
   from public.siswa s
   left join public.profil p on p.id = s.pembimbing_id
   left join public.tempat_pkl t on t.id = s.tempat_id
-  left join public.walas_kelas w on w.kelas = s.kelas and w.wali_id = auth.uid()
+  left join lateral (
+    select true as wali
+    from public.walas_kelas w
+    where w.wali_id = auth.uid()
+      and public.norm_kelas(s.kelas) <> ''
+      and public.norm_kelas(w.kelas) = public.norm_kelas(s.kelas)
+    limit 1
+  ) wk on true
   left join lateral (
     select min(k.tanggal) filter (where k.jenis = 'penerjunan') as penerjunan_tgl,
            count(*) filter (where k.jenis = 'monitoring')       as monitoring_jumlah,
@@ -91,7 +107,7 @@ language sql stable security definer set search_path = public as $$
     where k.siswa_id = s.id
   ) kj on true
   where public.peran_saya() = 'admin'
-     or (public.peran_saya() = 'pembimbing' and (s.pembimbing_id = auth.uid() or w.wali_id is not null))
+     or (public.peran_saya() = 'pembimbing' and (s.pembimbing_id = auth.uid() or coalesce(wk.wali, false)))
   order by s.kelas, s.nama
 $$;
 

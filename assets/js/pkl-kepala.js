@@ -38,6 +38,8 @@
   /* Tabel kontrol semua murid: dilihat pembimbing dan panitia, diubah hanya oleh pembimbing murid itu. */
   /* Progres PKL: hanya penerjunan, monitoring, penarikan. Pembimbing: murid bimbingan (+ kelas yang diwalasi); admin: semua. */
   var ITEM_PROGRES = { id: 'progres', label: 'Progres PKL', ikon: 'kunjungan', href: '/PKL/pembimbing/progres/' };
+  /* Wali kelas: fitur tersendiri (grup menu sendiri) yang hanya muncul bagi pembimbing yang ditetapkan superadmin. */
+  var ITEM_PROGRES_KELAS = { id: 'progres-kelas', label: 'Progres kelas', ikon: 'murid', href: '/PKL/pembimbing/progres/?sebagai=walas' };
   var ITEM_TABEL = { id: 'tabel', label: 'Tabel kontrol', ikon: 'tabel', href: '/PKL/pembimbing/tabel/' };
 
   function menuAdmin() {
@@ -56,21 +58,26 @@
     ];
   }
 
-  function menuPembimbing() {
-    return [
+  /** kelasWalas: daftar kelas yang diwalasi; bila ada, ditambah grup "Wali kelas" yang terpisah dari "Bimbingan saya". */
+  function menuPembimbing(kelasWalas) {
+    var menu = [
       { judul: 'Bimbingan saya', item: [
         { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' },
         ITEM_PROGRES,
         ITEM_TABEL
       ] }
     ];
+    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [ITEM_PROGRES_KELAS] });
+    return menu;
   }
 
   /** id item menu yang aktif untuk lokasi {pathname, search, hash} dan peran. */
   function itemAktif(peran, lok) {
     var path = lok.pathname || '';
     if (path.indexOf('/PKL/pembimbing/tabel') === 0) return 'tabel';
-    if (path.indexOf('/PKL/pembimbing/progres') === 0) return 'progres';
+    if (path.indexOf('/PKL/pembimbing/progres') === 0) {
+      return peran !== 'admin' && /(^|[?&])sebagai=walas(&|$)/.test(String(lok.search || '')) ? 'progres-kelas' : 'progres';
+    }
     if (peran === 'admin' && path.indexOf('/PKL/admin/') === 0) {
       var h = String(lok.hash || '').replace('#', '');
       return h || 'ringkasan';
@@ -80,7 +87,7 @@
     return '';
   }
 
-  var api = { menuAdmin: menuAdmin, menuPembimbing: menuPembimbing, itemAktif: itemAktif, pasang: function () {}, lencana: function () {} };
+  var api = { menuAdmin: menuAdmin, menuPembimbing: menuPembimbing, itemAktif: itemAktif, pasang: function () {}, lencana: function () {}, tandaiWalas: function () {} };
   if (typeof document === 'undefined') return api;
 
   /* ---------- Bagian browser ---------- */
@@ -107,6 +114,7 @@
 
   var peranSaya = '';
   var tautan = {};
+  var ref = {}; /* bagian panel yang diubah belakangan (menu wali kelas, label peran) */
 
   function tandaiAktif() {
     var id = itemAktif(peranSaya, root.location);
@@ -223,7 +231,8 @@
     logo.width = 36; logo.height = 36;
     var teksMerek = el('span', 'rel__teks');
     teksMerek.appendChild(el('span', 'rel__judul', 'Layanan PKL'));
-    teksMerek.appendChild(el('span', 'rel__sub', admin ? 'Panel Super Admin' : 'Panel Pembimbing'));
+    ref.sub = el('span', 'rel__sub', admin ? 'Panel Super Admin' : 'Panel Pembimbing');
+    teksMerek.appendChild(ref.sub);
     merek.appendChild(logo); merek.appendChild(teksMerek);
     rel.appendChild(merek);
 
@@ -242,12 +251,14 @@
       });
     });
     rel.appendChild(nav);
+    ref.nav = nav;
 
     var pengguna = el('div', 'rel__pengguna');
     pengguna.appendChild(el('span', 'rel__avatar', nama.trim().charAt(0).toUpperCase() || '?'));
     var info = el('span', 'rel__info');
     info.appendChild(el('span', 'rel__nama', nama));
-    info.appendChild(el('span', 'rel__peran', admin ? 'Super Admin' : 'Pembimbing PKL'));
+    ref.peran = el('span', 'rel__peran', admin ? 'Super Admin' : 'Pembimbing PKL');
+    info.appendChild(ref.peran);
     pengguna.appendChild(info);
     var keluar = el('button', 'rel__keluar');
     keluar.type = 'button';
@@ -293,7 +304,8 @@
     burger.setAttribute('aria-expanded', 'false');
     burger.appendChild(ikon('menu'));
     bar.appendChild(burger);
-    bar.appendChild(el('span', 'panel__bar-judul', admin ? 'Panel Super Admin' : 'Panel Pembimbing'));
+    ref.barJudul = el('span', 'panel__bar-judul', admin ? 'Panel Super Admin' : 'Panel Pembimbing');
+    bar.appendChild(ref.barJudul);
     bar.appendChild(el('span', 'panel__bar-ruang'));
     var latar = el('div', 'rel__latar');
 
@@ -311,6 +323,40 @@
 
     tandaiAktif();
     root.addEventListener('hashchange', tandaiAktif);
+    if (!admin) muatWalasPanel(profil);
+  }
+
+  /**
+   * Menambahkan fitur wali kelas ke panel: grup menu "Wali kelas" sendiri, label peran, dan judul panel,
+   * supaya jelas terlihat bahwa akun ini juga wali kelas. Dipanggil sekali; abaikan bila bukan wali kelas.
+   */
+  api.tandaiWalas = function (kelas) {
+    if (peranSaya !== 'pembimbing' || !kelas || !kelas.length || !ref.nav || ref.walas) return;
+    ref.walas = true;
+    menuPembimbing(kelas).slice(1).forEach(function (grup) {
+      ref.nav.appendChild(el('p', 'rel__grup rel__grup--walas', grup.judul));
+      grup.item.forEach(function (it) {
+        var a = el('a', 'rel__item rel__item--walas');
+        a.href = it.href;
+        a.title = it.label + ': ' + kelas.join(', ');
+        a.appendChild(ikon(it.ikon));
+        a.appendChild(el('span', 'rel__label', it.label));
+        tautan[it.id] = a;
+        ref.nav.appendChild(a);
+      });
+    });
+    if (ref.sub) ref.sub.textContent = 'Pembimbing & Wali Kelas';
+    if (ref.peran) ref.peran.textContent = 'Pembimbing & Wali kelas';
+    if (ref.barJudul) ref.barJudul.textContent = 'Pembimbing & Wali Kelas';
+    tandaiAktif();
+  };
+
+  /** Daftar kelas wali dari cache (seketika); bila belum ada, diambil sekali lalu disimpan. Gagal = anggap bukan wali kelas. */
+  function muatWalasPanel(profil) {
+    var terap = function (daftar) { if (daftar && daftar.length) api.tandaiWalas(daftar); };
+    var hit = root.PKLCache && profil.id ? root.PKLCache.baca(profil.id, 'walas') : null;
+    if (hit) { terap(hit.data); return; }
+    if (root.PKLData && root.PKLData.kelasWalasSaya) root.PKLData.kelasWalasSaya().then(terap).catch(function () { /* migrasi belum ada: tanpa fitur wali kelas */ });
   }
 
   api.kerangka();

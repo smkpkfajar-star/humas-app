@@ -34,6 +34,9 @@
     return (nilai || []).some(function (x) { return String(x == null ? '' : x).toLowerCase().indexOf(q) !== -1; });
   }
 
+  /** Kunci pembanding nama kelas: huruf kecil, spasi di ujung dibuang, spasi ganda jadi satu (sama dengan norm_kelas di database). */
+  function normKelas(k) { return isi(k).toLowerCase().replace(/\s+/g, ' '); }
+
   /** YYYY-MM-DD -> DD/MM/YYYY; kosong atau bentuk lain -> ''. */
   function tglId(iso) { var a = String(iso || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : ''; }
 
@@ -44,5 +47,5 @@
     return n;
   }
 
-  return { isi: isi, hitungAktif: hitungAktif, opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, cocokKata: cocokKata, tglId: tglId };
+  return { isi: isi, normKelas: normKelas, hitungAktif: hitungAktif, opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, cocokKata: cocokKata, tglId: tglId };
 });

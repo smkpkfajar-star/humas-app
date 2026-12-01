@@ -59,9 +59,14 @@
 
   /* ---------- Tampilan (hanya di browser) ---------- */
   var $ = function (id) { return document.getElementById(id); };
+  var param = new URLSearchParams(location.search);
+  var sebagaiParam = param.get('sebagai') === 'walas' ? 'walas' : 'bimbingan';
+  var kelasAwal = param.get('kelas'); /* dari tombol "Lihat progres kelas" di beranda; dipakai sekali */
   var profilSaya = null;
-  var baris = [];
-  var tampilSebagai = false; /* kolom "Sebagai" hanya muncul bila pengguna wali kelas */
+  var semuaBaris = [];   /* semua yang boleh dilihat (hasil fungsi database) */
+  var kelasWali = [];    /* kelas yang diwalasi (penetapan superadmin) */
+  var baris = [];        /* baris untuk tampilan yang sedang dibuka */
+  var sebagai = '';      /* '' (admin), 'walas', atau 'bimbingan' */
 
   function el(tag, kelas, teks) {
     var e = document.createElement(tag);
@@ -81,10 +86,7 @@
   }
 
   function syaratSaring() {
-    return {
-      kata: $('cari').value, kelas: $('f-kelas').value, tahap: $('f-tahap').value,
-      scope: $('f-scope').value, pembimbing: $('f-pembimbing').value
-    };
+    return { kata: $('cari').value, kelas: $('f-kelas').value, tahap: $('f-tahap').value, pembimbing: $('f-pembimbing').value };
   }
 
   function gambar() {
@@ -93,12 +95,9 @@
     var t = $('tabel-progres');
     t.textContent = '';
     t.appendChild(el('caption', 'sr-only', 'Progres penerjunan, monitoring, dan penarikan murid PKL'));
-    var kolom = ['Nama', 'Kelas', 'Pembimbing', 'Tempat PKL'];
-    if (tampilSebagai) kolom.push('Sebagai');
-    kolom = kolom.concat(['Penerjunan', 'Monitoring', 'Penarikan']);
     var kepala = el('thead');
     var tr = el('tr');
-    kolom.forEach(function (j, i) {
+    ['Nama', 'Kelas', 'Pembimbing', 'Tempat PKL', 'Penerjunan', 'Monitoring', 'Penarikan'].forEach(function (j, i) {
       var th = el('th', i === 0 ? 'tabel__tetap' : null, j);
       th.scope = 'col';
       tr.appendChild(th);
@@ -117,7 +116,6 @@
         td.appendChild(isi(v) ? document.createTextNode(String(v)) : el('span', 'tabel__kosong', '—'));
         r.appendChild(td);
       });
-      if (tampilSebagai) r.appendChild(el('td', null, labelHubungan(b.hubungan)));
       var tdPen = el('td'); selTanggal(tdPen, b.penerjunan_tgl); r.appendChild(tdPen);
       var tdMon = el('td');
       if (Number(b.monitoring_jumlah) > 0) tdMon.appendChild(document.createTextNode(ringkasMonitoring(b)));
@@ -138,63 +136,111 @@
     $('f-reset').textContent = aktif ? 'Atur ulang (' + aktif + ')' : 'Atur ulang';
   }
 
+  /** Mengisi ulang pilihan (selain "Semua …" di urutan pertama) dan mempertahankan pilihan yang masih ada. */
   function isiPilihan(select, daftar) {
+    var lama = select.value;
+    while (select.options.length > 1) select.remove(1);
     daftar.forEach(function (o) { var opt = el('option', null, o.label); opt.value = o.nilai; select.appendChild(opt); });
+    if ([].some.call(select.options, function (o) { return o.value === lama; })) select.value = lama;
   }
 
   function siapkanSaring() {
     isiPilihan($('f-kelas'), S.opsiKelas(baris).map(function (k) { return { nilai: k, label: k }; }));
     isiPilihan($('f-tahap'), TAHAP);
-    isiPilihan($('f-scope'), SCOPE);
     var pb = S.opsiPembimbing(baris);
     isiPilihan($('f-pembimbing'), pb.map(function (p) { return { nilai: p.id, label: p.nama }; }));
-    $('f-scope-wadah').hidden = !(profilSaya.peran === 'pembimbing' && baris.some(adaWalas));
     $('f-pembimbing-wadah').hidden = pb.length < 2;
-    /* dibuka dari beranda (?kelas=…): kelas langsung terpilih */
-    var kelasUrl = W.kelasDariUrl(location.search, S.opsiKelas(baris));
-    if (kelasUrl) $('f-kelas').value = kelasUrl;
+    if (kelasAwal) {
+      var k = W.kelasDariUrl('?kelas=' + encodeURIComponent(kelasAwal), S.opsiKelas(baris));
+      if (k) $('f-kelas').value = k;
+      kelasAwal = null;
+    }
   }
 
   function aturUlang() {
-    ['cari', 'f-kelas', 'f-tahap', 'f-scope', 'f-pembimbing'].forEach(function (id) { $(id).value = ''; });
+    ['cari', 'f-kelas', 'f-tahap', 'f-pembimbing'].forEach(function (id) { $(id).value = ''; });
     gambar();
     $('cari').focus();
   }
 
-  function mulai(profil) {
-    profilSaya = profil;
-    return root.PKLData.progresPkl().then(function (data) {
-      baris = data;
-      tampilSebagai = profil.peran === 'pembimbing' && baris.some(adaWalas);
-      var kelas = kelasWalas(baris);
-      var teks;
-      if (profil.peran === 'admin') teks = 'Anda masuk sebagai panitia: progres semua murid, hanya untuk dilihat. Wali kelas ditetapkan di menu Wali kelas.';
-      else {
-        teks = 'Progres penerjunan, monitoring, dan penarikan murid bimbingan Anda (hanya lihat).';
-        if (kelas.length) teks += ' Sebagai wali kelas ' + kelas.join(', ') + ', Anda juga melihat murid di kelas itu.';
-      }
-      $('petunjuk').textContent = teks;
-      $('memuat').hidden = true;
-      $('isi-halaman').hidden = false;
-      if (!baris.length) {
-        $('kosong-awal').hidden = false;
-        $('saring-area').hidden = true;
-        $('ringkas').hidden = true;
-        $('tabel-bungkus').hidden = true;
-        return;
-      }
-      siapkanSaring();
-      gambar();
-    });
+  function jamTeks(ms) {
+    try { return new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function tampilWaktu() {
+    root.PKLData.waktuCache('progres').then(function (ms) { $('diperbarui').textContent = ms ? 'Diperbarui ' + jamTeks(ms) : ''; });
+  }
+
+  /** Data dimuat sekali per sesi (cache); segar = true hanya dari tombol "Muat ulang". */
+  function muatData(segar) {
+    var opsi = segar ? { segar: true } : undefined;
+    var admin = profilSaya.peran === 'admin';
+    return Promise.all([
+      root.PKLData.progresPkl(opsi),
+      admin ? Promise.resolve([]) : root.PKLData.kelasWalasSaya(opsi).catch(function () { return []; })
+    ]).then(function (h) { semuaBaris = h[0]; kelasWali = h[1]; });
+  }
+
+  /** Dua tampilan terpisah bagi pembimbing: "Progres bimbingan" dan "Progres kelas" (wali kelas). Admin: semua murid. */
+  function tentukanTampilan() {
+    var admin = profilSaya.peran === 'admin';
+    var wali = kelasWali.length > 0 || semuaBaris.some(adaWalas);
+    sebagai = admin ? '' : (sebagaiParam === 'walas' && wali ? 'walas' : 'bimbingan');
+    baris = W.barisSebagai(semuaBaris, sebagai);
+    var kelas = kelasWali.length ? kelasWali : kelasWalas(semuaBaris);
+    var judul, teks;
+    if (admin) {
+      judul = 'Progres PKL';
+      teks = 'Anda masuk sebagai panitia: progres semua murid, hanya untuk dilihat. Wali kelas ditetapkan di menu Wali kelas.';
+    } else if (sebagai === 'walas') {
+      judul = 'Progres kelas';
+      teks = 'Progres penerjunan, monitoring, dan penarikan murid di kelas yang Anda walasi: ' + kelas.join(', ') + ' (hanya lihat).';
+    } else {
+      judul = wali ? 'Progres bimbingan' : 'Progres PKL';
+      teks = 'Progres penerjunan, monitoring, dan penarikan murid bimbingan Anda (hanya lihat).' + (wali ? ' Progres kelas yang Anda walasi ada di menu Wali kelas.' : '');
+    }
+    $('judul').textContent = judul;
+    $('petunjuk').textContent = teks;
+    try { document.title = judul + ' — Layanan PKL'; } catch (e) { /* abaikan */ }
+    if (sebagai === 'walas') {
+      $('kosong-awal-judul').textContent = 'Belum ada murid di kelas yang Anda walasi';
+      $('kosong-awal-teks').textContent = 'Kelas: ' + kelas.join(', ') + '. Pastikan nama kelas sama dengan kelas pada data murid, atau hubungi Humas.';
+    }
+  }
+
+  function tampilkan() {
+    tentukanTampilan();
+    $('memuat').hidden = true;
+    $('isi-halaman').hidden = false;
+    var ada = baris.length > 0;
+    $('kosong-awal').hidden = ada;
+    $('saring-area').hidden = !ada;
+    $('ringkas').hidden = !ada;
+    if (!ada) { $('tabel-bungkus').hidden = true; $('kosong').hidden = true; tampilWaktu(); return; }
+    siapkanSaring();
+    gambar();
+    tampilWaktu();
+  }
+
+  function muatUlang() {
+    var tombol = $('f-muat');
+    tombol.disabled = true;
+    tombol.textContent = 'Memuat…';
+    $('galat').hidden = true;
+    muatData(true).then(tampilkan).catch(function () {
+      $('galat').textContent = 'Data belum bisa dimuat ulang. Periksa koneksi Anda, data yang tampil adalah data sebelumnya.';
+      $('galat').hidden = false;
+    }).then(function () { tombol.disabled = false; tombol.textContent = 'Muat ulang'; });
   }
 
   $('cari').addEventListener('input', gambar);
-  ['f-kelas', 'f-tahap', 'f-scope', 'f-pembimbing'].forEach(function (id) { $(id).addEventListener('change', gambar); });
+  ['f-kelas', 'f-tahap', 'f-pembimbing'].forEach(function (id) { $(id).addEventListener('change', gambar); });
   $('f-reset').addEventListener('click', aturUlang);
+  $('f-muat').addEventListener('click', muatUlang);
 
   root.PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
+    profilSaya = profil;
     root.PKLKepala.pasang(profil);
-    return mulai(profil);
+    return muatData(false).then(tampilkan);
   }).catch(function (err) {
     galat(err && /migrasi-walas/.test(err.message) ? err.message : 'Progres belum bisa dimuat. Periksa koneksi Anda lalu muat ulang halaman.');
   });

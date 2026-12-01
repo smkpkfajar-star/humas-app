@@ -1,7 +1,7 @@
 const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, hasil } = H;
 
-const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-tabel.js'];
+const SKRIP = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-tabel.js'];
 const URL_TABEL = 'https://situs.uji/PKL/pembimbing/tabel/';
 const buka = (db, pengguna) => bukaHalaman({ file: 'PKL/pembimbing/tabel/index.html', url: URL_TABEL, pengguna, db, skrip: SKRIP });
 const ubah = (w, el, nilai) => { el.value = nilai; el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -92,6 +92,29 @@ const opsi = (sel) => [...sel.options].map((o) => o.textContent);
   await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
   cek('pembimbing tanpa murid: pesan "Belum ada murid", tanpa penyaring dan tabel', d.getElementById('kosong-awal').hidden === false && d.getElementById('saring-area').hidden === true && d.getElementById('tabel-bungkus').hidden === true);
 
+  /* ---------- sekali muat + tombol Muat ulang ---------- */
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, db.profil.find((p) => p.id === 'g1')));
+  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+  cek('tabel_kontrol diminta tepat 1 kali saat halaman dibuka', db._rpc.tabel_kontrol === 1, db._rpc.tabel_kontrol);
+  await w.PKLData.tabelKontrol(); await w.PKLData.tabelKontrol();
+  cek('dipanggil lagi: memakai cache, tidak ada permintaan baru', db._rpc.tabel_kontrol === 1, db._rpc.tabel_kontrol);
+  cek('tertulis "Diperbarui HH.MM"', await tunggu(() => /Diperbarui \d{2}[.:]\d{2}/.test(d.getElementById('diperbarui').textContent), 2000), d.getElementById('diperbarui').textContent);
+  const jumlahKelas = d.getElementById('f-kelas').options.length;
+  d.getElementById('f-muat').click();
+  cek('"Muat ulang" memaksa permintaan baru (2 kali) dan tombol aktif kembali', await tunggu(() => db._rpc.tabel_kontrol === 2 && d.getElementById('f-muat').disabled === false, 3000), db._rpc.tabel_kontrol);
+  cek('setelah muat ulang pilihan penyaring tidak ganda', d.getElementById('f-kelas').options.length === jumlahKelas && d.getElementById('f-status').options.length === 1 + 7 + 1, d.getElementById('f-kelas').options.length + ' / ' + jumlahKelas);
+  cek('setelah muat ulang semua murid bimbingan tetap tampil', d.querySelectorAll('#tabel-kontrol tbody tr').length === 3);
+  ubah(w, baris(d, 'Andi').querySelector('select[aria-label^="Buku jurnal"]'), 'Belum');
+  await tunggu(() => db.siswa.find((s) => s.id === 's1').buku_jurnal === 'Belum');
+  await w.PKLData.tabelKontrol();
+  cek('menyimpan sel membuang cache tabel: permintaan berikutnya mengambil data baru', db._rpc.tabel_kontrol === 3, db._rpc.tabel_kontrol);
+  const mulaiTunggu = Date.now();
+  db._rpc.tabel_kontrol = 0;
+  await w.PKLData.tabelKontrol();
+  cek('setelah itu dipakai ulang dari cache lagi', db._rpc.tabel_kontrol === 0 && Date.now() - mulaiTunggu < 2000, db._rpc.tabel_kontrol);
+  cek('tidak ada galat JavaScript (muat ulang)', galat.length === 0, galat.join(' || '));
+
   /* ---------- teks dari database tidak dijalankan sebagai HTML ---------- */
   db = buatDb();
   db.siswa.find((s) => s.id === 's3').nama = '<b id="xss">Dewi</b>';
@@ -121,7 +144,7 @@ const opsi = (sel) => [...sel.options].map((o) => o.textContent);
   ({ w, d, galat } = await buka(db, db.profil.find((p) => p.id === 'g1')));
   await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
   w.PKLAuth.klien().rpc = async () => ({ data: null, error: { message: 'Could not find the function public.tabel_kontrol in the schema cache' } });
-  const pesan = await w.PKLData.tabelKontrol().then(() => '', (e) => e.message);
+  const pesan = await w.PKLData.tabelKontrol({ segar: true }).then(() => '', (e) => e.message);
   cek('fungsi belum ada: pesan menyebut migrasi-tabel.sql', /migrasi-tabel\.sql/.test(pesan), pesan);
 
   console.log(hasil.join('\n'));

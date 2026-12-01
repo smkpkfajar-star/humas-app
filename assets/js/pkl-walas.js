@@ -53,6 +53,7 @@
 
   /**
    * Ringkasan per kelas yang diwalasi (untuk beranda): murid kelas itu menurut tahapnya.
+   * Kelas dikelompokkan setelah dinormalkan (spasi dan huruf besar-kecil diabaikan); label = tulisan pertama yang ditemui.
    * -> [{ kelas, jumlah, belum, monitoring, selesai, diterjunkan, bimbinganSendiri }] urut alami.
    * diterjunkan = monitoring + selesai; bimbinganSendiri = murid kelas itu yang juga dibimbing pengguna.
    */
@@ -60,19 +61,49 @@
     var peta = {};
     (daftar || []).filter(adaWalas).forEach(function (b) {
       var k = S.isi(b.kelas);
-      if (!k) return;
-      var r = peta[k] || (peta[k] = { kelas: k, jumlah: 0, belum: 0, monitoring: 0, selesai: 0, diterjunkan: 0, bimbinganSendiri: 0 });
+      var kunci = S.normKelas(k);
+      if (!kunci) return;
+      var r = peta[kunci] || (peta[kunci] = { kelas: k, jumlah: 0, belum: 0, monitoring: 0, selesai: 0, diterjunkan: 0, bimbinganSendiri: 0 });
       r.jumlah++;
       r[tahap(b)]++;
       if (tahap(b) !== 'belum') r.diterjunkan++;
       if (adaBimbingan(b)) r.bimbinganSendiri++;
     });
-    return Object.keys(peta).sort(function (a, c) { return a.localeCompare(c, 'id', { numeric: true }); })
-      .map(function (k) { return peta[k]; });
+    return urutkan(Object.keys(peta).map(function (k) { return peta[k]; }));
   }
 
-  /** Tautan ke halaman Progres PKL dengan kelas terpilih. */
-  function tautanProgres(kelas) { return HALAMAN_PROGRES + '?kelas=' + encodeURIComponent(kelas); }
+  function urutkan(daftar) {
+    return daftar.sort(function (a, c) { return a.kelas.localeCompare(c.kelas, 'id', { numeric: true }); });
+  }
+
+  /**
+   * Semua kelas yang diwalasi pengguna, termasuk yang belum punya murid cocok.
+   * kelasWalas: nama kelas dari penetapan (walas_kelas); daftar: baris progres.
+   * -> ringkasKelas + { kosong: true } untuk kelas tanpa murid, supaya wali kelas tahu penetapannya ada.
+   */
+  function gabungKelas(kelasWalas, daftar) {
+    var ringkas = ringkasKelas(daftar);
+    var ada = {};
+    ringkas.forEach(function (r) { ada[S.normKelas(r.kelas)] = true; r.kosong = false; });
+    (kelasWalas || []).forEach(function (k) {
+      var kunci = S.normKelas(k);
+      if (!kunci || ada[kunci]) return;
+      ada[kunci] = true;
+      ringkas.push({ kelas: S.isi(k), jumlah: 0, belum: 0, monitoring: 0, selesai: 0, diterjunkan: 0, bimbinganSendiri: 0, kosong: true });
+    });
+    return urutkan(ringkas);
+  }
+
+  /** Baris untuk satu tampilan: 'walas' (murid kelas yang diwalasi), 'bimbingan' (murid bimbingan sendiri), kosong = semua. */
+  function barisSebagai(daftar, sebagai) {
+    var l = daftar || [];
+    if (sebagai === 'walas') return l.filter(adaWalas);
+    if (sebagai === 'bimbingan') return l.filter(adaBimbingan);
+    return l.slice();
+  }
+
+  /** Tautan ke tampilan "Progres kelas" (wali kelas) dengan kelas terpilih. */
+  function tautanProgres(kelas) { return HALAMAN_PROGRES + '?sebagai=walas&kelas=' + encodeURIComponent(kelas); }
 
   /** Kelas dari query string (?kelas=…) hanya bila ada pada daftar pilihan; selain itu ''. */
   function kelasDariUrl(search, daftarKelas) {
@@ -83,6 +114,7 @@
 
   return {
     TAHAP: TAHAP, SCOPE: SCOPE, tahap: tahap, adaWalas: adaWalas, adaBimbingan: adaBimbingan, hitungTahap: hitungTahap,
-    kelasWalas: kelasWalas, labelHubungan: labelHubungan, ringkasKelas: ringkasKelas, tautanProgres: tautanProgres, kelasDariUrl: kelasDariUrl
+    kelasWalas: kelasWalas, labelHubungan: labelHubungan, ringkasKelas: ringkasKelas, gabungKelas: gabungKelas, barisSebagai: barisSebagai,
+    tautanProgres: tautanProgres, kelasDariUrl: kelasDariUrl
   };
 });

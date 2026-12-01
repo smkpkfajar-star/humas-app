@@ -19,6 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/assets/js/supabase-config.js"></script>
     <script src="/assets/js/pkl-auth.js"></script>
+    <script src="/assets/js/pkl-cache.js"></script>
     <script src="/assets/js/pkl-data.js"></script>
 </head>
 
@@ -106,7 +107,13 @@
                 </div>
             </div>
             <div class="hasil">
-                <p class="section-note" id="ringkas" role="status"></p>
+                <div class="hasil__atas">
+                    <p class="section-note" id="ringkas" role="status"></p>
+                    <span class="hasil__muat">
+                        <span class="section-note" id="diperbarui"></span>
+                        <button type="button" class="link-btn" id="f-muat">Muat ulang</button>
+                    </span>
+                </div>
 
                 <div class="notice" id="kosong-awal" role="status" hidden>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>

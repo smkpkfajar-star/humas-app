@@ -17,6 +17,53 @@
     return r.data.user.id;
   }
 
+  /* ---------- Cache sekali muat (pkl-cache.js): data yang sama tidak diminta ke Supabase berulang kali ---------- */
+  var sedangMuat = {};
+
+  /** Id akun dari sesi di browser (tanpa permintaan jaringan, berbeda dengan uid()). */
+  async function idLokal() {
+    var r = await c().auth.getSession();
+    return r && r.data && r.data.session && r.data.session.user ? r.data.session.user.id : null;
+  }
+
+  /**
+   * Mengembalikan data dari cache bila masih segar; kalau tidak, memanggil ambil() sekali lalu menyimpannya.
+   * Dua pemanggil bersamaan berbagi satu permintaan. segar = true memaksa permintaan baru.
+   */
+  async function dariCache(nama, ambil, segar) {
+    var id = await idLokal();
+    if (!id || !root.PKLCache) return ambil();
+    if (!segar) {
+      var hit = root.PKLCache.baca(id, nama);
+      if (hit) return hit.data;
+    }
+    var k = id + ':' + nama;
+    if (!sedangMuat[k]) {
+      var p = Promise.resolve().then(ambil).then(function (data) { root.PKLCache.tulis(id, nama, data); return data; });
+      var bersih = function () { delete sedangMuat[k]; };
+      p.then(bersih, bersih);
+      sedangMuat[k] = p;
+    }
+    return sedangMuat[k];
+  }
+
+  /** Membuang cache satu jenis data (dipanggil setelah data itu berubah). Tidak pernah melempar galat. */
+  async function buangCache(nama) {
+    try {
+      var id = await idLokal();
+      if (id && root.PKLCache) root.PKLCache.hapus(id, nama);
+    } catch (e) { /* abaikan */ }
+  }
+
+  /** Waktu (ms) data di cache terakhir diambil, atau null. Untuk tulisan "Diperbarui 10.42". */
+  async function waktuCache(nama) {
+    try {
+      var id = await idLokal();
+      var hit = id && root.PKLCache ? root.PKLCache.baca(id, nama) : null;
+      return hit ? hit.waktu : null;
+    } catch (e) { return null; }
+  }
+
   /** DISIMPAN (alur laporan siswa, disembunyikan): siswa bimbingan beserta laporannya. */
   async function daftarSiswaBimbinganLama() {
     var bim = cek(await c().from('bimbingan').select('siswa_id'));
@@ -156,7 +203,10 @@
    * Semua murid untuk tabel kontrol (dilihat semua pembimbing dan panitia), urut kelas lalu nama.
    * Lewat fungsi database tabel_kontrol() yang hanya mengembalikan kolom kontrol; tabel siswa tidak dibuka.
    */
-  async function tabelKontrol() {
+  async function tabelKontrol(opsi) {
+    return dariCache('tabel', ambilTabelKontrol, opsi && opsi.segar);
+  }
+  async function ambilTabelKontrol() {
     var r = await c().rpc('tabel_kontrol');
     if (r.error) {
       if (/tabel_kontrol|schema cache/i.test(r.error.message || '')) throw new Error('Tabel belum aktif. Jalankan migrasi-tabel.sql di Supabase.');
@@ -169,7 +219,10 @@
    * Progres PKL murid: HANYA tahap penerjunan, monitoring, dan penarikan (tanpa catatan kunjungan).
    * Pembimbing: murid bimbingannya + murid kelas yang ia walasi; admin: semua. Dijaga fungsi database progres_pkl().
    */
-  async function progresPkl() {
+  async function progresPkl(opsi) {
+    return dariCache('progres', ambilProgresPkl, opsi && opsi.segar);
+  }
+  async function ambilProgresPkl() {
     var r = await c().rpc('progres_pkl');
     if (r.error) {
       if (/progres_pkl|schema cache/i.test(r.error.message || '')) throw new Error('Progres belum aktif. Jalankan migrasi-walas.sql di Supabase.');
@@ -178,11 +231,25 @@
     return r.data || [];
   }
 
+  /**
+   * Kelas yang diwalasi pengguna (penetapan superadmin), dari tabel walas_kelas: wali kelas hanya bisa membaca barisnya sendiri.
+   * -> ['XII RPL 1', ...]; kosong bila bukan wali kelas. Galat (mis. migrasi belum dijalankan) dilempar.
+   */
+  async function kelasWalasSaya(opsi) {
+    return dariCache('walas', ambilKelasWalas, opsi && opsi.segar);
+  }
+  async function ambilKelasWalas() {
+    var r = await c().from('walas_kelas').select('kelas').order('kelas');
+    if (r.error) throw new Error(r.error.message);
+    return (r.data || []).map(function (x) { return x.kelas; });
+  }
+
   /** Guru: simpan kolom kontrol (hanya kolom milik guru yang diterima server). */
   async function simpanKontrol(siswaId, nilai) {
     var r = await c().from('siswa').update(nilai).eq('id', siswaId).select(KOLOM_MURID);
     if (r.error) throw new Error(pesanData(r.error, 'data murid'));
     if (!r.data.length) throw new Error('Data murid tidak dapat diubah.');
+    await buangCache('tabel');
     return r.data[0];
   }
 
@@ -216,11 +283,13 @@
       r = await c().from('kunjungan').update(nilai).eq('id', kunjunganId).select(KOLOM_KUNJUNGAN);
       if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
       if (!r.data.length) throw new Error('Kunjungan tidak dapat diubah.');
+      await buangCache('progres');
       return r.data[0];
     }
     var baris = Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() });
     r = await c().from('kunjungan').insert(baris).select(KOLOM_KUNJUNGAN);
     if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
+    await buangCache('progres');
     return r.data[0];
   }
 
@@ -302,7 +371,7 @@
 
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: daftarSiswaBimbinganLama,
-    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, tabelKontrol: tabelKontrol, progresPkl: progresPkl, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
+    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, tabelKontrol: tabelKontrol, progresPkl: progresPkl, kelasWalasSaya: kelasWalasSaya, waktuCache: waktuCache, buangCache: buangCache, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
     simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: ambilLaporan,
     tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
     kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya

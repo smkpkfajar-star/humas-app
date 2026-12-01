@@ -102,42 +102,80 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   cek('tombol menu HP membuka laci', d.body.classList.contains('rel-buka'));
 
   cek('tidak ada galat JavaScript selama seluruh skenario', galat.length === 0, galat.join(' || '));
-  /* ---------- wali kelas digabung di beranda ---------- */
+  /* ---------- wali kelas: bagian tersendiri di beranda ---------- */
   cek('pembimbing biasa (bukan wali kelas): bagian "Kelas yang saya walasi" tidak muncul', d.getElementById('walas').hidden === true);
+
+  const SKRIP_BERANDA = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js',
+    'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-beranda.js'];
+  const bukaBeranda = (db2, id) => bukaHalaman({ file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: db2.profil.find((p) => p.id === id), db: db2, skrip: SKRIP_BERANDA });
 
   const dbW = buatDb();
   dbW.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' });
   dbW.kunjungan.push({ id: 'kw1', siswa_id: 's1', pembimbing_id: 'g1', tanggal: '2026-12-18', jenis: 'penarikan', kehadiran: 'hadir', sikap: 3, kesesuaian: 3, catatan: '', tindak_lanjut: '', bukti_path: null, dibuat_pada: '2026-12-18T01:00:00Z', diubah_pada: '2026-12-18T01:00:00Z' });
-  const wali = await bukaHalaman({
-    file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: dbW.profil.find((p) => p.id === 'g2'), db: dbW,
-    skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js',
-      'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-beranda.js']
-  });
+  const wali = await bukaBeranda(dbW, 'g2');
   const dw = wali.d;
-  cek('wali kelas: bagian "Kelas yang saya walasi" muncul', await tunggu(() => dw.getElementById('walas').hidden === false, 4000));
+  cek('wali kelas: bagian "Kelas yang saya walasi" muncul', await tunggu(() => dw.getElementById('walas').hidden === false && dw.querySelectorAll('#walas-daftar .tugas').length === 1, 4000));
   const kw = dw.querySelectorAll('#walas-daftar .tugas');
   cek('satu kartu untuk kelas yang diwalasi', kw.length === 1 && /XII RPL 1/.test(kw[0].textContent), kw.length);
   const tk = kw[0].textContent.replace(/\s+/g, ' ');
   cek('kartu menghitung tiga tahap kelas (1 murid: sudah ditarik)', /1 murid/.test(tk) && /1 dari 1 sudah diterjunkan/.test(tk) && /0 belum diterjunkan · 0 sedang monitoring · 1 sudah ditarik/.test(tk), tk);
   const tautan = kw[0].querySelector('a.tombol');
-  cek('tautan "Lihat progres kelas" membuka Progres PKL dengan kelas terpilih', !!tautan && tautan.getAttribute('href') === '/PKL/pembimbing/progres/?kelas=XII%20RPL%201', tautan && tautan.getAttribute('href'));
-  cek('beranda wali kelas tetap menampilkan tugas bimbingannya sendiri (Eko, Fani)', /Bengkel Z/.test(dw.getElementById('tugas').textContent) || dw.querySelectorAll('#tugas .tugas, #beres-daftar .tugas').length > 0);
+  cek('tautan "Lihat progres kelas" membuka tampilan Progres kelas dengan kelas terpilih', !!tautan && tautan.getAttribute('href') === '/PKL/pembimbing/progres/?sebagai=walas&kelas=XII%20RPL%201', tautan && tautan.getAttribute('href'));
+  cek('beranda wali kelas tetap menampilkan tugas bimbingannya sendiri (Eko, Fani)', dw.querySelectorAll('#tugas .tugas, #beres-daftar .tugas').length > 0);
   cek('kalimat ringkas menyebut wali kelas', /Wali kelas XII RPL 1/.test(dw.getElementById('ringkas-teks').textContent), dw.getElementById('ringkas-teks').textContent);
   cek('kartu walas tidak memuat catatan, sikap, atau data kontrol murid', !/Jarak jauh|Tempat PKL jauh|BPJS|MoU/.test(dw.getElementById('walas').textContent));
+  cek('sidebar beranda: grup "Wali kelas" tersendiri', await tunggu(() => !!dw.querySelector('.rel__grup--walas') && !!dw.querySelector('a.rel__item--walas'), 3000));
+  cek('sidebar: menu Wali kelas menuju Progres kelas, terpisah dari menu bimbingan', dw.querySelector('a.rel__item--walas').getAttribute('href') === '/PKL/pembimbing/progres/?sebagai=walas' && dw.querySelectorAll('#rel .rel__grup').length === 2);
   cek('tidak ada galat JavaScript (wali kelas)', wali.galat.length === 0, wali.galat.join(' || '));
 
+  /* sekali muat: tidak berulang meminta Supabase */
+  cek('progres_pkl dan walas_kelas masing-masing diminta 1 kali saat beranda dibuka', dbW._rpc.progres_pkl === 1 && dbW._from.walas_kelas === 1, dbW._rpc.progres_pkl + '/' + dbW._from.walas_kelas);
+  await wali.w.PKLData.progresPkl(); await wali.w.PKLData.kelasWalasSaya();
+  cek('data dipakai ulang dari cache', dbW._rpc.progres_pkl === 1 && dbW._from.walas_kelas === 1);
+  dw.getElementById('walas-muat').click();
+  cek('tombol "Muat ulang" di bagian walas mengambil data baru', await tunggu(() => dbW._rpc.progres_pkl === 2 && dw.getElementById('walas-muat').disabled === false, 3000), dbW._rpc.progres_pkl);
+
+  /* kelas diwalasi tetapi tidak ada murid yang cocok: dijelaskan, tidak disembunyikan */
+  const dbK = buatDb();
+  dbK.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' }, { kelas: 'XII Kelas Hantu', wali_id: 'g2' });
+  const kosong = await bukaBeranda(dbK, 'g2');
+  await tunggu(() => kosong.d.querySelectorAll('#walas-daftar .tugas').length === 2, 4000);
+  const kartuHantu = [...kosong.d.querySelectorAll('#walas-daftar .tugas')].find((k) => /Kelas Hantu/.test(k.textContent));
+  cek('kelas wali tanpa murid cocok tetap tampil dengan penjelasan', !!kartuHantu && /0 murid/.test(kartuHantu.textContent) && /Pastikan nama kelas sama/.test(kartuHantu.textContent), kartuHantu && kartuHantu.textContent.replace(/\s+/g, ' '));
+  cek('kartu kelas kosong tidak menampilkan hitungan tahap yang menyesatkan', !!kartuHantu && !/sudah diterjunkan/.test(kartuHantu.textContent));
+  cek('judul menghitung semua kelas yang diwalasi (2)', /Kelas yang saya walasi\s*2/.test(kosong.d.getElementById('judul-walas').textContent.replace(/\s+/g, ' ')), kosong.d.getElementById('judul-walas').textContent);
+
+  /* nama kelas beda spasi/huruf besar-kecil tetap cocok */
+  const dbN = buatDb();
+  dbN.walas_kelas.push({ kelas: ' xii  rpl 1', wali_id: 'g2' });
+  const norm = await bukaBeranda(dbN, 'g2');
+  await tunggu(() => norm.d.querySelectorAll('#walas-daftar .tugas').length >= 1, 4000);
+  const kn = norm.d.querySelectorAll('#walas-daftar .tugas');
+  cek('penetapan "xii  rpl 1" cocok dengan murid kelas "XII RPL 1" (tidak dianggap kosong)', kn.length === 1 && !/Pastikan nama kelas sama/.test(kn[0].textContent) && /1 murid/.test(kn[0].textContent), kn[0] && kn[0].textContent.replace(/\s+/g, ' '));
+
+  /* progres gagal dimuat: wali kelas diberi tahu, bukan didiamkan */
   const dbG = buatDb();
   dbG.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' });
   dbG._progresGagal = true;
-  const gagal = await bukaHalaman({
-    file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: dbG.profil.find((p) => p.id === 'g2'), db: dbG,
-    skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-catat.js',
-      'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-beranda.js']
-  });
+  const gagal = await bukaBeranda(dbG, 'g2');
   await tunggu(() => gagal.d.getElementById('memuat').hidden === true, 4000);
-  await tunda(150);
-  cek('migrasi walas belum dijalankan: beranda tetap normal, bagian walas tersembunyi, tanpa galat', gagal.d.getElementById('walas').hidden === true && gagal.d.getElementById('galat').hidden === true && gagal.galat.length === 0, gagal.galat.join(' || '));
-  cek('migrasi walas belum dijalankan: tugas bimbingan tetap tampil', gagal.d.querySelectorAll('#tugas .tugas').length > 0 || gagal.d.querySelectorAll('#beres-daftar .tugas').length > 0);
+  await tunggu(() => gagal.d.getElementById('walas-galat').hidden === false, 3000);
+  cek('progres gagal dimuat: bagian wali kelas tampil dengan pesan, bukan hilang diam-diam', gagal.d.getElementById('walas').hidden === false && /XII RPL 1/.test(gagal.d.getElementById('walas-galat').textContent) && /belum bisa dimuat/.test(gagal.d.getElementById('walas-galat').textContent), gagal.d.getElementById('walas-galat').textContent);
+  cek('progres gagal dimuat: tugas bimbingan tetap normal', gagal.d.querySelectorAll('#tugas .tugas').length > 0 || gagal.d.querySelectorAll('#beres-daftar .tugas').length > 0);
+  cek('progres gagal dimuat: tidak ada galat JavaScript maupun banner galat beranda', gagal.galat.length === 0 && gagal.d.getElementById('galat').hidden === true, gagal.galat.join(' || '));
+  dbG._progresGagal = false;
+  gagal.d.getElementById('walas-muat').click();
+  cek('setelah gangguan reda, "Muat ulang" menampilkan kartu kelas', await tunggu(() => gagal.d.querySelectorAll('#walas-daftar .tugas').length === 1 && gagal.d.getElementById('walas-galat').hidden === true, 3000));
+
+  /* tabel penetapan wali kelas tidak ada (migrasi belum dijalankan): bagian disembunyikan */
+  const dbM = buatDb();
+  dbM.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' });
+  dbM._walasGagal = true;
+  const tanpaTabel = await bukaBeranda(dbM, 'g2');
+  await tunggu(() => tanpaTabel.d.getElementById('memuat').hidden === true, 4000);
+  await tunda(200);
+  cek('migrasi walas belum dijalankan: beranda normal, bagian walas tersembunyi, tanpa galat', tanpaTabel.d.getElementById('walas').hidden === true && tanpaTabel.d.getElementById('galat').hidden === true && tanpaTabel.galat.length === 0, tanpaTabel.galat.join(' || '));
+  cek('migrasi walas belum dijalankan: tugas bimbingan tetap tampil', tanpaTabel.d.querySelectorAll('#tugas .tugas').length > 0 || tanpaTabel.d.querySelectorAll('#beres-daftar .tugas').length > 0);
 
   console.log(hasil.join('\n'));
   console.log('Lolos: ' + hasil.filter((x) => x.startsWith('LOLOS')).length + ' / ' + hasil.length);

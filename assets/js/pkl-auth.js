@@ -89,13 +89,14 @@
    * (atau gagal 401/403/404); bila jaringan gagal ia mengembalikan {error} dan sesi tetap ada.
    */
   function hapusSesiLokal() {
+    if (root.PKLCache && root.PKLCache.hapusSemua) root.PKLCache.hapusSemua(); /* cache data milik akun ini jangan tertinggal */
     [root.localStorage, root.sessionStorage].forEach(function (gudang) {
       try {
         if (!gudang) return;
         var hapus = [];
         for (var i = 0; i < gudang.length; i++) {
           var k = gudang.key(i);
-          if (k && /^sb-.+-auth-token(-code-verifier|-user)?$/.test(k)) hapus.push(k);
+          if (k && /^(sb-.+-auth-token(-code-verifier|-user)?|pkl-cache:.+)$/.test(k)) hapus.push(k);
         }
         hapus.forEach(function (k) { gudang.removeItem(k); });
       } catch (e) { /* penyimpanan tidak tersedia: tidak ada yang bisa dihapus */ }

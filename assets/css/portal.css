@@ -1925,3 +1925,15 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .walas-kelas { margin-top: var(--sp-6); }
 .walas-kelas .beranda__judul { margin-top: 0; }
 .tugas__btn.tombol { text-decoration: none; }
+
+/* ---------- Wali kelas: dibedakan dari fitur pembimbing ---------- */
+.rel__grup--walas { color: var(--brand); }
+.rel__grup--walas::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.rel__item--walas .rel__label { font-weight: 600; }
+.walas-kelas__kepala { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-3); }
+.walas-kelas__kepala .beranda__judul { margin: 0; }
+.walas-kelas .form-error { margin: 0 0 var(--sp-3); }
+.hasil__atas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
+.hasil__atas .section-note { margin: 0; }
+.hasil__muat { display: inline-flex; align-items: baseline; gap: var(--sp-3); }
+.tugas__kosong { margin: var(--sp-3) 0 0; font-size: var(--t-sm); line-height: 1.5; color: var(--text-2); text-align: left; }

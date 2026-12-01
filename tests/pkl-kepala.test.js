@@ -62,3 +62,26 @@ test('itemAktif di halaman progres menyalakan Progres PKL untuk pembimbing maupu
   assert.equal(K.itemAktif('admin', { pathname: '/PKL/admin/', search: '', hash: '#walas' }), 'walas');
 });
 
+test('menu pembimbing biasa tanpa grup Wali kelas; wali kelas mendapat grup TERSENDIRI', () => {
+  assert.deepEqual(K.menuPembimbing().map((g) => g.judul), ['Bimbingan saya']);
+  assert.deepEqual(K.menuPembimbing([]).map((g) => g.judul), ['Bimbingan saya']);
+  const m = K.menuPembimbing(['XII RPL 1']);
+  assert.deepEqual(m.map((g) => g.judul), ['Bimbingan saya', 'Wali kelas']);
+  assert.deepEqual(m[1].item.map((i) => i.id), ['progres-kelas']);
+  assert.equal(m[1].item[0].href, '/PKL/pembimbing/progres/?sebagai=walas');
+  const semua = m.flatMap((g) => g.item.map((i) => i.id));
+  assert.equal(new Set(semua).size, semua.length, 'id menu unik');
+  assert.ok(!m[0].item.some((i) => i.id === 'progres-kelas'), 'menu wali kelas tidak bercampur dengan menu bimbingan');
+});
+
+test('itemAktif: Progres kelas hanya untuk ?sebagai=walas (pembimbing); Progres PKL untuk selainnya', () => {
+  const lok = (search) => ({ pathname: '/PKL/pembimbing/progres/', search, hash: '' });
+  assert.equal(K.itemAktif('pembimbing', lok('')), 'progres');
+  assert.equal(K.itemAktif('pembimbing', lok('?sebagai=walas')), 'progres-kelas');
+  assert.equal(K.itemAktif('pembimbing', lok('?sebagai=walas&kelas=XII%20RPL%201')), 'progres-kelas');
+  assert.equal(K.itemAktif('pembimbing', lok('?kelas=A&sebagai=walas')), 'progres-kelas');
+  assert.equal(K.itemAktif('pembimbing', lok('?sebagai=bimbingan')), 'progres');
+  assert.equal(K.itemAktif('pembimbing', lok('?x=sebagai=walas')), 'progres');
+  assert.equal(K.itemAktif('admin', lok('?sebagai=walas')), 'progres');
+  assert.equal(K.itemAktif('pembimbing', { pathname: '/PKL/pembimbing/progres/', hash: '' }), 'progres');
+});

@@ -90,3 +90,11 @@ test('penolong bersama: opsiKelas, opsiPembimbing, cocokKata, tglId', () => {
   assert.equal(S.tglId('2026-11-23'), '23/11/2026');
   assert.equal(S.tglId('rusak'), '');
 });
+
+test('normKelas: huruf kecil, spasi ujung dibuang, spasi ganda menjadi satu', () => {
+  assert.equal(S.normKelas(' XII  RPL   1 '), 'xii rpl 1');
+  assert.equal(S.normKelas('XII RPL 1'), S.normKelas('xii rpl 1'));
+  assert.notEqual(S.normKelas('XII RPL 1'), S.normKelas('XII RPL 10'));
+  assert.equal(S.normKelas(null), '');
+  assert.equal(S.normKelas('\tXII RPL 1'), 'xii rpl 1');
+});

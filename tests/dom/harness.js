@@ -66,10 +66,14 @@ function buatKlien(db, pengguna) {
   const rls = (tabel, baris) => {
     if (pengguna.peran !== 'pembimbing') return baris;
     if (tabel === 'siswa') return baris.filter((r) => r.pembimbing_id === pengguna.id);
+    if (tabel === 'walas_kelas') return baris.filter((r) => r.wali_id === pengguna.id);
     if (tabel === 'kunjungan' || tabel === 'log_kejadian') return baris.filter((r) => { const s = db.siswa.find((x) => x.id === r.siswa_id); return s && s.pembimbing_id === pengguna.id; });
     return baris;
   };
+  const norm = (k) => String(k == null ? '' : k).trim().toLowerCase().replace(/\s+/g, ' ');   /* sama dengan norm_kelas di SQL */
   function from(tabel) {
+    db._from = db._from || {};
+    db._from[tabel] = (db._from[tabel] || 0) + 1;
     const st = { op: 'select', filt: [], urut: [], payload: null, tunggal: false, batas: null, rentang: null };
     const q = {};
     q.select = () => q;
@@ -88,6 +92,7 @@ function buatKlien(db, pengguna) {
     q.single = () => { st.tunggal = true; return q; };
     q.then = (ok, no) => Promise.resolve().then(jalan).then(ok, no);
     function jalan() {
+      if (tabel === 'walas_kelas' && db._walasGagal) return { data: null, error: { message: 'relation "public.walas_kelas" does not exist', code: '42P01' } };
       const semua = db[tabel] || (db[tabel] = []);
       if (st.op === 'insert') {
         const arr = Array.isArray(st.payload) ? st.payload : [st.payload];
@@ -117,6 +122,8 @@ function buatKlien(db, pengguna) {
     auth: { getUser: async () => ({ data: { user: { id: pengguna.id } }, error: null }), getSession: async () => ({ data: { session: { user: { id: pengguna.id } } } }) },
     storage: { from: () => ({ upload: async () => ({ error: null }), createSignedUrl: async () => ({ data: { signedUrl: 'https://contoh/foto.jpg' }, error: null }) }) },
     rpc: async (fn, args) => {
+      db._rpc = db._rpc || {};
+      db._rpc[fn] = (db._rpc[fn] || 0) + 1;
       if (fn === 'tautan_dudi_buat') {
         const t = { id: db._id(), tempat_id: args.p_tempat, token: 'TOKENUJI' + 'x'.repeat(24), kedaluwarsa: new Date(SEKARANG + args.p_hari * 86400000).toISOString(), dicabut: false, dipakai_pada: null, dibuat_pada: new Date().toISOString() };
         db.tempat_tautan.forEach((x) => { x.dicabut = true; });
@@ -134,12 +141,12 @@ function buatKlien(db, pengguna) {
       if (fn === 'progres_pkl' && db._progresGagal) return { data: null, error: { message: 'Could not find the function public.progres_pkl in the schema cache' } };
       if (fn === 'progres_pkl') {
         if (pengguna.peran !== 'admin' && pengguna.peran !== 'pembimbing') return { data: [], error: null };
-        const kelasWali = db.walas_kelas.filter((w) => w.wali_id === pengguna.id).map((w) => w.kelas);
-        const hasilProgres = db.siswa.filter((s) => pengguna.peran === 'admin' || s.pembimbing_id === pengguna.id || kelasWali.includes(s.kelas)).map((s) => {
+        const kelasWali = db.walas_kelas.filter((w) => w.wali_id === pengguna.id).map((w) => norm(w.kelas));
+        const hasilProgres = db.siswa.filter((s) => pengguna.peran === 'admin' || s.pembimbing_id === pengguna.id || (norm(s.kelas) !== '' && kelasWali.includes(norm(s.kelas)))).map((s) => {
           const kj = db.kunjungan.filter((k) => k.siswa_id === s.id);
           const jenis = (j) => kj.filter((k) => k.jenis === j).map((k) => k.tanggal).sort();
           const bimbing = s.pembimbing_id === pengguna.id;
-          const wali = kelasWali.includes(s.kelas);
+          const wali = norm(s.kelas) !== '' && kelasWali.includes(norm(s.kelas));
           return {
             id: s.id, nama: s.nama, kelas: s.kelas, prodi: s.prodi, pembimbing_id: s.pembimbing_id,
             pembimbing_nama: (db.profil.find((p) => p.id === s.pembimbing_id) || {}).nama || null,

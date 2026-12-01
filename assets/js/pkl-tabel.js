@@ -232,8 +232,12 @@
     $('f-reset').textContent = aktif ? 'Atur ulang (' + aktif + ')' : 'Atur ulang';
   }
 
+  /** Mengisi ulang pilihan (selain "Semua …" di urutan pertama) dan mempertahankan pilihan yang masih ada. */
   function isiPilihan(select, daftar) {
+    var lama = select.value;
+    while (select.options.length > 1) select.remove(1);
     daftar.forEach(function (o) { var opt = el('option', null, o.label); opt.value = o.nilai; select.appendChild(opt); });
+    if ([].some.call(select.options, function (o) { return o.value === lama; })) select.value = lama;
   }
 
   function siapkanSaring() {
@@ -247,6 +251,13 @@
     } else {
       $('f-pembimbing-wadah').hidden = true;
     }
+  }
+
+  function jamTeks(ms) {
+    try { return new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function tampilWaktu() {
+    root.PKLData.waktuCache('tabel').then(function (ms) { $('diperbarui').textContent = ms ? 'Diperbarui ' + jamTeks(ms) : ''; });
   }
 
   function aturUlang() {
@@ -274,12 +285,31 @@
       }
       siapkanSaring();
       gambar();
+      tampilWaktu();
     });
+  }
+
+  /** Muat ulang dari Supabase atas permintaan pengguna (data biasanya diambil sekali per sesi dan disimpan di cache). */
+  function muatUlang() {
+    var tombol = $('f-muat');
+    tombol.disabled = true;
+    tombol.textContent = 'Memuat…';
+    $('galat').hidden = true;
+    root.PKLData.tabelKontrol({ segar: true }).then(function (data) {
+      baris = data;
+      siapkanSaring();
+      gambar();
+      tampilWaktu();
+    }).catch(function () {
+      $('galat').textContent = 'Data belum bisa dimuat ulang. Periksa koneksi Anda, data yang tampil adalah data sebelumnya.';
+      $('galat').hidden = false;
+    }).then(function () { tombol.disabled = false; tombol.textContent = 'Muat ulang'; });
   }
 
   $('cari').addEventListener('input', gambar);
   ['f-kelas', 'f-status', 'f-tindak', 'f-pembimbing'].forEach(function (id) { $(id).addEventListener('change', gambar); });
   $('f-reset').addEventListener('click', aturUlang);
+  $('f-muat').addEventListener('click', muatUlang);
 
   root.PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
     root.PKLKepala.pasang(profil);

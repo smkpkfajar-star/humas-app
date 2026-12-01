@@ -105,3 +105,16 @@ test('wajibPeran memuat ulang halaman bila dipulihkan dari cache (tombol Kembali
   dengar({ persisted: true });
   assert.equal(dimuatUlang, 1);
 });
+
+test('keluar: cache data (pkl-cache:*) ikut terhapus dari sessionStorage dan memori, kunci lain utuh', async () => {
+  const hasil = { dihapusSemua: 0 };
+  pasang('PKLCache', { hapusSemua: () => { hasil.dihapusSemua++; } });
+  pasang('localStorage', gudangPalsu({ 'sb-abc-auth-token': 'x', 'pkl-cache:u1:progres': 'jangan tertinggal', tema: 'gelap' }));
+  pasang('sessionStorage', gudangPalsu({ 'pkl-cache:u1:progres': '[]', 'pkl-cache:u1:walas': '[]', 'sb-lain': 'bukan sesi' }));
+  perilakuSignOut = async () => ({ error: { message: 'Failed to fetch', status: 0 } });
+  await A.keluar();
+  assert.equal(hasil.dihapusSemua, 1, 'cache memori dibersihkan');
+  assert.deepEqual(globalThis.sessionStorage._kunci(), ['sb-lain']);
+  assert.deepEqual(globalThis.localStorage._kunci(), ['tema']);
+  pasang('PKLCache', undefined);
+});

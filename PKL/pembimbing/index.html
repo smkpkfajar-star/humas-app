@@ -19,6 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/assets/js/supabase-config.js"></script>
     <script src="/assets/js/pkl-auth.js"></script>
+    <script src="/assets/js/pkl-cache.js"></script>
     <script src="/assets/js/pkl-data.js"></script>
 </head>
 
@@ -101,7 +102,11 @@
             </details>
 
             <section class="walas-kelas" id="walas" aria-labelledby="judul-walas" hidden>
-                <h2 class="beranda__judul" id="judul-walas"></h2>
+                <div class="walas-kelas__kepala">
+                    <h2 class="beranda__judul" id="judul-walas"></h2>
+                    <button type="button" class="link-btn" id="walas-muat">Muat ulang</button>
+                </div>
+                <p class="form-error" id="walas-galat" role="alert" hidden></p>
                 <div class="tugas-daftar" id="walas-daftar"></div>
             </section>
         </section>

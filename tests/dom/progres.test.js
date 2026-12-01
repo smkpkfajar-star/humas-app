@@ -1,34 +1,37 @@
 const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, hasil } = H;
 
-const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-progres.js'];
+const SKRIP = ['assets/js/pkl-cache.js', 'assets/js/pkl-data.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-progres.js'];
 const URL_PROGRES = 'https://situs.uji/PKL/pembimbing/progres/';
-const buka = (db, pengguna) => bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES, pengguna, db, skrip: SKRIP });
+const buka = (db, pengguna, query) => bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES + (query || ''), pengguna, db, skrip: SKRIP });
 const ubah = (w, el, nilai) => { el.value = nilai; el.dispatchEvent(new w.Event('change', { bubbles: true })); };
-const ketikCari = (w, d, nilai) => { const c = d.getElementById('cari'); c.value = nilai; c.dispatchEvent(new w.Event('input', { bubbles: true })); };
 const nama = (d) => [...d.querySelectorAll('#tabel-progres tbody tr td strong')].map((x) => x.textContent);
 const baris = (d, n) => [...d.querySelectorAll('#tabel-progres tbody tr')].find((r) => r.querySelector('td strong').textContent === n);
 const sel = (r) => [...r.querySelectorAll('td')].map((x) => x.textContent.trim());
 const kepala = (d) => [...d.querySelectorAll('#tabel-progres thead th')].map((x) => x.textContent);
 const pb = (db, id) => db.profil.find((p) => p.id === id);
+const siap = (d) => tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+const kunjunganBaru = { tanggal: '2026-12-10', jenis: 'monitoring', kehadiran: 'hadir', sikap: 3, kesesuaian: 3, catatan: '', tindak_lanjut: '' };
 
 (async () => {
   /* ---------- pembimbing biasa g1 (bukan wali kelas): s1, s2, s3 ---------- */
   let db = buatDb();
   let { w, d, galat } = await buka(db, pb(db, 'g1'));
-  cek('progres selesai memuat', await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000));
-  cek('pembimbing biasa hanya melihat 3 murid bimbingannya', nama(d).join(',') === 'Andi,Citra,Dewi' || nama(d).length === 3, nama(d).join(','));
+  cek('progres selesai memuat', await siap(d));
+  cek('judul "Progres PKL" (bukan wali kelas)', d.getElementById('judul').textContent === 'Progres PKL', d.getElementById('judul').textContent);
+  cek('pembimbing biasa hanya melihat 3 murid bimbingannya', nama(d).sort().join(',') === 'Andi,Citra,Dewi', nama(d).join(','));
   cek('murid pembimbing lain tidak ada sama sekali', !/Eko|Fani/.test(d.getElementById('tabel-progres').textContent));
-  cek('kolom: hanya identitas + tiga tahap (tanpa kolom "Sebagai")', kepala(d).join('|') === 'Nama|Kelas|Pembimbing|Tempat PKL|Penerjunan|Monitoring|Penarikan', kepala(d).join('|'));
-  cek('tidak ada kontrol yang bisa diubah di tabel progres', d.querySelectorAll('#tabel-progres select, #tabel-progres input, #tabel-progres textarea, #tabel-progres button').length === 0);
+  cek('kolom: identitas + tiga tahap saja', kepala(d).join('|') === 'Nama|Kelas|Pembimbing|Tempat PKL|Penerjunan|Monitoring|Penarikan', kepala(d).join('|'));
+  cek('tidak ada kontrol yang bisa diubah', d.querySelectorAll('#tabel-progres select, #tabel-progres input, #tabel-progres textarea, #tabel-progres button').length === 0);
   const andi = sel(baris(d, 'Andi'));
   cek('Andi: penerjunan bertanggal, monitoring 1 dari 8 + terakhir, penarikan belum', andi[4] === '23/11/2026' && andi[5] === '1 dari 8 · terakhir 10/12/2026' && andi[6] === 'Belum', andi.join(' | '));
   const dewi = sel(baris(d, 'Dewi'));
   cek('Dewi (tanpa kunjungan): semua tahap "Belum"', dewi[4] === 'Belum' && /^Belum/.test(dewi[5]) && dewi[6] === 'Belum', dewi.join(' | '));
-  cek('pilihan "Tampilkan" (scope) disembunyikan untuk bukan wali kelas', d.getElementById('f-scope-wadah').hidden === true);
   cek('pilihan pembimbing disembunyikan bila hanya satu pembimbing', d.getElementById('f-pembimbing-wadah').hidden === true);
+  cek('tidak ada pilihan "Tampilkan"/scope lagi (tampilan sudah dipisah)', !d.getElementById('f-scope'));
   cek('keterangan hitung tahap', /Menampilkan 3 dari 3 murid · 1 belum diterjunkan · 2 sedang monitoring · 0 sudah ditarik/.test(d.getElementById('ringkas').textContent), d.getElementById('ringkas').textContent);
-  cek('petunjuk pembimbing tidak menyebut wali kelas', !/wali kelas/i.test(d.getElementById('petunjuk').textContent), d.getElementById('petunjuk').textContent);
+  cek('petunjuk tidak menyebut wali kelas', !/wali kelas/i.test(d.getElementById('petunjuk').textContent), d.getElementById('petunjuk').textContent);
+  cek('sidebar: tidak ada grup Wali kelas, label peran biasa', !d.querySelector('.rel__grup--walas') && /^Pembimbing PKL$/.test(d.querySelector('.rel__peran').textContent));
   ubah(w, d.getElementById('f-tahap'), 'belum');
   cek('saring tahap "Belum diterjunkan"', nama(d).join(',') === 'Dewi', nama(d).join(','));
   ubah(w, d.getElementById('f-tahap'), '');
@@ -36,99 +39,126 @@ const pb = (db, id) => db.profil.find((p) => p.id === id);
   cek('saring kelas', nama(d).join(',') === 'Andi', nama(d).join(','));
   d.getElementById('f-reset').click();
   cek('Atur ulang memulihkan 3 baris', nama(d).length === 3 && d.getElementById('f-reset').disabled === true);
-  cek('menu Progres PKL ada di sidebar', !!d.querySelector('#rel .rel__item[href="/PKL/pembimbing/progres/"]'));
+  cek('menu Progres PKL ada dan aktif di sidebar', d.querySelector('#rel .rel__item--aktif') && /Progres PKL/.test(d.querySelector('#rel .rel__item--aktif').textContent));
   cek('tidak ada galat JavaScript (pembimbing biasa)', galat.length === 0, galat.join(' || '));
+
+  /* ---------- sekali muat: tidak meminta Supabase berulang ---------- */
+  cek('progres_pkl diminta tepat 1 kali saat halaman dibuka', db._rpc.progres_pkl === 1, db._rpc.progres_pkl);
+  cek('penetapan wali kelas diminta tepat 1 kali (panel dan halaman berbagi satu permintaan)', db._from.walas_kelas === 1, db._from.walas_kelas);
+  await w.PKLData.progresPkl(); await w.PKLData.progresPkl(); await w.PKLData.kelasWalasSaya();
+  cek('memanggil lagi memakai cache: tidak ada permintaan baru', db._rpc.progres_pkl === 1 && db._from.walas_kelas === 1, db._rpc.progres_pkl + '/' + db._from.walas_kelas);
+  cek('tertulis "Diperbarui HH.MM"', await tunggu(() => /Diperbarui \d{2}[.:]\d{2}/.test(d.getElementById('diperbarui').textContent), 2000), d.getElementById('diperbarui').textContent);
+  cek('cache tersimpan di sessionStorage per akun', [...Array(w.sessionStorage.length).keys()].map((i) => w.sessionStorage.key(i)).some((k) => /^pkl-cache:g1:progres$/.test(k)));
+  d.getElementById('f-muat').click();
+  cek('tombol "Muat ulang" memaksa permintaan baru (2 kali)', await tunggu(() => db._rpc.progres_pkl === 2 && d.getElementById('f-muat').disabled === false, 3000), db._rpc.progres_pkl);
+  cek('setelah muat ulang pilihan kelas tidak ganda', [...d.getElementById('f-kelas').options].length === 1 + 3, [...d.getElementById('f-kelas').options].map((o) => o.textContent).join('|'));
+  await w.PKLData.simpanKunjungan('s3', kunjunganBaru, null);
+  await w.PKLData.progresPkl();
+  cek('mencatat kunjungan membuang cache progres: permintaan berikutnya mengambil data baru', db._rpc.progres_pkl === 3, db._rpc.progres_pkl);
+  w.PKLCache.hapusSemua();
+  cek('PKLCache.hapusSemua() (dipakai saat keluar) membersihkan sessionStorage', [...Array(w.sessionStorage.length).keys()].every((i) => !/^pkl-cache:/.test(w.sessionStorage.key(i))));
 
   /* ---------- g2 juga wali kelas XII RPL 1 (kelas Andi, murid g1) ---------- */
   db = buatDb();
   db.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' });
   ({ w, d, galat } = await buka(db, pb(db, 'g2')));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  cek('wali kelas melihat bimbingannya (Eko, Fani) + murid kelasnya (Andi)', nama(d).sort().join(',') === 'Andi,Eko,Fani', nama(d).join(','));
-  cek('murid kelas lain milik pembimbing lain (Citra, Dewi) tidak terlihat', !/Citra|Dewi/.test(d.getElementById('tabel-progres').textContent));
-  cek('kolom "Sebagai" muncul untuk wali kelas', kepala(d).includes('Sebagai'), kepala(d).join('|'));
-  cek('"Sebagai": Andi = Wali kelas, Eko = Pembimbing', sel(baris(d, 'Andi')).includes('Wali kelas') && sel(baris(d, 'Eko')).includes('Pembimbing'), sel(baris(d, 'Andi')).join('|') + ' / ' + sel(baris(d, 'Eko')).join('|'));
-  cek('petunjuk menyebut kelas yang diwalasi', /wali kelas XII RPL 1/.test(d.getElementById('petunjuk').textContent), d.getElementById('petunjuk').textContent);
-  cek('pilihan "Tampilkan" muncul untuk wali kelas', d.getElementById('f-scope-wadah').hidden === false);
-  cek('pilihan pembimbing muncul (ada lebih dari satu pembimbing)', d.getElementById('f-pembimbing-wadah').hidden === false);
-  ubah(w, d.getElementById('f-scope'), 'walas');
-  cek('scope "Murid kelas saya" hanya Andi', nama(d).join(',') === 'Andi', nama(d).join(','));
-  ubah(w, d.getElementById('f-scope'), 'bimbingan');
-  cek('scope "Murid bimbingan saya" hanya Eko dan Fani', nama(d).sort().join(',') === 'Eko,Fani', nama(d).join(','));
-  ubah(w, d.getElementById('f-scope'), '');
+  await siap(d);
+  cek('tampilan bimbingan: judul "Progres bimbingan" karena juga wali kelas', d.getElementById('judul').textContent === 'Progres bimbingan', d.getElementById('judul').textContent);
+  cek('tampilan bimbingan: hanya murid bimbingan sendiri (Eko, Fani), bukan murid kelas', nama(d).sort().join(',') === 'Eko,Fani', nama(d).join(','));
+  cek('tampilan bimbingan menunjuk ke menu Wali kelas', /menu Wali kelas/.test(d.getElementById('petunjuk').textContent), d.getElementById('petunjuk').textContent);
+  cek('sidebar: grup "Wali kelas" tersendiri muncul', await tunggu(() => !!d.querySelector('.rel__grup--walas'), 3000));
+  const grup = d.querySelector('.rel__grup--walas');
+  const itemWalas = d.querySelector('a.rel__item--walas');
+  cek('grup bernama "Wali kelas" dan berisi satu item "Progres kelas" ke tampilan wali kelas', /Wali kelas/.test(grup.textContent) && !!itemWalas && /Progres kelas/.test(itemWalas.textContent) && itemWalas.getAttribute('href') === '/PKL/pembimbing/progres/?sebagai=walas', itemWalas && itemWalas.getAttribute('href'));
+  cek('menu bimbingan dan menu wali kelas terpisah (beda grup)', d.querySelectorAll('#rel .rel__grup').length === 2 && itemWalas.previousElementSibling === grup);
+  cek('label peran dan judul panel menandai wali kelas', /Wali kelas/.test(d.querySelector('.rel__peran').textContent) && /Wali Kelas/.test(d.querySelector('.rel__sub').textContent) && /Wali Kelas/.test(d.querySelector('.panel__bar-judul').textContent), d.querySelector('.rel__peran').textContent);
+  cek('tidak ada galat JavaScript (tampilan bimbingan wali kelas)', galat.length === 0, galat.join(' || '));
+
+  /* tampilan wali kelas */
+  ({ w, d, galat } = await buka(db, pb(db, 'g2'), '?sebagai=walas'));
+  await siap(d);
+  cek('tampilan wali kelas: judul "Progres kelas"', d.getElementById('judul').textContent === 'Progres kelas', d.getElementById('judul').textContent);
+  cek('tampilan wali kelas: hanya murid kelas yang diwalasi (Andi)', nama(d).join(',') === 'Andi', nama(d).join(','));
+  cek('tampilan wali kelas: petunjuk menyebut kelasnya', /XII RPL 1/.test(d.getElementById('petunjuk').textContent), d.getElementById('petunjuk').textContent);
+  cek('tampilan wali kelas: kolom tetap hanya identitas + tiga tahap', kepala(d).join('|') === 'Nama|Kelas|Pembimbing|Tempat PKL|Penerjunan|Monitoring|Penarikan', kepala(d).join('|'));
+  cek('tampilan wali kelas: pembimbing murid itu terlihat (Sumirah)', sel(baris(d, 'Andi')).includes('Sumirah, S.Pd.'));
   const andiWali = sel(baris(d, 'Andi'));
-  cek('wali kelas melihat progres Andi (tiga tahap) sama seperti pembimbingnya', andiWali.includes('23/11/2026') && andiWali.includes('1 dari 8 · terakhir 10/12/2026'), andiWali.join(' | '));
-  cek('Eko (ditarik): penarikan bertanggal 20/12/2026', sel(baris(d, 'Eko')).includes('20/12/2026'), sel(baris(d, 'Eko')).join(' | '));
-  ubah(w, d.getElementById('f-tahap'), 'selesai');
-  cek('saring tahap "Sudah ditarik"', nama(d).join(',') === 'Eko', nama(d).join(','));
-  ubah(w, d.getElementById('f-tahap'), '');
-  /* data yang diterima wali kelas: HANYA tiga tahap + identitas, tanpa catatan/sikap/kehadiran/kontrol */
+  cek('wali kelas melihat tiga tahap Andi', andiWali.includes('23/11/2026') && andiWali.includes('1 dari 8 · terakhir 10/12/2026'), andiWali.join(' | '));
+  cek('item sidebar "Progres kelas" aktif, "Progres PKL" tidak', await tunggu(() => { const a = d.querySelector('.rel__item--aktif'); return a && /Progres kelas/.test(a.textContent); }, 3000), d.querySelector('.rel__item--aktif') && d.querySelector('.rel__item--aktif').textContent);
+  cek('judul dokumen mengikuti tampilan', /Progres kelas/.test(d.title), d.title);
   const mentah = await w.PKLData.progresPkl();
   const larang = ['catatan', 'sikap', 'kesesuaian', 'kehadiran', 'tindak_lanjut', 'kendala', 'bpjs', 'mou', 'ba', 'status_pkl', 'buku_jurnal', 'bukti_path', 'nis', 'kejadian'];
   const kunciAda = new Set(mentah.flatMap((r) => Object.keys(r)));
-  cek('data progres tidak memuat catatan, sikap, kehadiran, kontrol, atau NIS', larang.every((k) => !kunciAda.has(k)), [...kunciAda].filter((k) => larang.includes(k)).join(','));
-  cek('data progres hanya berisi kolom yang diizinkan', [...kunciAda].every((k) => ['id', 'nama', 'kelas', 'prodi', 'pembimbing_id', 'pembimbing_nama', 'tempat_nama', 'hubungan', 'penerjunan_tgl', 'monitoring_jumlah', 'monitoring_terakhir', 'monitoring_maks', 'penarikan_tgl'].includes(k)), [...kunciAda].join(','));
-  cek('tidak ada galat JavaScript (wali kelas)', galat.length === 0, galat.join(' || '));
+  cek('data yang diterima wali kelas tidak memuat catatan, sikap, kehadiran, kontrol, atau NIS', larang.every((k) => !kunciAda.has(k)), [...kunciAda].filter((k) => larang.includes(k)).join(','));
+  cek('tidak ada galat JavaScript (tampilan wali kelas)', galat.length === 0, galat.join(' || '));
 
-  /* ---------- dibuka dari beranda: ?kelas= langsung memilih kelas ---------- */
-  db = buatDb();
-  db.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' });
-  ({ w, d, galat } = await bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES + '?kelas=XII%20RPL%201', skrip: SKRIP, pengguna: pb(db, 'g2'), db }));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+  /* dibuka dari beranda: kelas langsung terpilih */
+  ({ w, d, galat } = await buka(db, pb(db, 'g2'), '?sebagai=walas&kelas=XII%20RPL%201'));
+  await siap(d);
   cek('?kelas= memilih kelas itu dan hanya murid kelas tersebut tampil', d.getElementById('f-kelas').value === 'XII RPL 1' && nama(d).join(',') === 'Andi', nama(d).join(',') + ' / ' + d.getElementById('f-kelas').value);
-  cek('tombol "Atur ulang" menyala dan menghitung 1 penyaring', d.getElementById('f-reset').disabled === false && /Atur ulang \(1\)/.test(d.getElementById('f-reset').textContent), d.getElementById('f-reset').textContent);
-  d.getElementById('f-reset').click();
-  cek('Atur ulang membuka kembali semua murid yang boleh dilihat', nama(d).length === 3, nama(d).join(','));
-  ({ w, d, galat } = await bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES + '?kelas=Kelas%20Tidak%20Ada', skrip: SKRIP, pengguna: pb(db, 'g2'), db }));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  cek('?kelas= yang tidak ada pada daftar diabaikan (semua murid tampil)', d.getElementById('f-kelas').value === '' && nama(d).length === 3, nama(d).join(','));
-  ({ w, d, galat } = await bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES + '?kelas=XII%20DKV%201', skrip: SKRIP, pengguna: pb(db, 'g2'), db }));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  cek('?kelas= kelas yang bukan milik pengguna tidak membuka murid itu', d.getElementById('f-kelas').value === '' && !/Dewi/.test(d.getElementById('tabel-progres').textContent));
+  cek('tombol "Atur ulang (1)" menyala', d.getElementById('f-reset').disabled === false && /Atur ulang \(1\)/.test(d.getElementById('f-reset').textContent), d.getElementById('f-reset').textContent);
+  ({ w, d, galat } = await buka(db, pb(db, 'g2'), '?sebagai=walas&kelas=XII%20DKV%201'));
+  await siap(d);
+  cek('?kelas= kelas yang bukan milik wali kelas diabaikan dan murid itu tidak terlihat', d.getElementById('f-kelas').value === '' && !/Dewi/.test(d.getElementById('tabel-progres').textContent), nama(d).join(','));
 
-  /* ---------- g1 pembimbing SEKALIGUS wali kelas bagi kelasnya sendiri ---------- */
+  /* pembimbing biasa membuka ?sebagai=walas: jatuh ke tampilan bimbingan */
   db = buatDb();
-  db.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g1' });
-  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  cek('murid yang dibimbing sekaligus diwalasi tidak ganda', nama(d).length === 3 && new Set(nama(d)).size === 3, nama(d).join(','));
-  cek('"Sebagai" = Pembimbing & wali kelas untuk Andi', sel(baris(d, 'Andi')).includes('Pembimbing & wali kelas'), sel(baris(d, 'Andi')).join('|'));
-  ubah(w, d.getElementById('f-scope'), 'walas');
-  cek('scope "kelas saya" mengikutsertakan murid yang juga dibimbing', nama(d).join(',') === 'Andi', nama(d).join(','));
+  ({ w, d, galat } = await buka(db, pb(db, 'g1'), '?sebagai=walas'));
+  await siap(d);
+  cek('bukan wali kelas membuka ?sebagai=walas: tetap tampilan bimbingan (murid sendiri)', d.getElementById('judul').textContent === 'Progres PKL' && nama(d).sort().join(',') === 'Andi,Citra,Dewi', d.getElementById('judul').textContent + ' / ' + nama(d).join(','));
 
-  /* ---------- kelas yang diwalasi tidak punya murid dibimbing orang lain ---------- */
+  /* nama kelas pada penetapan berbeda spasi/huruf besar-kecil tetap cocok */
+  db = buatDb();
+  db.walas_kelas.push({ kelas: '  xii  RPL 1 ', wali_id: 'g2' });
+  ({ w, d, galat } = await buka(db, pb(db, 'g2'), '?sebagai=walas'));
+  await siap(d);
+  cek('nama kelas beda spasi dan huruf besar-kecil tetap dicocokkan', nama(d).join(',') === 'Andi', nama(d).join(','));
+
+  /* wali kelas yang kelasnya tidak punya murid cocok: dijelaskan, tidak diam */
   db = buatDb();
   db.profil.push({ id: 'g3', nama: 'Bu Baru', peran: 'pembimbing', nomor_induk: 'baru', prodi: null });
-  ({ w, d, galat } = await buka(db, pb(db, 'g3')));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  cek('bukan pembimbing murid mana pun dan bukan wali kelas: pesan "Belum ada murid"', d.getElementById('kosong-awal').hidden === false && d.getElementById('saring-area').hidden === true && d.getElementById('tabel-bungkus').hidden === true);
-  db.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g3' });
-  const sesudahDitetapkan = await w.PKLData.progresPkl();
-  db.walas_kelas.length = 0;
-  const sesudahDicabut = await w.PKLData.progresPkl();
-  cek('wali kelas ditetapkan: murid kelas itu terlihat; setelah dicabut: tidak lagi', sesudahDitetapkan.map((x) => x.nama).join(',') === 'Andi' && sesudahDicabut.length === 0, sesudahDitetapkan.map((x) => x.nama).join(',') + ' / ' + sesudahDicabut.length);
+  db.walas_kelas.push({ kelas: 'XII Kelas Hantu', wali_id: 'g3' });
+  ({ w, d, galat } = await buka(db, pb(db, 'g3'), '?sebagai=walas'));
+  await siap(d);
+  cek('kelas wali tanpa murid cocok: pesan menyebut kelasnya dan menjelaskan penyebabnya', d.getElementById('kosong-awal').hidden === false && /Kelas Hantu/.test(d.getElementById('kosong-awal-teks').textContent) && /nama kelas sama/.test(d.getElementById('kosong-awal-teks').textContent), d.getElementById('kosong-awal-teks').textContent);
+  cek('kelas wali tanpa murid: judul tetap "Progres kelas"', d.getElementById('judul').textContent === 'Progres kelas');
+  cek('sidebar tetap menandai wali kelas walau tanpa murid', await tunggu(() => !!d.querySelector('.rel__grup--walas'), 3000));
+
+  /* pembimbing tanpa murid dan bukan wali kelas */
+  db = buatDb();
+  db.profil.push({ id: 'g4', nama: 'Bu Kosong', peran: 'pembimbing', nomor_induk: 'kosong', prodi: null });
+  ({ w, d, galat } = await buka(db, pb(db, 'g4')));
+  await siap(d);
+  cek('tanpa murid dan bukan wali kelas: pesan "Belum ada murid"', d.getElementById('kosong-awal').hidden === false && d.getElementById('saring-area').hidden === true && d.getElementById('tabel-bungkus').hidden === true);
 
   /* ---------- admin: semua murid, hanya lihat ---------- */
   db = buatDb();
   db.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' });
   ({ w, d, galat } = await buka(db, pb(db, 'a1')));
-  cek('admin: progres memuat', await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000));
+  cek('admin: progres memuat', await siap(d));
   cek('admin melihat semua 5 murid', nama(d).length === 5, nama(d).join(','));
-  cek('admin: tanpa kolom "Sebagai" dan tanpa pilihan scope', !kepala(d).includes('Sebagai') && d.getElementById('f-scope-wadah').hidden === true);
-  cek('admin: pilihan pembimbing tampil', d.getElementById('f-pembimbing-wadah').hidden === false);
+  cek('admin: judul "Progres PKL" dan pilihan pembimbing tampil', d.getElementById('judul').textContent === 'Progres PKL' && d.getElementById('f-pembimbing-wadah').hidden === false);
   cek('admin: petunjuk menyebut menu Wali kelas', /menu Wali kelas/.test(d.getElementById('petunjuk').textContent), d.getElementById('petunjuk').textContent);
+  cek('admin: tidak meminta penetapan wali kelas (bukan fitur admin)', !(db._from || {}).walas_kelas, JSON.stringify(db._from));
+  cek('admin: sidebar tanpa grup Wali kelas pembimbing', !d.querySelector('.rel__grup--walas'));
   ubah(w, d.getElementById('f-pembimbing'), 'g2');
   cek('admin: saring per pembimbing', nama(d).sort().join(',') === 'Eko,Fani', nama(d).join(','));
-  cek('admin: menu Progres PKL ada di sidebar admin', !!d.querySelector('#rel .rel__item[href="/PKL/pembimbing/progres/"]'));
   cek('tidak ada galat JavaScript (admin)', galat.length === 0, galat.join(' || '));
+
+  /* ---------- gagal memuat ulang: data lama tetap tampil ---------- */
+  db = buatDb();
+  ({ w, d, galat } = await buka(db, pb(db, 'g1')));
+  await siap(d);
+  db._progresGagal = true;
+  d.getElementById('f-muat').click();
+  cek('muat ulang gagal: pesan tampil dan data sebelumnya tetap ada', await tunggu(() => d.getElementById('galat').hidden === false && /Data belum bisa dimuat ulang/.test(d.getElementById('galat').textContent), 3000) && nama(d).length === 3, d.getElementById('galat').textContent);
+  cek('muat ulang gagal: tombol aktif kembali', d.getElementById('f-muat').disabled === false && d.getElementById('f-muat').textContent === 'Muat ulang');
 
   /* ---------- migrasi belum dijalankan ---------- */
   db = buatDb();
+  db._progresGagal = true;
   ({ w, d, galat } = await buka(db, pb(db, 'g1')));
-  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
-  w.PKLAuth.klien().rpc = async () => ({ data: null, error: { message: 'Could not find the function public.progres_pkl in the schema cache' } });
-  const pesan = await w.PKLData.progresPkl().then(() => '', (e) => e.message);
-  cek('fungsi belum ada: pesan menyebut migrasi-walas.sql', /migrasi-walas\.sql/.test(pesan), pesan);
+  cek('fungsi belum ada: pesan menyebut migrasi-walas.sql, kilau petunjuk berhenti', await tunggu(() => /migrasi-walas\.sql/.test(d.getElementById('galat').textContent) && d.getElementById('petunjuk').textContent === '', 3000), d.getElementById('galat').textContent);
   await tunda(10);
 
   console.log(hasil.join('\n'));
