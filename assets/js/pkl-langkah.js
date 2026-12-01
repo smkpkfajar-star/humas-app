@@ -28,6 +28,8 @@
     return urut[0] || '';
   }
 
+  function tglPanjang(iso) { var p = String(iso).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+
   function buka(o) {
     var g = o.grup, hariIni = o.hariIni, peran = o.peran || 'pembimbing';
     var namaTempat = (g.tempat && g.tempat.nama) || 'tempat ini';
@@ -44,9 +46,11 @@
 
     var dlg = el('dialog', 'dlg dlg--langkah');
     dlg.setAttribute('aria-label', 'Catat kunjungan ' + namaTempat);
+
+    /* ----- kepala: judul, murid · tempat, tombol tutup ----- */
     var kepala = el('div', 'dlg__kepala');
-    var judul = el('div');
-    judul.appendChild(el('h2', 'dlg__judul', namaTempat));
+    var judul = el('div', 'langkah__judul');
+    judul.appendChild(el('h2', 'dlg__judul', 'Catat kunjungan'));
     var sub = el('p', 'dlg__sub');
     judul.appendChild(sub);
     kepala.appendChild(judul);
@@ -56,11 +60,19 @@
     tutup.addEventListener('click', function () { dlg.close(); });
     kepala.appendChild(tutup);
     dlg.appendChild(kepala);
-    var bar = el('div', 'langkah__bar');
-    var isiBar = el('span', 'langkah__bar-isi');
-    bar.appendChild(isiBar);
-    bar.setAttribute('aria-hidden', 'true');
-    dlg.appendChild(bar);
+
+    /* ----- penunjuk langkah: lencana jenis + segmen kemajuan ----- */
+    var info = el('div', 'langkah__info');
+    var lencanaJenis = el('span', 'langkah__jenis');
+    var teksLangkah = el('span', 'langkah__nomor');
+    info.appendChild(lencanaJenis);
+    info.appendChild(teksLangkah);
+    dlg.appendChild(info);
+    var segmen = el('div', 'langkah__segmen');
+    segmen.setAttribute('aria-hidden', 'true');
+    var daftarSegmen = langkah.map(function () { var s = el('span', 'langkah__seg'); segmen.appendChild(s); return s; });
+    dlg.appendChild(segmen);
+
     var badan = el('div', 'langkah__badan');
     badan.setAttribute('aria-live', 'polite');
     dlg.appendChild(badan);
@@ -68,6 +80,7 @@
     galat.setAttribute('role', 'alert');
     galat.hidden = true;
     dlg.appendChild(galat);
+
     var kaki = el('div', 'dlg__kaki langkah__kaki');
     var kembali = el('button', 'tombol', 'Kembali');
     kembali.type = 'button';
@@ -81,64 +94,81 @@
     function teksJenis() {
       var n = 0;
       if (jenis === 'monitoring') {
-        var pertama = g.items.filter(function (it, i) { return eligible[i]; })[0];
+        var pertama = g.items.filter(function (it, i) { return eligible[i] && terpilih[it.murid.id]; })[0] || g.items.filter(function (it, i) { return eligible[i]; })[0];
         n = pertama ? M.kuota(pertama.kunjungan).monitoring + 1 : 0;
       }
       return jenis ? M.namaJadwal({ jenis: jenis, urutan: n }) : '';
     }
+    function namaTerpilih() {
+      var n = g.items.filter(function (it) { return terpilih[it.murid.id]; }).map(function (it) { return it.murid.nama; });
+      return n.length > 2 ? n[0] + ' dan ' + (n.length - 1) + ' murid lain' : n.join(' dan ');
+    }
     function jumlahTerpilih() { return Object.keys(terpilih).filter(function (k) { return terpilih[k]; }).length; }
     function tampilGalat(p) { galat.textContent = p || ''; galat.hidden = !p; }
 
-    function pilihan(daftar, sekarang, simpan, kolom) {
+    function pilihan(daftar, sekarang, simpanNilai, kolom) {
       var w = el('div', 'langkah-opsi' + (kolom ? ' langkah-opsi--' + kolom : ''));
       daftar.forEach(function (x) {
-        var b = el('button', 'langkah-opsi__tombol' + (String(sekarang) === String(x[0]) ? ' langkah-opsi__tombol--pilih' : ''));
+        var aktif = String(sekarang) === String(x[0]);
+        var b = el('button', 'langkah-opsi__tombol' + (aktif ? ' langkah-opsi__tombol--pilih' : ''));
         b.type = 'button';
+        b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
         b.appendChild(el('strong', null, x[1]));
         if (x[2]) b.appendChild(el('span', null, x[2]));
-        b.addEventListener('click', function () { simpan(x[0]); if (posisi < langkah.length - 1) { posisi++; gambar(); } else gambar(); });
+        b.addEventListener('click', function () { simpanNilai(x[0]); if (posisi < langkah.length - 1) posisi++; gambar(); });
         w.appendChild(b);
       });
       return w;
+    }
+
+    function baris(dl, label, teks) {
+      var d = el('div', 'langkah__ring-baris');
+      d.appendChild(el('dt', null, label));
+      d.appendChild(el('dd', null, teks));
+      dl.appendChild(d);
     }
 
     function gambar() {
       tampilGalat('');
       var s = langkah[posisi];
       badan.textContent = '';
-      isiBar.style.width = Math.round(((posisi + 1) / langkah.length) * 100) + '%';
-      sub.textContent = (teksJenis() || 'Tidak ada jadwal aktif') + ' · langkah ' + (posisi + 1) + ' dari ' + langkah.length;
-      kembali.hidden = posisi === 0;
+      sub.textContent = [namaTerpilih() || (g.items[0] && g.items[0].murid.nama), namaTempat].filter(Boolean).join(' · ');
+      lencanaJenis.textContent = jenis ? teksJenis() + ' · ' + tglPanjang(hariIni) : 'Tidak ada jadwal aktif';
+      teksLangkah.textContent = 'Langkah ' + (posisi + 1) + ' dari ' + langkah.length;
+      daftarSegmen.forEach(function (seg, i) { seg.className = 'langkah__seg' + (i < posisi ? ' langkah__seg--selesai' : i === posisi ? ' langkah__seg--aktif' : ''); });
+      kembali.disabled = posisi === 0;
       var terakhir = posisi === langkah.length - 1;
       lanjut.textContent = terakhir ? 'Simpan kunjungan' : 'Lanjut';
-      lanjut.hidden = ['hadir', 'sikap', 'sesuai'].indexOf(s) !== -1; /* tiga pertanyaan ini lanjut otomatis saat tombol ditekan */
 
       if (s === 'murid') {
         badan.appendChild(el('h3', 'langkah__tanya', 'Murid mana yang dikunjungi?'));
+        badan.appendChild(el('p', 'langkah__bantu', 'Satu kunjungan yang sama akan dicatat untuk semua murid yang dipilih.'));
         g.items.forEach(function (it, i) {
-          var baris = el('label', 'langkah-murid' + (eligible[i] ? '' : ' langkah-murid--mati'));
+          var barisM = el('label', 'langkah-murid' + (eligible[i] ? '' : ' langkah-murid--mati'));
           var cb = el('input');
           cb.type = 'checkbox';
           cb.checked = !!terpilih[it.murid.id];
           cb.disabled = !eligible[i];
-          cb.addEventListener('change', function () { terpilih[it.murid.id] = cb.checked; });
-          baris.appendChild(cb);
+          cb.addEventListener('change', function () { terpilih[it.murid.id] = cb.checked; sub.textContent = [namaTerpilih(), namaTempat].filter(Boolean).join(' · '); });
+          barisM.appendChild(cb);
           var t = el('span');
           t.appendChild(el('strong', null, it.murid.nama));
           var alasan = eligible[i] ? '' : M.alasanTidakBisa(it.kunjungan, jenis, undefined, hariIni);
           t.appendChild(el('small', null, (it.murid.kelas || '') + (alasan ? ' — ' + alasan : '')));
-          baris.appendChild(t);
-          badan.appendChild(baris);
+          barisM.appendChild(t);
+          badan.appendChild(barisM);
         });
       } else if (s === 'hadir') {
-        badan.appendChild(el('h3', 'langkah__tanya', banyak ? 'Apakah murid hadir saat dikunjungi?' : 'Apakah ' + g.items[0].murid.nama + ' hadir saat dikunjungi?'));
+        badan.appendChild(el('h3', 'langkah__tanya', banyak && jumlahTerpilih() > 1 ? 'Apakah murid hadir saat dikunjungi?' : 'Apakah ' + (namaTerpilih() || 'murid') + ' hadir saat dikunjungi?'));
         badan.appendChild(pilihan(M.KEHADIRAN.map(function (k) { return [k.nilai, k.label]; }), nilai.kehadiran, function (v) { nilai.kehadiran = v; }, '2'));
       } else if (s === 'sikap' || s === 'sesuai') {
         var kunci = s === 'sikap' ? 'sikap' : 'kesesuaian';
         badan.appendChild(el('h3', 'langkah__tanya', s === 'sikap' ? 'Bagaimana sikap dan disiplin murid?' : 'Seberapa sesuai tugas dengan kompetensinya?'));
+        badan.appendChild(el('p', 'langkah__bantu', '1 = kurang, 4 = sangat baik'));
         badan.appendChild(pilihan([1, 2, 3, 4].map(function (n) { return [n, String(n), M.labelSkala(n)]; }), nilai[kunci], function (v) { nilai[kunci] = v; }, '2'));
       } else if (s === 'catatan') {
-        badan.appendChild(el('h3', 'langkah__tanya', 'Ada catatan? (boleh dikosongkan)'));
+        badan.appendChild(el('h3', 'langkah__tanya', 'Ada catatan?'));
+        badan.appendChild(el('p', 'langkah__bantu', 'Boleh dikosongkan.'));
         var cat = el('textarea', 'field__input field__input--teks');
         cat.rows = 4; cat.maxLength = M.MAKS_CATATAN; cat.value = nilai.catatan;
         cat.placeholder = 'Apa yang dilihat dan dibicarakan saat kunjungan';
@@ -177,8 +207,13 @@
         });
         badan.appendChild(f);
         badan.appendChild(img);
-        var ringkas = el('p', 'langkah__ringkas');
-        ringkas.textContent = 'Akan disimpan: ' + (teksJenis() || '—') + ' · ' + jumlahTerpilih() + ' murid · ' + M.labelKehadiran(nilai.kehadiran) + ' · sikap ' + nilai.sikap + ' · kesesuaian ' + nilai.kesesuaian;
+        var ringkas = el('dl', 'langkah__ringkasan');
+        baris(ringkas, 'Jenis', teksJenis() || '—');
+        baris(ringkas, 'Murid', namaTerpilih() || '—');
+        baris(ringkas, 'Kehadiran', M.labelKehadiran(nilai.kehadiran));
+        baris(ringkas, 'Sikap', nilai.sikap + ' · ' + M.labelSkala(nilai.sikap));
+        baris(ringkas, 'Kesesuaian', nilai.kesesuaian + ' · ' + M.labelSkala(nilai.kesesuaian));
+        if (nilai.catatan.trim()) baris(ringkas, 'Catatan', nilai.catatan.trim().length > 80 ? nilai.catatan.trim().slice(0, 80) + '…' : nilai.catatan.trim());
         badan.appendChild(ringkas);
       }
     }
@@ -229,18 +264,20 @@
         if (o.onSelesai) o.onSelesai(n, namaTempat, M.labelJenis(jenis));
       }).catch(function (err) {
         tampilGalat((err && err.message) || 'Kunjungan belum bisa disimpan. Coba lagi.');
-        lanjut.disabled = false; kembali.disabled = false;
+        lanjut.disabled = false; kembali.disabled = posisi === 0;
         lanjut.textContent = 'Simpan kunjungan';
       });
     }
 
     document.body.appendChild(dlg);
     if (!jenis) {
-      posisi = 0; badan.appendChild(el('h3', 'langkah__tanya', 'Belum ada jadwal yang terbuka'));
+      sub.textContent = namaTempat;
+      lencanaJenis.textContent = 'Tidak ada jadwal aktif';
+      teksLangkah.textContent = '';
+      daftarSegmen.forEach(function (seg) { seg.className = 'langkah__seg'; });
+      badan.appendChild(el('h3', 'langkah__tanya', 'Belum ada jadwal yang terbuka'));
       badan.appendChild(el('p', 'langkah__bantu', 'Hari ini tidak ada jadwal kunjungan yang aktif untuk murid di tempat ini. Hubungi superadmin bila jadwal perlu dibuka atau diperpanjang.'));
       lanjut.hidden = true; kembali.hidden = true;
-      sub.textContent = 'Tidak ada jadwal aktif';
-      isiBar.style.width = '0%';
     } else gambar();
     dlg.showModal();
   }

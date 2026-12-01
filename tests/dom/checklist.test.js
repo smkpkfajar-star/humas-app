@@ -20,6 +20,16 @@ const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/p
   cek('checklist: tab Lengkap menyaring baris', d.querySelectorAll('#tabel tbody tr').length <= semua && d.querySelector('#tabs [data-tab="lengkap"]').getAttribute('aria-selected') === 'true');
   klik(w, d.querySelector('#tabs [data-tab="semua"]'));
 
+  /* wawasan: grafik progres, perlu perhatian, kunjungan per bulan; penyaring status */
+  cek('wawasan: kartu grafik progres (batang), perlu perhatian, dan kunjungan per bulan tampil', d.querySelectorAll('#wawasan .wcard').length === 3 && d.querySelectorAll('#wawasan .batang').length === 3 && d.querySelectorAll('#wawasan .kolom-grafik__kol').length === 6, String(d.querySelectorAll('#wawasan .wcard').length));
+  const statusOpsi = [...d.querySelectorAll('#f-status option')].map((o) => o.textContent);
+  cek('filter: pilihan status bimbingan tersedia', statusOpsi.includes('Terlambat dikunjungi') && statusOpsi.includes('Belum diterjunkan'), statusOpsi.join('|'));
+  const semuaBaris = d.querySelectorAll('#tabel tbody tr').length;
+  ketik(w, d.getElementById('f-status'), 'belum-diterjunkan');
+  cek('filter: status Belum diterjunkan menyaring baris dan tombol Atur ulang muncul', d.querySelectorAll('#tabel tbody tr').length <= semuaBaris && d.getElementById('f-reset').hidden === false);
+  klik(w, d.getElementById('f-reset'));
+  cek('filter: Atur ulang mengembalikan semua baris', d.querySelectorAll('#tabel tbody tr').length === semuaBaris && d.getElementById('f-reset').hidden === true);
+
   /* cari murid */
   ketik(w, d.getElementById('cari'), 'zzzz-tidak-ada');
   cek('checklist: pencarian tanpa hasil menampilkan pesan', d.getElementById('kosong-saring').hidden === false && d.getElementById('tabel-bungkus').hidden === true);

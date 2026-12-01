@@ -60,6 +60,7 @@
             <dl class="strip" id="strip" hidden></dl>
 
             <section id="bagian-tabel" aria-label="Checklist murid">
+                <div class="wawasan" id="wawasan" hidden></div>
                 <div class="tabs-garis" id="tabs" role="tablist" aria-label="Saring checklist">
                     <button type="button" class="tab-garis" role="tab" data-tab="semua" aria-selected="true">Semua <span class="tab-garis__n">0</span></button>
                     <button type="button" class="tab-garis" role="tab" data-tab="belum" aria-selected="false" tabindex="-1">Belum lengkap <span class="tab-garis__n">0</span></button>
@@ -79,6 +80,19 @@
                                 <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
                             </div>
                         </div>
+                        <div class="field" id="tempat-pilih" hidden>
+                            <label class="field__label" for="f-tempat">Tempat PKL</label>
+                            <div class="field__control">
+                                <select class="field__input field__input--polos" id="f-tempat"><option value="">Semua tempat PKL</option></select>
+                            </div>
+                        </div>
+                        <div class="field" id="status-pilih">
+                            <label class="field__label" for="f-status">Status</label>
+                            <div class="field__control">
+                                <select class="field__input field__input--polos" id="f-status"><option value="">Semua status</option></select>
+                            </div>
+                        </div>
+                        <button type="button" class="tombol" id="f-reset" hidden>Atur ulang</button>
                     </div>
                 </div>
                 <p class="section-note" id="jumlah" role="status"></p>

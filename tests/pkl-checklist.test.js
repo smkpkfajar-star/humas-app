@@ -70,3 +70,40 @@ test('centangKelas: baris progres_pkl -> centang kunjungan untuk wali kelas', ()
   assert.equal(selesai.lengkap, true);
   assert.equal(selesai.terlambat, false);
 });
+
+test('saring dengan opsi: kelas, tempat PKL, dan status', () => {
+  const b = (nama, kelas, tempat, c) => ({ item: { murid: { nama, kelas }, tempat: tempat ? { nama: tempat } : null }, c });
+  const cB = (o) => Object.assign({ lengkap: false, terlambat: false, terakhir: '2026-12-20', penerjunan: { ya: true }, monitoring: { ya: false }, penarikan: { ya: false } }, o);
+  const baris = [
+    b('A', 'XII RPL 1', 'CV Maju', cB({ terlambat: true })),
+    b('B', 'XII DKV 1', 'PT Sinar', cB({ terakhir: '', penerjunan: { ya: false } })),
+    b('C', 'XII  rpl 1', 'CV Maju', cB({ monitoring: { ya: true }, penarikan: { ya: true }, lengkap: true }))
+  ];
+  const nama = (r) => r.map((x) => x.item.murid.nama);
+  assert.deepEqual(nama(C.saring(baris, 'semua', '', { kelas: 'XII RPL 1' })), ['A', 'C'], 'kelas dibandingkan tanpa spasi dan huruf besar-kecil');
+  assert.deepEqual(nama(C.saring(baris, 'semua', '', { tempat: 'PT Sinar' })), ['B']);
+  assert.deepEqual(nama(C.saring(baris, 'semua', '', { status: 'terlambat', bagian: 'bimbingan' })), ['A']);
+  assert.deepEqual(nama(C.saring(baris, 'semua', '', { status: 'belum-diterjunkan', bagian: 'bimbingan' })), ['B']);
+  assert.deepEqual(nama(C.saring(baris, 'semua', '', { status: 'belum-pernah', bagian: 'bimbingan' })), ['B']);
+  assert.deepEqual(nama(C.saring(baris, 'belum', '', { kelas: 'XII RPL 1' })), ['A']);
+  const dataB = [{ item: { murid: { nama: 'X' }, tempat: null }, c: { lengkap: false, jurnal: { ya: false }, mou: { ya: true } } }];
+  assert.equal(C.saring(dataB, 'semua', '', { status: 'jurnal', bagian: 'data' }).length, 1);
+  assert.equal(C.saring(dataB, 'semua', '', { status: 'mou', bagian: 'data' }).length, 0);
+});
+
+test('ringkasProgres, perluPerhatian, dan kunjunganPerBulan untuk grafik', () => {
+  const c1 = { penerjunan: { ya: true }, monitoring: { n: 2, maks: 8, ya: false }, penarikan: { ya: false }, terakhir: '2026-11-25', hari: 36, terlambat: true };
+  const c2 = { penerjunan: { ya: true }, monitoring: { n: 8, maks: 8, ya: true }, penarikan: { ya: true }, terakhir: '2026-12-29', hari: 2, terlambat: false };
+  const c3 = { penerjunan: { ya: false }, monitoring: { n: 0, maks: 8, ya: false }, penarikan: { ya: false }, terakhir: '', hari: null, terlambat: false };
+  const baris = [c1, c2, c3].map((c, i) => ({ item: { murid: { nama: 'M' + i }, tempat: null }, c }));
+  const p = C.ringkasProgres(baris, 'bimbingan');
+  assert.deepEqual(p.map((x) => [x.label, x.n, x.total]), [['Penerjunan', 2, 3], ['Monitoring', 10, 24], ['Penarikan', 1, 3]]);
+  const perlu = C.perluPerhatian(baris, 5);
+  assert.deepEqual(perlu.map((x) => x.b.item.murid.nama), ['M0', 'M2']);
+  assert.match(perlu[0].alasan, /Terlambat 36 hari/);
+  assert.equal(perlu[1].alasan, 'Belum pernah dikunjungi');
+  const bln = C.kunjunganPerBulan([{ kunjungan: [{ tanggal: '2026-12-10' }, { tanggal: '2026-12-20' }, { tanggal: '2026-10-01' }, { tanggal: '2025-01-01' }] }], '2026-12-31', 6);
+  assert.deepEqual(bln.map((x) => x.kunci), ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(bln.map((x) => x.jumlah), [0, 0, 0, 1, 0, 2]);
+  assert.equal(bln[5].label, 'Des');
+});
