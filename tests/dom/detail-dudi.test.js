@@ -92,8 +92,6 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     d.getElementById('form-kunjungan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
     cek('jadwal monitoring: tanggal sebelum jadwal ditolak di formulir', await tunggu(() => /baru dibuka 07\/12\/2026/.test(d.getElementById('e-tanggal').textContent), 2000), d.getElementById('e-tanggal').textContent);
     cek('jadwal monitoring: tidak ada kunjungan baru yang tersimpan', db.kunjungan.filter((k) => k.siswa_id === 's1').length === sebelum);
-    pilih('penarikan');
-    cek('jadwal penarikan: batas tanggal pindah ke jadwal penarikan', tgl.min === '2027-05-10' && /10\/05\/2027 sampai 23\/05\/2027/.test(d.getElementById('f-tanggal-jadwal').textContent), tgl.min);
     cek('detail murid jadwal: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
   }
 

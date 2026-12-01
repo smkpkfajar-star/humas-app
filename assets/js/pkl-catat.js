@@ -102,18 +102,15 @@
     kTgl.appendChild(eTgl);
     form.appendChild(kTgl);
 
-    var kJenis = el('div', 'field');
-    var labJenis = el('label', 'field__label', 'Jenis kunjungan');
-    var jenis = el('select', 'field__input field__input--polos');
-    jenis.id = 'cat-jenis-' + nomorDlg;
-    labJenis.setAttribute('for', jenis.id);
+    /* Jenis kunjungan tidak dipilih guru: mengikuti jadwal yang sedang aktif (select ini hanya penampung nilai). */
+    var jenis = el('select');
     PKLMonitor.JENIS.forEach(function (j) { var op = el('option', null, j.label); op.value = j.nilai; jenis.appendChild(op); });
     jenis.value = awalJenis;
-    kJenis.appendChild(labJenis);
-    kJenis.appendChild(jenis);
-    var eJenis = el('p', 'field__bantu');
-    eJenis.textContent = 'Dipilih otomatis sesuai urutan. Ubah bila perlu.';
-    kJenis.appendChild(eJenis);
+    var kJenis = el('div', 'field');
+    kJenis.appendChild(el('span', 'field__label', 'Jenis kunjungan'));
+    var infoJenis = el('p', 'field__nilai');
+    infoJenis.setAttribute('role', 'status');
+    kJenis.appendChild(infoJenis);
     form.appendChild(kJenis);
 
     /* ----- murid yang dikunjungi ----- */
@@ -169,6 +166,9 @@
         else if (ePilih.textContent.indexOf('Tidak ada jadwal') === 0) ePilih.textContent = '';
       }
       if (simpan) simpan.disabled = !bisa;
+      var terpilih = g.items.filter(function (it, i) { return !cek[i].disabled; })[0];
+      var nomorMon = terpilih && jenis.value === 'monitoring' ? PKLMonitor.kuota(terpilih.kunjungan).monitoring + 1 : 0;
+      infoJenis.textContent = bisa ? PKLMonitor.namaJadwal({ jenis: jenis.value, urutan: nomorMon }) + ' (sesuai jadwal yang sedang aktif)' : 'Tidak ada jadwal yang aktif hari ini';
       labelSemua();
     }
     semuaBtn.addEventListener('click', function () {
@@ -327,7 +327,6 @@
       });
       if (draf) {
         if (draf.tanggal) tgl.value = draf.tanggal;
-        if (draf.jenis) { jenis.value = draf.jenis; segarkan(true); aturTanggal(); }
         if (draf.murid) cek.forEach(function (c) { if (!c.disabled) c.checked = draf.murid.indexOf(c.value) !== -1; });
         labelSemua();
         if (draf.kehadiran) sKehadiran.pasang(draf.kehadiran);

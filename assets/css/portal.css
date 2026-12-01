@@ -935,6 +935,7 @@ form.dlg__isi .dlg__kaki { margin: 4px -20px -18px; }
 .field__baris { display: flex; gap: 8px; }
 .field__baris .field__input { flex: 1; min-width: 0; }
 .field__bantu { margin: 0; font-size: .78rem; color: var(--text-2); }
+.field__nilai { margin: 0; font-size: .95rem; font-weight: 600; color: var(--text-1, inherit); }
 .field__cek { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
 .field__cek input { width: 18px; height: 18px; accent-color: var(--brand); }
 @media (max-width: 560px) { .dlg__isi { grid-template-columns: 1fr; } }
