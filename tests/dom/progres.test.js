@@ -1,7 +1,7 @@
 const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, hasil } = H;
 
-const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-progres.js'];
+const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-progres.js'];
 const URL_PROGRES = 'https://situs.uji/PKL/pembimbing/progres/';
 const buka = (db, pengguna) => bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES, pengguna, db, skrip: SKRIP });
 const ubah = (w, el, nilai) => { el.value = nilai; el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -69,6 +69,22 @@ const pb = (db, id) => db.profil.find((p) => p.id === id);
   cek('data progres tidak memuat catatan, sikap, kehadiran, kontrol, atau NIS', larang.every((k) => !kunciAda.has(k)), [...kunciAda].filter((k) => larang.includes(k)).join(','));
   cek('data progres hanya berisi kolom yang diizinkan', [...kunciAda].every((k) => ['id', 'nama', 'kelas', 'prodi', 'pembimbing_id', 'pembimbing_nama', 'tempat_nama', 'hubungan', 'penerjunan_tgl', 'monitoring_jumlah', 'monitoring_terakhir', 'monitoring_maks', 'penarikan_tgl'].includes(k)), [...kunciAda].join(','));
   cek('tidak ada galat JavaScript (wali kelas)', galat.length === 0, galat.join(' || '));
+
+  /* ---------- dibuka dari beranda: ?kelas= langsung memilih kelas ---------- */
+  db = buatDb();
+  db.walas_kelas.push({ kelas: 'XII RPL 1', wali_id: 'g2' });
+  ({ w, d, galat } = await bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES + '?kelas=XII%20RPL%201', skrip: SKRIP, pengguna: pb(db, 'g2'), db }));
+  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+  cek('?kelas= memilih kelas itu dan hanya murid kelas tersebut tampil', d.getElementById('f-kelas').value === 'XII RPL 1' && nama(d).join(',') === 'Andi', nama(d).join(',') + ' / ' + d.getElementById('f-kelas').value);
+  cek('tombol "Atur ulang" menyala dan menghitung 1 penyaring', d.getElementById('f-reset').disabled === false && /Atur ulang \(1\)/.test(d.getElementById('f-reset').textContent), d.getElementById('f-reset').textContent);
+  d.getElementById('f-reset').click();
+  cek('Atur ulang membuka kembali semua murid yang boleh dilihat', nama(d).length === 3, nama(d).join(','));
+  ({ w, d, galat } = await bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES + '?kelas=Kelas%20Tidak%20Ada', skrip: SKRIP, pengguna: pb(db, 'g2'), db }));
+  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+  cek('?kelas= yang tidak ada pada daftar diabaikan (semua murid tampil)', d.getElementById('f-kelas').value === '' && nama(d).length === 3, nama(d).join(','));
+  ({ w, d, galat } = await bukaHalaman({ file: 'PKL/pembimbing/progres/index.html', url: URL_PROGRES + '?kelas=XII%20DKV%201', skrip: SKRIP, pengguna: pb(db, 'g2'), db }));
+  await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+  cek('?kelas= kelas yang bukan milik pengguna tidak membuka murid itu', d.getElementById('f-kelas').value === '' && !/Dewi/.test(d.getElementById('tabel-progres').textContent));
 
   /* ---------- g1 pembimbing SEKALIGUS wali kelas bagi kelasnya sendiri ---------- */
   db = buatDb();

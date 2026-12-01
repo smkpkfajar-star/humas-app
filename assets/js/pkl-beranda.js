@@ -347,6 +347,62 @@
   }
 
   /* ---------- Gambar beranda ---------- */
+  /* ---------- Wali kelas: digabung di beranda yang sama (muncul hanya bila ditetapkan superadmin) ---------- */
+  var kelasWalasSaya = [];
+
+  /** Menambahkan "Wali kelas …" pada kalimat ringkas di bawah salam, sekali saja. */
+  function ketWalas() {
+    var t = $('ringkas-teks');
+    if (kelasWalasSaya.length && t.textContent && t.textContent.indexOf('Wali kelas') === -1) {
+      t.textContent += ' · Wali kelas ' + kelasWalasSaya.join(', ');
+    }
+  }
+
+  function kartuWalas(k) {
+    var kartu_ = el('article', 'tugas');
+    var atas = el('div', 'tugas__atas');
+    var judul = el('div', 'tugas__judul');
+    judul.appendChild(el('h3', 'tugas__nama', k.kelas));
+    judul.appendChild(el('p', 'tugas__rincian', 'Wali kelas' + (k.bimbinganSendiri ? ' · ' + k.bimbinganSendiri + ' murid juga Anda bimbing' : '')));
+    atas.appendChild(judul);
+    atas.appendChild(el('span', 'tugas__jumlah', k.jumlah + ' murid'));
+    kartu_.appendChild(atas);
+
+    var status = el('div', 'tugas__status');
+    var kiri = el('div', 'tugas__status-kiri');
+    kiri.appendChild(el('span', 'tugas__label', 'Progres kelas'));
+    kiri.appendChild(el('strong', null, k.diterjunkan + ' dari ' + k.jumlah + ' sudah diterjunkan'));
+    status.appendChild(kiri);
+    status.appendChild(el('span', 'tugas__info', k.belum + ' belum diterjunkan · ' + k.monitoring + ' sedang monitoring · ' + k.selesai + ' sudah ditarik'));
+    kartu_.appendChild(status);
+
+    var lihat = el('a', 'tombol tugas__btn', 'Lihat progres kelas');
+    lihat.href = PKLWalas.tautanProgres(k.kelas);
+    kartu_.appendChild(lihat);
+    return kartu_;
+  }
+
+  function renderWalas(baris) {
+    var ringkas = PKLWalas.ringkasKelas(baris);
+    kelasWalasSaya = ringkas.map(function (k) { return k.kelas; });
+    var w = $('walas');
+    w.hidden = !ringkas.length;
+    var d = $('walas-daftar');
+    d.textContent = '';
+    if (!ringkas.length) return;
+    var jt = $('judul-walas');
+    jt.textContent = 'Kelas yang saya walasi ';
+    jt.appendChild(el('span', 'beranda__jumlah', String(ringkas.length)));
+    ringkas.forEach(function (k) { d.appendChild(kartuWalas(k)); });
+    ketWalas();
+  }
+
+  /** Gagal memuat (mis. migrasi-walas.sql belum dijalankan) tidak boleh mengganggu beranda: bagian walas disembunyikan. */
+  function muatWalas() {
+    if (peranSaya !== 'pembimbing' || !PKLData.progresPkl) return;
+    PKLData.progresPkl().then(renderWalas).catch(function () { $('walas').hidden = true; });
+  }
+
   function render() {
     $('memuat').hidden = true;
     renderTanggapan();
@@ -361,6 +417,7 @@
     $('ringkas-teks').textContent = semua.length
       ? semua.length + ' murid · ' + dgnTempat.length + ' tempat PKL' + (tanpa ? ' · ' + tanpa.items.length + ' murid belum punya tempat' : '')
       : 'Belum ada murid bimbingan.';
+    ketWalas();
 
     var terjun = dgnTempat.filter(function (g) { return PKLMonitor.statusTempat(g).semuaDiterjunkan; }).length;
     var perhatianN = semua.filter(function (it) { return peringatan(it).length > 0; }).length;
@@ -422,6 +479,7 @@
 
   function muat() {
     $('galat').hidden = true;
+    muatWalas();
     PKLData.muatPeriode().catch(function () { return null; }).then(function () {
       return PKLData.daftarSiswaBimbingan();
     }).then(function (hasil) {

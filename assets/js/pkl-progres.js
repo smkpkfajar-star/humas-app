@@ -5,7 +5,7 @@
    di kelas yang ia walasi. Admin melihat semua. Pembatasan dijaga fungsi database progres_pkl().
    Bagian murni juga bisa dimuat Node untuk uji (tests/pkl-progres.test.js).
    Semua teks dari database masuk lewat textContent.
-   Butuh (di browser): pkl-auth.js, pkl-data.js, pkl-saring.js, pkl-kepala.js
+   Butuh (di browser): pkl-auth.js, pkl-data.js, pkl-saring.js, pkl-walas.js, pkl-kepala.js
    ========================================================================== */
 (function (root, factory) {
   var api = factory(root);
@@ -15,28 +15,12 @@
   'use strict';
 
   var S = root.PKLSaring || (typeof require === 'function' ? require('./pkl-saring.js') : null);
+  var W = root.PKLWalas || (typeof require === 'function' ? require('./pkl-walas.js') : null);
   var isi = S.isi;
 
-  var TAHAP = [
-    { nilai: 'belum', label: 'Belum diterjunkan' },
-    { nilai: 'monitoring', label: 'Sedang monitoring' },
-    { nilai: 'selesai', label: 'Sudah ditarik' }
-  ];
-  var LABEL_HUBUNGAN = { bimbingan: 'Pembimbing', walas: 'Wali kelas', 'bimbingan+walas': 'Pembimbing & wali kelas', semua: '' };
-  var SCOPE = [
-    { nilai: 'bimbingan', label: 'Murid bimbingan saya' },
-    { nilai: 'walas', label: 'Murid kelas saya' }
-  ];
-
-  /** Tahap murid dari tiga jenis kunjungan: ditarik > monitoring (sudah diterjunkan atau sudah dimonitor) > belum. */
-  function tahap(b) {
-    if (b && b.penarikan_tgl) return 'selesai';
-    if (b && (b.penerjunan_tgl || Number(b.monitoring_jumlah) > 0)) return 'monitoring';
-    return 'belum';
-  }
-
-  function adaWalas(b) { return !!b && /walas/.test(String(b.hubungan || '')); }
-  function adaBimbingan(b) { return !!b && /bimbingan/.test(String(b.hubungan || '')); }
+  /* Logika wali kelas dipakai bersama beranda (pkl-walas.js). */
+  var TAHAP = W.TAHAP, SCOPE = W.SCOPE, tahap = W.tahap, adaWalas = W.adaWalas, adaBimbingan = W.adaBimbingan;
+  var hitungTahap = W.hitungTahap, kelasWalas = W.kelasWalas, labelHubungan = W.labelHubungan;
 
   /**
    * Menyaring baris; semua syarat yang diisi harus cocok (DAN).
@@ -58,20 +42,6 @@
     var o = opsi || {};
     return !!(isi(o.kata) || o.kelas || o.pembimbing || o.tahap || o.scope);
   }
-
-  /** { belum, monitoring, selesai } untuk keterangan di atas tabel. */
-  function hitungTahap(daftar) {
-    var r = { belum: 0, monitoring: 0, selesai: 0 };
-    (daftar || []).forEach(function (b) { r[tahap(b)]++; });
-    return r;
-  }
-
-  /** Kelas yang diwalasi pengguna (dari baris yang hubungannya mengandung walas), urut alami. */
-  function kelasWalas(daftar) {
-    return S.opsiKelas((daftar || []).filter(adaWalas));
-  }
-
-  function labelHubungan(h) { return Object.prototype.hasOwnProperty.call(LABEL_HUBUNGAN, h) ? LABEL_HUBUNGAN[h] : ''; }
 
   /** "3 dari 8" + " · terakhir 10/12/2026" bila ada. */
   function ringkasMonitoring(b) {
@@ -180,6 +150,9 @@
     isiPilihan($('f-pembimbing'), pb.map(function (p) { return { nilai: p.id, label: p.nama }; }));
     $('f-scope-wadah').hidden = !(profilSaya.peran === 'pembimbing' && baris.some(adaWalas));
     $('f-pembimbing-wadah').hidden = pb.length < 2;
+    /* dibuka dari beranda (?kelas=…): kelas langsung terpilih */
+    var kelasUrl = W.kelasDariUrl(location.search, S.opsiKelas(baris));
+    if (kelasUrl) $('f-kelas').value = kelasUrl;
   }
 
   function aturUlang() {

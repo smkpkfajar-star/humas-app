@@ -131,6 +131,7 @@ function buatKlien(db, pengguna) {
         })).sort((a, b) => (a.kelas < b.kelas ? -1 : a.kelas > b.kelas ? 1 : a.nama < b.nama ? -1 : 1));
         return { data: JSON.parse(JSON.stringify(semua)), error: null };
       }
+      if (fn === 'progres_pkl' && db._progresGagal) return { data: null, error: { message: 'Could not find the function public.progres_pkl in the schema cache' } };
       if (fn === 'progres_pkl') {
         if (pengguna.peran !== 'admin' && pengguna.peran !== 'pembimbing') return { data: [], error: null };
         const kelasWali = db.walas_kelas.filter((w) => w.wali_id === pengguna.id).map((w) => w.kelas);

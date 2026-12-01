@@ -1922,3 +1922,6 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .skel-tabel td .skel.skel--sel { margin: 0; }
 .skel-tabel .tabel__tetap { box-shadow: none; }
 .skel-tabel--sel tbody td { height: 66px; } /* baris tabel kontrol asli: sel isian + kolom teks dua baris */
+.walas-kelas { margin-top: var(--sp-6); }
+.walas-kelas .beranda__judul { margin-top: 0; }
+.tugas__btn.tombol { text-decoration: none; }
