@@ -245,7 +245,7 @@
 
   return {
     kelengkapanTempat: kelengkapanTempat, validasiTempat: validasiTempat, LABEL_TEMPAT: LABEL_TEMPAT, nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
-    aturPeriode: aturPeriode, OPSI: OPSI, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
+    aturPeriode: aturPeriode, OPSI: OPSI, BELUM_MULAI: BELUM_MULAI, BPJS_BELUM: BPJS_BELUM, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
     peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol, validasiSel: validasiSel,
     validasiKejadian: validasiKejadian, cari: cari, tanggalSah: tanggalSah
   };

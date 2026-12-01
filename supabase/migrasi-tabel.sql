@@ -1,14 +1,15 @@
 -- ==========================================================================
--- Migrasi: tabel kontrol murid (bergaya spreadsheet) yang dapat DILIHAT semua
--- pembimbing dan panitia. Jalankan sekali di Supabase -> SQL Editor, SETELAH
--- migrasi-penerjunan.sql. Aman diulang.
+-- Migrasi: tabel kontrol murid (bergaya spreadsheet). Jalankan sekali di
+-- Supabase -> SQL Editor, SETELAH migrasi-penerjunan.sql. Aman diulang
+-- (create or replace: menjalankan ulang memperbarui fungsi lama).
 --
--- Hanya MELIHAT. Mengubah tetap dijaga aturan lama (RLS siswa_guru_ubah + pemicu
--- siswa_kontrol): pembimbing hanya bisa mengubah murid miliknya sendiri.
+-- Pembimbing hanya MELIHAT murid bimbingannya sendiri; panitia (admin) melihat semua.
+-- Dijaga di sini (server), bukan hanya disembunyikan di halaman.
+-- Mengubah tetap dijaga aturan lama (RLS siswa_guru_ubah + pemicu siswa_kontrol):
+-- pembimbing hanya bisa mengubah murid miliknya sendiri; admin hanya melihat di tabel ini.
 --
--- Tabel siswa TIDAK dibuka: fungsi ini hanya mengembalikan kolom kontrol (tanpa NIS,
--- tanpa kunjungan, tanpa kejadian, tanpa kontak tempat PKL), sehingga halaman lain
--- yang membaca tabel siswa langsung (beranda, detail murid) tidak berubah perilaku.
+-- Fungsi ini hanya mengembalikan kolom kontrol (tanpa NIS, tanpa kunjungan, tanpa kejadian,
+-- tanpa kontak tempat PKL) dan memberi nama tempat PKL tanpa membuka tabel tempat_pkl.
 -- ==========================================================================
 
 create or replace function public.tabel_kontrol()
@@ -28,7 +29,8 @@ language sql stable security definer set search_path = public as $$
   from public.siswa s
   left join public.profil p on p.id = s.pembimbing_id
   left join public.tempat_pkl t on t.id = s.tempat_id
-  where public.peran_saya() in ('admin', 'pembimbing')
+  where public.peran_saya() = 'admin'
+     or (public.peran_saya() = 'pembimbing' and s.pembimbing_id = auth.uid())
   order by s.kelas, s.nama
 $$;
 

@@ -1839,16 +1839,14 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 /* ==========================================================================
    Tabel kontrol murid (/PKL/pembimbing/tabel/): bergaya lembar kerja.
    Kolom nama menempel di kiri, kepala menempel di atas (sudah dari .tabel-bungkus).
-   Baris murid milik pembimbing yang masuk diberi latar hijau tipis dan selnya bisa diubah.
+   Sel hanya bisa diubah pembimbing murid itu; admin hanya melihat.
    ========================================================================== */
-.saring--tabel { grid-template-columns: 2fr 1fr; align-items: end; }
+.saring--tabel { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: end; }
+.saring--tabel .field--lebar { grid-column: span 2; }
 .tabel--kontrol { width: max-content; min-width: 100%; }
 .tabel--kontrol td { max-width: none; white-space: normal; }
 .tabel--kontrol .tabel__tetap { position: sticky; left: 0; z-index: 1; min-width: 180px; background: inherit; box-shadow: 1px 0 0 var(--garis-lembut); }
 .tabel--kontrol th.tabel__tetap { z-index: 2; background: #FAFBFA; }
-.tabel--kontrol tbody tr.tabel__saya { background: #F1F8F4; }
-.tabel--kontrol tbody tr.tabel__saya:hover { background: #E7F3EC; }
-.tabel__tanda { display: inline-block; margin-left: var(--sp-2); vertical-align: middle; }
 .tabel__kosong { color: var(--text-2); }
 .tabel--kontrol td.tabel__sel { min-width: 170px; padding: var(--sp-2) var(--sp-3); }
 .sel { display: block; width: 100%; min-height: var(--h-kecil); padding: 4px var(--sp-2); font: inherit; font-size: var(--t-md); color: var(--text); background: #fff; border: 1px solid var(--border); border-radius: var(--r-kontrol); }
@@ -1858,4 +1856,4 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
 .sel--simpan { opacity: .6; cursor: progress; }
 .sel--ok { border-color: var(--brand); background: var(--brand-tint); }
 .sel--galat { border-color: #C62828; background: #FDECEC; }
-@media (max-width: 640px) { .saring--tabel { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .saring--tabel { grid-template-columns: 1fr; } .saring--tabel .field--lebar { grid-column: auto; } }

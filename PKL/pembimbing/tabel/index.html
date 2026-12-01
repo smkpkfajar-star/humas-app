@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Tabel kontrol — Layanan PKL</title>
-    <meta name="description" content="Tabel kontrol penerjunan semua murid PKL. Diubah hanya oleh pembimbing masing-masing murid.">
+    <meta name="description" content="Tabel kontrol penerjunan murid bimbingan PKL, dengan penyaring.">
     <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
@@ -65,30 +65,58 @@
         </div>
 
         <div id="isi-halaman" hidden>
-            <div class="saring saring--tabel">
-                <div class="field">
-                    <label class="field__label" for="cari">Cari murid</label>
-                    <div class="field__control">
-                        <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, pembimbing, atau tempat">
+            <div id="saring-area">
+                <div class="saring saring--tabel">
+                    <div class="field field--lebar">
+                        <label class="field__label" for="cari">Cari murid</label>
+                        <div class="field__control">
+                            <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, pembimbing, atau tempat PKL">
+                        </div>
                     </div>
-                </div>
-                <div class="field" id="saring-wadah">
-                    <label class="field__label" for="saring">Tampilkan</label>
-                    <div class="field__control">
-                        <select class="field__input field__input--polos" id="saring">
-                            <option value="semua">Semua murid</option>
-                            <option value="saya">Murid bimbingan saya</option>
-                        </select>
+                    <div class="field">
+                        <label class="field__label" for="f-kelas">Kelas</label>
+                        <div class="field__control">
+                            <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="f-status">Status PKL</label>
+                        <div class="field__control">
+                            <select class="field__input field__input--polos" id="f-status"><option value="">Semua status</option></select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="f-tindak">Perlu ditindak</label>
+                        <div class="field__control">
+                            <select class="field__input field__input--polos" id="f-tindak"><option value="">Semua murid</option></select>
+                        </div>
+                    </div>
+                    <div class="field" id="f-pembimbing-wadah">
+                        <label class="field__label" for="f-pembimbing">Pembimbing</label>
+                        <div class="field__control">
+                            <select class="field__input field__input--polos" id="f-pembimbing"><option value="">Semua pembimbing</option></select>
+                        </div>
+                    </div>
+                    <div class="saring__aksi">
+                        <button type="button" class="link-btn" id="f-reset" disabled>Atur ulang</button>
                     </div>
                 </div>
             </div>
             <p class="section-note" id="ringkas" role="status"></p>
 
+            <div class="notice" id="kosong-awal" role="status" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                <div>
+                    <strong>Belum ada murid</strong>
+                    <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
+                </div>
+            </div>
+
             <div class="notice" id="kosong" role="status" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
                 <div>
                     <strong>Tidak ada murid yang cocok</strong>
-                    <p>Ubah kata pencarian atau pilihan tampilan.</p>
+                    <p>Ubah kata pencarian atau penyaring, atau klik Atur ulang.</p>
                 </div>
             </div>
 

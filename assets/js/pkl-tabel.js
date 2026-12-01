@@ -1,9 +1,10 @@
 /* ==========================================================================
    Tabel kontrol murid (/PKL/pembimbing/tabel/) — window.PKLTabel
-   Bergaya spreadsheet: satu baris per murid, dilihat semua pembimbing dan panitia.
-   Hanya pembimbing murid itu yang bisa mengubah selnya (sel lain berupa teks biasa);
-   pengaman sebenarnya adalah RLS + pemicu siswa_kontrol di database, bukan halaman ini.
-   Bagian murni (bolehUbah, saring, hitung) juga bisa dimuat Node untuk uji (tests/pkl-tabel.test.js).
+   Bergaya spreadsheet: satu baris per murid. Pembimbing hanya melihat dan mengubah murid
+   bimbingannya sendiri; panitia (admin) melihat semua murid tetapi hanya untuk dilihat.
+   Pembatasan sebenarnya dijaga database (fungsi tabel_kontrol, RLS, pemicu siswa_kontrol),
+   bukan halaman ini.
+   Bagian murni (bolehUbah, saring, opsi*, hitung) juga bisa dimuat Node untuk uji (tests/pkl-tabel.test.js).
    Semua teks dari database masuk lewat textContent.
    Butuh (di browser): pkl-auth.js, pkl-data.js, pkl-kontrol.js, pkl-kepala.js
    ========================================================================== */
@@ -33,40 +34,77 @@
     { k: 'tindak_lanjut', label: 'Tindak lanjut', ubah: true }
   ];
 
+  /* Penyaring "perlu ditindak": menjawab "murid mana yang harus saya urus dulu". */
+  var OPSI_TINDAK = [
+    { nilai: 'belum-lengkap', label: 'Data kontrol belum lengkap' },
+    { nilai: 'kendala', label: 'Kendala belum ditindaklanjuti' },
+    { nilai: 'bpjs', label: 'BPJS belum terdaftar' },
+    { nilai: 'belum-mulai', label: 'Belum mulai PKL / status kosong' }
+  ];
+  var STATUS_KOSONG = '__kosong';
+
   function isi(v) { return String(v == null ? '' : v).trim(); }
+  function kontrol() { return root.PKLKontrol || (typeof require === 'function' ? require('./pkl-kontrol.js') : null); }
 
   /** Hanya pembimbing yang id-nya = pembimbing murid itu. Panitia dan pembimbing lain hanya melihat. */
   function bolehUbah(baris, profil) {
     return !!(baris && profil && profil.peran === 'pembimbing' && profil.id && baris.pembimbing_id === profil.id);
   }
 
+  function cocokTindak(b, jenis) {
+    var K = kontrol();
+    if (jenis === 'belum-lengkap') return K.kontrolBelumLengkap(b).length > 0;
+    if (jenis === 'kendala') return !!isi(b.kendala) && !isi(b.tindak_lanjut);
+    if (jenis === 'bpjs') return K.BPJS_BELUM.indexOf(isi(b.bpjs)) !== -1;
+    if (jenis === 'belum-mulai') return K.BELUM_MULAI.indexOf(isi(b.status_pkl)) !== -1;
+    return true;
+  }
+
   /**
-   * Menyaring baris. opsi: { kata, saya (true = hanya murid milik profil), profil }.
-   * Pencarian teks biasa (bukan regex) pada nama, kelas, pembimbing, dan tempat.
+   * Menyaring baris; semua syarat yang diisi harus cocok (DAN).
+   * opsi: { kata, kelas, status (nilai status_pkl atau STATUS_KOSONG), tindak (salah satu OPSI_TINDAK), pembimbing (id) }.
+   * Kata dicari sebagai teks biasa (bukan regex) pada nama, kelas, pembimbing, dan tempat.
    */
   function saring(daftar, opsi) {
     var o = opsi || {};
     var q = isi(o.kata).toLowerCase();
     return (daftar || []).filter(function (b) {
-      if (o.saya && !(o.profil && b.pembimbing_id === o.profil.id)) return false;
+      if (o.kelas && isi(b.kelas) !== o.kelas) return false;
+      if (o.status === STATUS_KOSONG ? isi(b.status_pkl) !== '' : (o.status && isi(b.status_pkl) !== o.status)) return false;
+      if (o.pembimbing && b.pembimbing_id !== o.pembimbing) return false;
+      if (o.tindak && !cocokTindak(b, o.tindak)) return false;
       if (!q) return true;
       return [b.nama, b.kelas, b.pembimbing_nama, b.tempat_nama].some(function (x) { return String(x || '').toLowerCase().indexOf(q) !== -1; });
     });
   }
 
-  /** { total, milikSaya } untuk keterangan di atas tabel. */
-  function hitung(daftar, profil) {
-    var r = { total: 0, milikSaya: 0 };
-    (daftar || []).forEach(function (b) {
-      r.total++;
-      if (profil && b.pembimbing_id === profil.id && profil.peran === 'pembimbing') r.milikSaya++;
-    });
-    return r;
+  /** Pilihan kelas yang benar-benar ada pada data, urut abjad (angka alami). */
+  function opsiKelas(daftar) {
+    var ada = {};
+    (daftar || []).forEach(function (b) { if (isi(b.kelas)) ada[isi(b.kelas)] = true; });
+    return Object.keys(ada).sort(function (a, c) { return a.localeCompare(c, 'id', { numeric: true }); });
+  }
+
+  /** Pilihan pembimbing yang benar-benar ada pada data: [{id, nama}] urut nama. */
+  function opsiPembimbing(daftar) {
+    var peta = {};
+    (daftar || []).forEach(function (b) { if (b.pembimbing_id) peta[b.pembimbing_id] = isi(b.pembimbing_nama) || '(tanpa nama)'; });
+    return Object.keys(peta).map(function (id) { return { id: id, nama: peta[id] }; })
+      .sort(function (a, c) { return a.nama.localeCompare(c.nama, 'id'); });
+  }
+
+  /** true bila ada syarat saring yang aktif (untuk tombol "Atur ulang"). */
+  function adaSaring(opsi) {
+    var o = opsi || {};
+    return !!(isi(o.kata) || o.kelas || o.status || o.tindak || o.pembimbing);
   }
 
   function tglId(iso) { var a = String(iso || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : ''; }
 
-  var api = { KOLOM: KOLOM, bolehUbah: bolehUbah, saring: saring, hitung: hitung, tglId: tglId };
+  var api = {
+    KOLOM: KOLOM, OPSI_TINDAK: OPSI_TINDAK, STATUS_KOSONG: STATUS_KOSONG, bolehUbah: bolehUbah, saring: saring,
+    opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, adaSaring: adaSaring, tglId: tglId
+  };
   if (typeof document === 'undefined') return api;
 
   /* ---------- Tampilan (hanya di browser) ---------- */
@@ -150,12 +188,19 @@
     });
   }
 
+  function syaratSaring() {
+    return {
+      kata: $('cari').value, kelas: $('f-kelas').value, status: $('f-status').value,
+      tindak: $('f-tindak').value, pembimbing: $('f-pembimbing').value
+    };
+  }
+
   function gambar() {
-    var daftar = saring(baris, { kata: $('cari').value, saya: $('saring').value === 'saya', profil: profilSaya });
+    var syarat = syaratSaring();
+    var daftar = saring(baris, syarat);
     var t = $('tabel-kontrol');
     t.textContent = '';
-    var cap = el('caption', 'sr-only', 'Tabel kontrol penerjunan murid PKL');
-    t.appendChild(cap);
+    t.appendChild(el('caption', 'sr-only', 'Tabel kontrol penerjunan murid PKL'));
     var kepala = el('thead');
     var tr = el('tr');
     KOLOM.forEach(function (k) {
@@ -169,12 +214,11 @@
     var badan = el('tbody');
     daftar.forEach(function (b) {
       var milik = bolehUbah(b, profilSaya);
-      var r = el('tr', milik ? 'tabel__saya' : null);
+      var r = el('tr');
       KOLOM.forEach(function (k) {
         var td = el('td', k.tetap ? 'tabel__tetap' : null);
         if (k.k === 'nama') {
           td.appendChild(el('strong', null, b.nama));
-          if (milik) td.appendChild(el('span', 'tag tag--ok tabel__tanda', 'Murid saya'));
         } else if (k.ubah && milik) {
           td.className = 'tabel__sel';
           td.appendChild(kontrolSel(b, k));
@@ -188,33 +232,61 @@
     });
     t.appendChild(badan);
 
-    var n = hitung(baris, profilSaya);
-    $('ringkas').textContent = 'Menampilkan ' + daftar.length + ' dari ' + n.total + ' murid' +
-      (profilSaya.peran === 'pembimbing' ? ' · ' + n.milikSaya + ' murid bimbingan Anda' : '') + '.';
-    $('kosong').hidden = daftar.length > 0;
+    var milikSendiri = profilSaya.peran === 'pembimbing';
+    $('ringkas').textContent = 'Menampilkan ' + daftar.length + ' dari ' + baris.length + (milikSendiri ? ' murid bimbingan Anda.' : ' murid.');
+    $('kosong').hidden = daftar.length > 0 || !baris.length;
     $('tabel-bungkus').hidden = daftar.length === 0;
+    $('f-reset').disabled = !adaSaring(syarat);
+  }
+
+  function isiPilihan(select, daftar) {
+    daftar.forEach(function (o) { var opt = el('option', null, o.label); opt.value = o.nilai; select.appendChild(opt); });
+  }
+
+  function siapkanSaring() {
+    isiPilihan($('f-kelas'), opsiKelas(baris).map(function (k) { return { nilai: k, label: k }; }));
+    var K = root.PKLKontrol;
+    isiPilihan($('f-status'), K.OPSI.status_pkl.map(function (s) { return { nilai: s, label: s }; })
+      .concat([{ nilai: STATUS_KOSONG, label: 'Belum diisi' }]));
+    isiPilihan($('f-tindak'), OPSI_TINDAK);
+    if (profilSaya.peran === 'admin') {
+      isiPilihan($('f-pembimbing'), opsiPembimbing(baris).map(function (p) { return { nilai: p.id, label: p.nama }; }));
+    } else {
+      $('f-pembimbing-wadah').hidden = true;
+    }
+  }
+
+  function aturUlang() {
+    ['cari', 'f-kelas', 'f-status', 'f-tindak', 'f-pembimbing'].forEach(function (id) { $(id).value = ''; });
+    gambar();
+    $('cari').focus();
   }
 
   function mulai(profil) {
     profilSaya = profil;
     var pembimbing = profil.peran === 'pembimbing';
     $('petunjuk').textContent = pembimbing
-      ? 'Semua murid ditampilkan. Anda hanya bisa mengubah baris murid bimbingan Anda (berlatar hijau); perubahan langsung tersimpan.'
-      : 'Anda masuk sebagai panitia: tabel ini hanya untuk dilihat. Perubahan dilakukan oleh pembimbing masing-masing murid.';
-    if (!pembimbing) {
-      $('saring').value = 'semua';
-      $('saring-wadah').hidden = true;
-    }
+      ? 'Murid bimbingan Anda. Perubahan pada sel langsung tersimpan; gunakan penyaring untuk menemukan murid yang perlu diurus.'
+      : 'Anda masuk sebagai panitia: semua murid, hanya untuk dilihat. Perubahan dilakukan oleh pembimbing masing-masing murid.';
     return root.PKLData.tabelKontrol().then(function (data) {
       baris = data;
       $('memuat').hidden = true;
       $('isi-halaman').hidden = false;
+      if (!baris.length) {
+        $('kosong-awal').hidden = false;
+        $('saring-area').hidden = true;
+        $('ringkas').hidden = true;
+        $('tabel-bungkus').hidden = true;
+        return;
+      }
+      siapkanSaring();
       gambar();
     });
   }
 
   $('cari').addEventListener('input', gambar);
-  $('saring').addEventListener('change', gambar);
+  ['f-kelas', 'f-status', 'f-tindak', 'f-pembimbing'].forEach(function (id) { $(id).addEventListener('change', gambar); });
+  $('f-reset').addEventListener('click', aturUlang);
 
   root.PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
     root.PKLKepala.pasang(profil);

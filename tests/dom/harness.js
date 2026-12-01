@@ -117,7 +117,7 @@ function buatKlien(db, pengguna) {
       }
       if (fn === 'tabel_kontrol') {
         if (pengguna.peran !== 'admin' && pengguna.peran !== 'pembimbing') return { data: [], error: null };
-        const semua = db.siswa.map((s) => Object.assign({}, s, {
+        const semua = db.siswa.filter((s) => pengguna.peran === 'admin' || s.pembimbing_id === pengguna.id).map((s) => Object.assign({}, s, {
           pembimbing_nama: (db.profil.find((p) => p.id === s.pembimbing_id) || {}).nama || null,
           tempat_nama: (db.tempat_pkl.find((t) => t.id === s.tempat_id) || {}).nama || null
         })).sort((a, b) => (a.kelas < b.kelas ? -1 : a.kelas > b.kelas ? 1 : a.nama < b.nama ? -1 : 1));
