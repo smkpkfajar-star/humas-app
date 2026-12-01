@@ -73,18 +73,47 @@
     }
     var p = await profil();
     if (!p) {
-      await c.auth.signOut();
+      await keluar();
       throw new Error('Akun belum terdaftar di sistem PKL. Hubungi Humas.');
     }
     if (!bolehMasuk(p.peran)) {
-      await c.auth.signOut();
+      await keluar();
       throw new Error('Akun siswa belum dapat masuk. Layanan ini untuk pembimbing.');
     }
     return p;
   }
 
+  /**
+   * Hapus sisa sesi Supabase di browser ini (kunci sb-<proyek>-auth-token dan turunannya).
+   * Dipakai karena signOut() HANYA menghapus sesi lokal bila permintaan ke server berhasil
+   * (atau gagal 401/403/404); bila jaringan gagal ia mengembalikan {error} dan sesi tetap ada.
+   */
+  function hapusSesiLokal() {
+    [root.localStorage, root.sessionStorage].forEach(function (gudang) {
+      try {
+        if (!gudang) return;
+        var hapus = [];
+        for (var i = 0; i < gudang.length; i++) {
+          var k = gudang.key(i);
+          if (k && /^sb-.+-auth-token(-code-verifier|-user)?$/.test(k)) hapus.push(k);
+        }
+        hapus.forEach(function (k) { gudang.removeItem(k); });
+      } catch (e) { /* penyimpanan tidak tersedia: tidak ada yang bisa dihapus */ }
+    });
+  }
+
+  /**
+   * Keluar. Sesi di browser ini SELALU dihapus, walau permintaan ke server gagal (offline, jaringan
+   * lambat). Mengembalikan true bila server juga berhasil mencabut sesinya.
+   */
   async function keluar() {
-    await klien().auth.signOut();
+    var galat = null;
+    try {
+      var r = await klien().auth.signOut();
+      galat = (r && r.error) || null;
+    } catch (e) { galat = e; }
+    hapusSesiLokal();
+    return !galat;
   }
 
   /**
@@ -93,6 +122,11 @@
    */
   async function wajibPeran(peran) {
     var boleh = [].concat(peran);
+    /* Tombol Kembali setelah keluar memulihkan halaman dari cache browser (bfcache) tanpa menjalankan
+       penjaga ini lagi; muat ulang agar penjaga berjalan dan mengarahkan ke halaman masuk. */
+    if (typeof root.addEventListener === 'function') {
+      root.addEventListener('pageshow', function (e) { if (e && e.persisted) root.location.reload(); });
+    }
     var p = null;
     var habis = false;
     try { p = await profil(); } catch (e) { habis = true; }
@@ -105,6 +139,6 @@
 
   return {
     emailDariId: emailDariId, tujuanAman: tujuanAman, tujuanPeran: tujuanPeran, bolehMasuk: bolehMasuk,
-    klien: klien, profil: profil, masuk: masuk, keluar: keluar, wajibPeran: wajibPeran
+    klien: klien, profil: profil, masuk: masuk, keluar: keluar, hapusSesiLokal: hapusSesiLokal, wajibPeran: wajibPeran
   };
 });
