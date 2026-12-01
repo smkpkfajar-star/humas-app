@@ -2506,3 +2506,9 @@ html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { 
 .spintas__tautan { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 40px; padding: 0 var(--sp-1); border-top: 1px solid var(--border); color: var(--text); font-size: .875rem; font-weight: 500; text-decoration: none; }
 .spintas li:first-child .spintas__tautan { border-top: 0; }
 .spintas__tautan:hover { color: #DB2777; }
+
+/* Isi halaman penuh lebar (pembimbing) dan baris kartu info di atas tabel. */
+body.panel-aktif .panel__isi > main.halaman-penuh { max-width: none; }
+.baris-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--sp-4); align-items: start; margin-bottom: var(--sp-5); }
+#isi-halaman > .strip { margin-bottom: var(--sp-5); }
+#isi-halaman #bagian-tabel { display: grid; gap: var(--sp-4); }

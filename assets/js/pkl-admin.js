@@ -1253,6 +1253,76 @@
     return dl;
   }
 
+  /* ---------- Ringkasan: kartu pintasan + panel grafik (progres, perlu perhatian, per bulan) ---------- */
+  var tampilanRingkas = {};
+  function gambarPanelRingkas(w) {
+    var G = root.PKLGrafik;
+    if (!G || !data || !data.siswa || !data.siswa.length) return;
+    var hari = hariIniLokal();
+    var maks = (data.periode && data.periode.maks_kunjungan) || 10;
+    var maksMon = Math.max(maks - 2, 0);
+    var perMurid = {};
+    data.kunjungan.forEach(function (k) { (perMurid[k.siswa_id] = perMurid[k.siswa_id] || []).push(k); });
+    var bagi = { lengkap: 0, sebagian: 0, belum: 0 };
+    var nTerjun = 0, nTarik = 0, nMon = 0;
+    data.siswa.forEach(function (m) {
+      var ks = perMurid[m.id] || [];
+      var terjun = ks.some(function (k) { return k.jenis === 'penerjunan'; });
+      var tarik = ks.some(function (k) { return k.jenis === 'penarikan'; });
+      if (terjun) nTerjun++;
+      if (tarik) nTarik++;
+      nMon += Math.min(ks.filter(function (k) { return (k.jenis || 'monitoring') === 'monitoring'; }).length, maksMon);
+      if (tarik) bagi.lengkap++; else if (ks.length) bagi.sebagian++; else bagi.belum++;
+    });
+    var N = data.siswa.length;
+    var baris = progresPembimbing(data);
+
+    /* kartu pintasan di atas panel */
+    var info = el('div', 'baris-info');
+    var antre = antreanBantuan(data, hari).menunggu.length;
+    var telat = keterlambatan(data, hari, 30).length;
+    var kurangDudi = data.tempat.filter(function (x) { return kurangTempat(x).length; }).length;
+    info.appendChild(G.kartuPintasan('Antrean bantuan', 'menunggu tanggapan', [{ teks: 'Kejadian meminta bantuan', href: '#bantuan', nilai: antre, tingkat: antre ? 'bahaya' : 'ok' }]));
+    info.appendChild(G.kartuPintasan('Pengingat kunjungan', 'lebih dari 30 hari', [{ teks: 'Murid belum dikunjungi', href: '#pengingat', nilai: telat, tingkat: telat ? 'waspada' : 'ok' }]));
+    info.appendChild(G.kartuPintasan('Data DUDI', 'kelengkapan', [{ teks: 'Tempat PKL yang datanya kurang', href: '#dudi', nilai: kurangDudi, tingkat: kurangDudi ? 'waspada' : 'ok' }]));
+    w.appendChild(info);
+
+    var tampilan = [
+      { id: 'progres', label: 'Progres', render: function (isiW) {
+        G.progres(isiW, bagi, N, [
+          { label: 'Penerjunan', n: nTerjun, total: N },
+          { label: 'Monitoring', n: nMon, total: N * maksMon },
+          { label: 'Penarikan', n: nTarik, total: N }
+        ]);
+      } },
+      { id: 'perhatian', label: 'Perlu perhatian', render: function (isiW) {
+        var perlu = baris.filter(function (b) { return b.belum > 0; }).slice(0, 6);
+        if (!perlu.length) {
+          var k = el('div', 'wkosong');
+          k.appendChild(el('strong', null, 'Semuanya terkendali'));
+          k.appendChild(el('p', null, 'Semua murid bimbingan sudah pernah dikunjungi.'));
+          isiW.appendChild(k);
+          return;
+        }
+        var ul = el('ul', 'wdaftar');
+        perlu.forEach(function (b) {
+          var li = el('li', 'wdaftar__baris');
+          var t = el('span', 'wdaftar__nama');
+          t.appendChild(el('strong', null, b.nama || '(tanpa nama)'));
+          t.appendChild(el('small', null, b.belum + ' dari ' + b.murid + ' murid belum dikunjungi' + (b.terakhir ? ' · terakhir ' + tgl(b.terakhir) : '')));
+          li.appendChild(t);
+          li.appendChild(el('span', 'wdaftar__lencana wdaftar__lencana--waspada', String(b.belum)));
+          ul.appendChild(li);
+        });
+        isiW.appendChild(ul);
+      } },
+      { id: 'bulanan', label: 'Per bulan', render: function (isiW) {
+        G.bulanan(isiW, G.hitungBulan(data.kunjungan.map(function (k) { return k.tanggal; }), hari, 6), 'kunjungan');
+      } }
+    ];
+    w.appendChild(G.panel('Ringkasan layanan PKL', tampilan, tampilanRingkas, 'ringkas'));
+  }
+
   function gambarRingkas() {
     var w = $('ringkas');
     w.textContent = '';
@@ -1261,6 +1331,7 @@
       w.appendChild(el('h2', 'ringkas-judul', g[0]));
       w.appendChild(strip(angka.filter(function (x) { return !!x[2] === g[1]; })));
     });
+    gambarPanelRingkas(w);
     gambarProgres(w);
   }
 

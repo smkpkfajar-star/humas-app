@@ -334,76 +334,7 @@
   }
 
   /* ---------- Wawasan: satu panel dengan tampilan yang bisa diganti (progres, perlu perhatian, kunjungan per bulan) ---------- */
-  var SVGNS = 'http://www.w3.org/2000/svg';
   var tampilanW = {};   /* tampilan terpilih per bagian, bertahan saat tabel digambar ulang */
-  function svg(tag, atr) {
-    var e = document.createElementNS(SVGNS, tag);
-    Object.keys(atr || {}).forEach(function (k) { e.setAttribute(k, atr[k]); });
-    return e;
-  }
-
-  /** Donat: tiga ruas (lengkap hijau, sebagian kuning, belum abu) dengan persen lengkap di tengah. */
-  function donat(bagi, total) {
-    var wadah = el('div', 'donat');
-    var s = svg('svg', { viewBox: '0 0 120 120', 'class': 'donat__svg', role: 'img', 'aria-label': bagi.lengkap + ' dari ' + total + ' murid lengkap' });
-    var R_ = 46, K_ = 2 * Math.PI * R_;
-    s.appendChild(svg('circle', { cx: 60, cy: 60, r: R_, fill: 'none', stroke: '#EEF0F2', 'stroke-width': 14 }));
-    var ruas = [['lengkap', '#16A34A'], ['sebagian', '#F2B53A'], ['belum', '#D4D4D8']];
-    var mulai = 0;
-    ruas.forEach(function (r) {
-      var n = bagi[r[0]];
-      if (!n || !total) return;
-      var panjang = (n / total) * K_;
-      var c = svg('circle', { cx: 60, cy: 60, r: R_, fill: 'none', stroke: r[1], 'stroke-width': 14, 'stroke-dasharray': Math.max(panjang - 2, 0.5) + ' ' + K_, 'stroke-dashoffset': -mulai, transform: 'rotate(-90 60 60)', 'class': 'donat__ruas' });
-      s.appendChild(c);
-      mulai += panjang;
-    });
-    wadah.appendChild(s);
-    var tengah = el('div', 'donat__tengah');
-    tengah.appendChild(el('strong', null, (total ? Math.round((bagi.lengkap / total) * 100) : 0) + '%'));
-    tengah.appendChild(el('span', null, 'lengkap'));
-    wadah.appendChild(tengah);
-    return wadah;
-  }
-
-  function tampilProgres(isiW, semua) {
-    var bagi = bagiStatus(semua, bagian);
-    var rangka = el('div', 'wprogres');
-    var kiri = el('div', 'wprogres__kiri');
-    kiri.appendChild(donat(bagi, semua.length));
-    var legenda = el('ul', 'legenda');
-    [['lengkap', 'Lengkap', '#16A34A'], ['sebagian', 'Sebagian', '#F2B53A'], ['belum', 'Belum mulai', '#D4D4D8']].forEach(function (x) {
-      var li = el('li', 'legenda__baris');
-      var tt = el('span', 'legenda__titik'); tt.style.background = x[2];
-      li.appendChild(tt);
-      li.appendChild(el('span', 'legenda__label', x[1]));
-      li.appendChild(el('strong', 'legenda__nilai', String(bagi[x[0]])));
-      legenda.appendChild(li);
-    });
-    kiri.appendChild(legenda);
-    rangka.appendChild(kiri);
-    var kanan = el('div', 'wprogres__kanan');
-    var WARNA = ['#171717', '#2563EB', '#16A34A', '#9333EA', '#EA580C'];
-    ringkasProgres(semua, bagian).forEach(function (r, i) {
-      var persen = r.total ? Math.round((r.n / r.total) * 100) : 0;
-      var baris = el('div', 'batang');
-      var atas = el('div', 'batang__atas');
-      atas.appendChild(el('span', 'batang__label', r.label));
-      atas.appendChild(el('span', 'batang__nilai', r.n + ' / ' + r.total + ' · ' + persen + '%'));
-      baris.appendChild(atas);
-      var jalur = el('div', 'batang__jalur');
-      jalur.setAttribute('role', 'img');
-      jalur.setAttribute('aria-label', r.label + ' ' + persen + ' persen');
-      var isiB = el('span', 'batang__isi');
-      isiB.style.width = persen + '%';
-      isiB.style.background = WARNA[i % WARNA.length];
-      jalur.appendChild(isiB);
-      baris.appendChild(jalur);
-      kanan.appendChild(baris);
-    });
-    rangka.appendChild(kanan);
-    isiW.appendChild(rangka);
-  }
 
   function tampilPerhatian(isiW, semua) {
     if (bagian === 'data') {
@@ -416,8 +347,7 @@
         nm.appendChild(el('strong', null, r.label));
         nm.appendChild(el('small', null, r.sisa ? r.sisa + ' dari ' + r.total + ' murid belum' : 'Sudah lengkap semua'));
         li.appendChild(nm);
-        var ml = el('span', 'wdaftar__lencana' + (r.sisa ? '' : ' wdaftar__lencana--ok'), r.sisa ? String(r.sisa) : '✓');
-        li.appendChild(ml);
+        li.appendChild(el('span', 'wdaftar__lencana' + (r.sisa ? '' : ' wdaftar__lencana--ok'), r.sisa ? String(r.sisa) : '✓'));
         ul.appendChild(li);
       });
       isiW.appendChild(ul);
@@ -438,8 +368,7 @@
       tk.appendChild(el('strong', null, x.b.item.murid.nama));
       tk.appendChild(el('small', null, ((x.b.item.tempat && x.b.item.tempat.nama) ? x.b.item.tempat.nama + ' · ' : '') + x.alasan));
       li.appendChild(tk);
-      var ml = el('span', 'wdaftar__lencana wdaftar__lencana--' + (x.b.c.terlambat ? 'bahaya' : 'waspada'), x.b.c.terlambat ? x.b.c.hari + ' hr' : 'Baru');
-      li.appendChild(ml);
+      li.appendChild(el('span', 'wdaftar__lencana wdaftar__lencana--' + (x.b.c.terlambat ? 'bahaya' : 'waspada'), x.b.c.terlambat ? x.b.c.hari + ' hr' : 'Baru'));
       if (bagian === 'bimbingan') {
         var tb = el('button', 'tombol tombol--kecil', 'Catat');
         tb.type = 'button';
@@ -452,93 +381,24 @@
     isiW.appendChild(ul2);
   }
 
-  /** Grafik batang SVG: kunjungan per bulan (6 bulan terakhir) dengan garis bantu dan angka di atas batang. */
-  function tampilBulanan(isiW) {
-    var data6 = kunjunganPerBulan(daftar, hariIni(), 6);
-    var maks = Math.max.apply(null, data6.map(function (d) { return d.jumlah; }).concat([4]));
-    var puncak = Math.ceil(maks / 4) * 4;
-    var W_ = 420, H_ = 190, kiri = 30, bawah = 26, atas = 14, lebarBatang = 34;
-    var area = H_ - bawah - atas;
-    var s = svg('svg', { viewBox: '0 0 ' + W_ + ' ' + H_, 'class': 'grafik', role: 'img', 'aria-label': 'Jumlah kunjungan per bulan: ' + data6.map(function (d) { return d.label + ' ' + d.jumlah; }).join(', ') });
-    var defs = svg('defs');
-    var g = svg('linearGradient', { id: 'gradBatang', x1: 0, y1: 0, x2: 0, y2: 1 });
-    g.appendChild(svg('stop', { offset: '0%', 'stop-color': '#2563EB' }));
-    g.appendChild(svg('stop', { offset: '100%', 'stop-color': '#93C5FD' }));
-    defs.appendChild(g);
-    var g2 = svg('linearGradient', { id: 'gradIni', x1: 0, y1: 0, x2: 0, y2: 1 });
-    g2.appendChild(svg('stop', { offset: '0%', 'stop-color': '#171717' }));
-    g2.appendChild(svg('stop', { offset: '100%', 'stop-color': '#525252' }));
-    defs.appendChild(g2);
-    s.appendChild(defs);
-    [0, 0.5, 1].forEach(function (f) {
-      var y = atas + area - f * area;
-      s.appendChild(svg('line', { x1: kiri, x2: W_ - 6, y1: y, y2: y, stroke: '#E5E7EB', 'stroke-dasharray': f === 0 ? '0' : '3 4' }));
-      var t = svg('text', { x: kiri - 6, y: y + 3, 'text-anchor': 'end', 'class': 'grafik__sumbu' });
-      t.textContent = String(Math.round(puncak * f));
-      s.appendChild(t);
-    });
-    var jarak = (W_ - kiri - 6) / data6.length;
-    data6.forEach(function (d, i) {
-      var tinggi = Math.max(d.jumlah ? 4 : 0, (d.jumlah / puncak) * area);
-      var x = kiri + i * jarak + (jarak - lebarBatang) / 2;
-      var terakhir = i === data6.length - 1;
-      var r = svg('rect', { x: x, y: atas + area - tinggi, width: lebarBatang, height: tinggi, rx: 5, fill: terakhir ? 'url(#gradIni)' : 'url(#gradBatang)', 'class': 'grafik__batang' });
-      r.style.animationDelay = (i * 50) + 'ms';
-      s.appendChild(r);
-      if (d.jumlah) {
-        var v = svg('text', { x: x + lebarBatang / 2, y: atas + area - tinggi - 5, 'text-anchor': 'middle', 'class': 'grafik__nilai' });
-        v.textContent = String(d.jumlah);
-        s.appendChild(v);
-      }
-      var l = svg('text', { x: x + lebarBatang / 2, y: H_ - 8, 'text-anchor': 'middle', 'class': 'grafik__label' + (terakhir ? ' grafik__label--ini' : '') });
-      l.textContent = d.label;
-      s.appendChild(l);
-    });
-    isiW.appendChild(s);
-    var total = data6.reduce(function (a, d) { return a + d.jumlah; }, 0);
-    isiW.appendChild(el('p', 'wcard__kosong', total + ' kunjungan dalam 6 bulan terakhir. Batang hitam = bulan ini.'));
-  }
-
   function gambarWawasan(semua) {
     var w = $('wawasan');
     w.textContent = '';
     if (!semua.length) { w.hidden = true; return; }
     w.hidden = false;
-    var daftarTampilan = bagian === 'data'
-      ? [['progres', 'Kelengkapan'], ['perhatian', 'Yang kurang']]
-      : bagian === 'kelas' ? [['progres', 'Progres'], ['perhatian', 'Perlu perhatian']]
-      : [['progres', 'Progres'], ['perhatian', 'Perlu perhatian'], ['bulanan', 'Per bulan']];
-    var pilih = tampilanW[bagian];
-    if (!daftarTampilan.some(function (x) { return x[0] === pilih; })) pilih = daftarTampilan[0][0];
-
-    var kartu = el('section', 'wpanel');
-    var kep = el('header', 'wpanel__kepala');
-    kep.appendChild(el('h3', 'wcard__judul', bagian === 'data' ? 'Ringkasan data' : 'Ringkasan bimbingan'));
-    var seg = el('div', 'wsegmen');
-    seg.setAttribute('role', 'tablist');
-    seg.setAttribute('aria-label', 'Tampilan ringkasan');
-    var isiW = el('div', 'wpanel__isi');
-    isiW.setAttribute('role', 'tabpanel');
-    function render() {
-      isiW.textContent = '';
-      Array.prototype.forEach.call(seg.children, function (b) { b.setAttribute('aria-selected', b.getAttribute('data-w') === pilih ? 'true' : 'false'); });
-      if (pilih === 'progres') tampilProgres(isiW, semua);
-      else if (pilih === 'perhatian') tampilPerhatian(isiW, semua);
-      else tampilBulanan(isiW);
+    var G = root.PKLGrafik;
+    var tampilan = [
+      { id: 'progres', label: bagian === 'data' ? 'Kelengkapan' : 'Progres', render: function (isiW) { G.progres(isiW, bagiStatus(semua, bagian), semua.length, ringkasProgres(semua, bagian)); } },
+      { id: 'perhatian', label: bagian === 'data' ? 'Yang kurang' : 'Perlu perhatian', render: function (isiW) { tampilPerhatian(isiW, semua); } }
+    ];
+    if (bagian === 'bimbingan') {
+      tampilan.push({ id: 'bulanan', label: 'Per bulan', render: function (isiW) {
+        var tanggal = [];
+        daftar.forEach(function (it) { (it.kunjungan || []).forEach(function (k) { tanggal.push(k.tanggal); }); });
+        G.bulanan(isiW, G.hitungBulan(tanggal, hariIni(), 6), 'kunjungan');
+      } });
     }
-    daftarTampilan.forEach(function (x) {
-      var b = el('button', 'wsegmen__tombol', x[1]);
-      b.type = 'button';
-      b.setAttribute('role', 'tab');
-      b.setAttribute('data-w', x[0]);
-      b.addEventListener('click', function () { pilih = x[0]; tampilanW[bagian] = pilih; render(); });
-      seg.appendChild(b);
-    });
-    kep.appendChild(seg);
-    kartu.appendChild(kep);
-    kartu.appendChild(isiW);
-    w.appendChild(kartu);
-    render();
+    w.appendChild(G.panel(bagian === 'data' ? 'Ringkasan data' : 'Ringkasan bimbingan', tampilan, tampilanW, bagian));
   }
 
   /* ---------- Penyaring: kelas, tempat PKL, status ---------- */

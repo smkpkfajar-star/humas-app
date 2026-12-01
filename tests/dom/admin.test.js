@@ -6,11 +6,15 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const admin = db.profil.find((p) => p.id === 'a1');
   const { w, d, galat } = await bukaHalaman({
     file: 'PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: admin, db,
-    skrip: ['assets/js/pkl-kontrol.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'assets/js/pkl-laporan.js', 'assets/js/pkl-admin.js']
+    skrip: ['assets/js/pkl-kontrol.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'assets/js/pkl-laporan.js', 'assets/js/pkl-grafik.js', 'assets/js/pkl-admin.js']
   });
   const siap = await tunggu(() => d.getElementById('memuat').hidden === true && d.getElementById('panel').hidden === false, 4000);
   cek('panel admin selesai memuat', siap);
   cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 16, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
+  cek('Ringkasan: tiga kartu pintasan dan panel grafik dengan tiga tampilan (Progres, Perlu perhatian, Per bulan)', d.querySelectorAll('#ringkas .baris-info .scard').length === 3 && d.querySelectorAll('#ringkas .wpanel .wsegmen__tombol').length === 3 && !!d.querySelector('#ringkas .wpanel .donat'), String(d.querySelectorAll('#ringkas .wpanel').length));
+  klik(w, [...d.querySelectorAll('#ringkas .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)));
+  cek('Ringkasan: tampilan Per bulan memuat grafik batang 6 bulan', d.querySelectorAll('#ringkas .grafik__batang').length === 6);
+  klik(w, [...d.querySelectorAll('#ringkas .wsegmen__tombol')].find((x) => /Progres/.test(x.textContent)));
   cek('Ringkasan memuat deretan angka dan tabel progres', d.querySelectorAll('#ringkas .strip__sel').length >= 10 && !!d.querySelector('#ringkas table'), d.querySelectorAll('#ringkas .strip__sel').length + ' sel');
 
   async function buka(hash) {
