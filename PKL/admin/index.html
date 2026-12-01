@@ -149,6 +149,17 @@
                     </div>
                 </div>
 
+                <div id="walas-area" hidden>
+                    <p class="notice" id="walas-belum" role="status" hidden>Tabel wali kelas belum ada. Jalankan <strong>supabase/migrasi-walas.sql</strong> di SQL Editor Supabase.</p>
+                    <div id="walas-isi" hidden>
+                        <p class="section-note" id="walas-ringkas" role="status"></p>
+                        <div class="tabel-bungkus" id="walas-bungkus" tabindex="0" role="region" aria-label="Tabel wali kelas">
+                            <table class="tabel" id="walas-tabel"></table>
+                        </div>
+                        <p class="section-note" id="walas-kosong" role="status" hidden>Belum ada murid, jadi belum ada kelas yang bisa diatur.</p>
+                    </div>
+                </div>
+
                 <div id="plot-area" hidden>
                     <div class="saring saring--plot">
                         <div class="field">

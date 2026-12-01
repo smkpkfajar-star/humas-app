@@ -350,3 +350,20 @@ test('ringkasAdmin menghitung DUDI yang belum lengkap sebagai perlu ditindaklanj
   assert.equal(r[1], 1);
   assert.equal(r[2], true);
 });
+
+test('daftarWalas: semua kelas dari murid + kelas lama yang masih punya wali, urut alami', () => {
+  const r = A.daftarWalas({
+    siswa: [{ kelas: 'XII RPL 2' }, { kelas: 'XII RPL 10' }, { kelas: 'XII RPL 2' }, { kelas: null }, { kelas: '  ' }],
+    walas: [{ kelas: 'XII RPL 2', wali_id: 'g1' }, { kelas: 'XI LAMA', wali_id: 'g2' }]
+  });
+  assert.deepEqual(r, [
+    { kelas: 'XI LAMA', jumlah: 0, wali_id: 'g2' },
+    { kelas: 'XII RPL 2', jumlah: 2, wali_id: 'g1' },
+    { kelas: 'XII RPL 10', jumlah: 1, wali_id: '' }
+  ]);
+  assert.deepEqual(A.daftarWalas({}), []);
+});
+test('tab Wali kelas ada di definisi tab admin', () => {
+  assert.ok(A.definisiTab().some((t) => t.id === 'walas' && t.judul === 'Wali kelas'));
+});
+

@@ -104,7 +104,7 @@
     kejadian: { ambil: function (r) { return r.status; }, opsi: [['Proses', 'Proses'], ['Selesai', 'Selesai']] },
     dudi: { ambil: function (r) { return kurangTempat(r).length ? 'kurang' : 'lengkap'; }, opsi: [['kurang', 'Belum lengkap'], ['lengkap', 'Lengkap']] },
     laporan: { ambil: function (r) { return r.status; }, opsi: [['draf', 'Draf'], ['dikirim', 'Dikirim'], ['perlu_revisi', 'Perlu revisi'], ['disetujui', 'Disetujui']] },
-    riwayat: { ambil: function (r) { return r.tabel; }, opsi: [['siswa', 'Murid'], ['kunjungan', 'Kunjungan'], ['log_kejadian', 'Kejadian'], ['tempat_pkl', 'Tempat PKL'], ['profil', 'Akun'], ['pkl_periode', 'Pengaturan'], ['laporan', 'Laporan']] }
+    riwayat: { ambil: function (r) { return r.tabel; }, opsi: [['siswa', 'Murid'], ['kunjungan', 'Kunjungan'], ['log_kejadian', 'Kejadian'], ['tempat_pkl', 'Tempat PKL'], ['profil', 'Akun'], ['pkl_periode', 'Pengaturan'], ['walas_kelas', 'Wali kelas'], ['laporan', 'Laporan']] }
   };
 
   /** Isian inti data DUDI yang masih kosong (alamat, kontak, pendamping). */
@@ -161,6 +161,7 @@
     return [
       { id: 'ringkasan', judul: 'Ringkasan' },
       { id: 'plot', judul: 'Plot pembimbing' },
+      { id: 'walas', judul: 'Wali kelas' },
       { id: 'pengaturan', judul: 'Pengaturan PKL' },
       { id: 'bantuan', judul: 'Antrean bantuan' },
       { id: 'pengingat', judul: 'Pengingat kunjungan' },
@@ -405,7 +406,7 @@
       return /masih|tercatat|tidak ditemukan/i.test(m) ? m : 'Data ini masih dipakai data lain, jadi belum bisa dihapus.';
     }
     if (/masa depan/i.test(m)) return 'Tanggal tidak boleh di masa depan.';
-    if (kode === '23514' && /minimal|hanya huruf|wajib|Peran harus|tidak bisa dihapus|kuota|masa PKL|penerjunan|penarikan|monitoring/i.test(m)) return m;
+    if (kode === '23514' && /minimal|hanya huruf|wajib|Peran harus|Wali kelas harus|tidak bisa dihapus|kuota|masa PKL|penerjunan|penarikan|monitoring/i.test(m)) return m;
     if (kode === '23514') return 'Isian tidak memenuhi aturan. Periksa kembali isian Anda.';
     if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.';
     return 'Data belum bisa disimpan. Periksa isian dan koneksi, lalu coba lagi.';
@@ -423,7 +424,7 @@
 
   /* ---------- Fitur superadmin: bantuan, pengingat, rekap, riwayat (murni) ---------- */
   var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  var LABEL_TABEL = { siswa: 'Murid', tempat_pkl: 'Tempat PKL', kunjungan: 'Kunjungan', log_kejadian: 'Kejadian', profil: 'Akun', pkl_periode: 'Pengaturan', laporan: 'Laporan' };
+  var LABEL_TABEL = { siswa: 'Murid', tempat_pkl: 'Tempat PKL', kunjungan: 'Kunjungan', log_kejadian: 'Kejadian', profil: 'Akun', pkl_periode: 'Pengaturan', laporan: 'Laporan', walas_kelas: 'Wali kelas' };
   var LABEL_AKSI = { INSERT: 'Tambah', UPDATE: 'Ubah', DELETE: 'Hapus', SANDI: 'Ganti sandi' };
   var LABEL_KOLOM = {
     pembimbing_id: 'Pembimbing', tempat_id: 'Tempat PKL', status_pkl: 'Status PKL', buku_jurnal: 'Jurnal', tgl_ambil_jurnal: 'Tgl ambil jurnal',
@@ -627,7 +628,22 @@
     return peta[nilai] || (kunci === 'status_pkl' ? 'warn' : 'netral');
   }
 
+  /**
+   * Baris pengaturan wali kelas: semua kelas yang ada pada murid (dan kelas yang sudah punya wali
+   * tetapi sudah tidak punya murid), urut alami. -> [{ kelas, jumlah, wali_id }].
+   */
+  function daftarWalas(d) {
+    var jumlah = {}, wali = {};
+    (d.siswa || []).forEach(function (s) { var k = String(s.kelas == null ? '' : s.kelas).trim(); if (k) jumlah[k] = (jumlah[k] || 0) + 1; });
+    (d.walas || []).forEach(function (w) { wali[w.kelas] = w.wali_id; });
+    var kelas = Object.keys(jumlah);
+    Object.keys(wali).forEach(function (k) { if (!(k in jumlah)) kelas.push(k); });
+    return kelas.sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); })
+      .map(function (k) { return { kelas: k, jumlah: jumlah[k] || 0, wali_id: wali[k] || '' }; });
+  }
+
   var api = {
+    daftarWalas: daftarWalas,
     kurangTempat: kurangTempat, statusTautan: statusTautan, antreanBantuan: antreanBantuan, keterlambatan: keterlambatan, pesanPengingat: pesanPengingat, rekapKelompok: rekapKelompok, rekapMurid: rekapMurid,
     ringkasAudit: ringkasAudit, umurHari: umurHari, tglIndo: tglIndo, waktuLokal: waktuLokal,
     kelasLencana: kelasLencana, progresPembimbing: progresPembimbing, bandingkan: bandingkan, hitungTab: hitungTab, SARING: SARING,
@@ -689,6 +705,9 @@
     d.riwayatAda = !rw.error;
     var tt = await klien().from('tempat_tautan').select('tempat_id, kedaluwarsa, dicabut, dipakai_pada, dibuat_pada').order('dibuat_pada', { ascending: false });
     d.tautan = tt.error ? [] : tt.data; /* kosong bila migrasi DUDI belum dijalankan */ /* false: migrasi riwayat belum dijalankan */
+    var wk = await klien().from('walas_kelas').select('kelas, wali_id');
+    d.walas = wk.error ? [] : wk.data;
+    d.walasAda = !wk.error; /* false: migrasi-walas.sql belum dijalankan */
     d.periode = !pr.error && pr.data && pr.data.length ? pr.data[0] : null; /* null: migrasi kuota belum dijalankan */
     return d;
   }
@@ -702,6 +721,7 @@
     rekap: 'Rekap kunjungan dan kelengkapan kontrol untuk laporan. Bisa diunduh (CSV, terbuka di Excel) atau dicetak.',
     riwayat: 'Catatan siapa menambah, mengubah, atau menghapus data. Hanya admin yang bisa melihat.',
     plot: 'Pindahkan murid ke pembimbing lain. Centang murid, pilih pembimbing tujuan, lalu pindahkan.',
+    walas: 'Tetapkan pembimbing yang juga menjadi wali kelas. Wali kelas memantau progres penerjunan, monitoring, dan penarikan seluruh murid di kelasnya (hanya lihat).',
     profil: 'Akun yang bisa masuk. Tambah akun, ganti kata sandi, atau hapus. Kata sandi tidak pernah ditampilkan.',
     siswa: 'Data murid beserta pembimbing, tempat PKL, dan status kontrolnya.',
     tempat: 'Daftar tempat PKL dengan kontak dan jumlah murid.',
@@ -1070,13 +1090,14 @@
     $('h-admin').textContent = tab.judul;
     $('admin-sub').textContent = KETERANGAN[aktif] || '';
     $('ringkas').hidden = aktif !== 'ringkasan';
-    var AREA = { plot: 'plot-area', pengaturan: 'pengaturan-area', bantuan: 'bantuan-area', pengingat: 'pengingat-area', rekap: 'rekap-area' };
+    var AREA = { plot: 'plot-area', walas: 'walas-area', pengaturan: 'pengaturan-area', bantuan: 'bantuan-area', pengingat: 'pengingat-area', rekap: 'rekap-area' };
     $('tabel-area').hidden = aktif === 'ringkasan' || !!AREA[aktif];
     Object.keys(AREA).forEach(function (k) { $(AREA[k]).hidden = aktif !== k; });
     $('btn-tambah').hidden = !BISA_TAMBAH[aktif];
     if (aktif === 'ringkasan') { gambarRingkas(); return; }
     if (aktif === 'pengaturan') { gambarPengaturan(); return; }
     if (aktif === 'plot') { gambarPlot(); return; }
+    if (aktif === 'walas') { gambarWalas(); return; }
     if (aktif === 'bantuan') { gambarBantuan(); return; }
     if (aktif === 'pengingat') { gambarPengingat(); return; }
     if (aktif === 'rekap') { gambarRekap(); return; }
@@ -1459,6 +1480,57 @@
       galat.textContent = pesanGalat(err);
       galat.hidden = false;
     }).then(function () { tombolSimpan.disabled = false; });
+  }
+
+  /* ---------- Wali kelas ---------- */
+  function gambarWalas() {
+    var ada = data.walasAda !== false;
+    $('walas-belum').hidden = ada;
+    $('walas-isi').hidden = !ada;
+    if (!ada) return;
+    var pb = pilihanPembimbing(data);
+    var baris = daftarWalas(data);
+    var t = $('walas-tabel');
+    t.textContent = '';
+    var kep = el('thead'), tr = el('tr');
+    ['Kelas', 'Jumlah murid', 'Wali kelas'].forEach(function (j) { var th = el('th', null, j); th.scope = 'col'; tr.appendChild(th); });
+    kep.appendChild(tr); t.appendChild(kep);
+    var badan = el('tbody');
+    baris.forEach(function (b) {
+      var r = el('tr');
+      r.appendChild(el('td', null, b.kelas));
+      r.appendChild(el('td', null, String(b.jumlah)));
+      var td = el('td');
+      var pilih = el('select', 'field__input field__input--polos');
+      pilih.setAttribute('aria-label', 'Wali kelas ' + b.kelas);
+      var o0 = el('option', null, '— belum ditetapkan —'); o0.value = ''; pilih.appendChild(o0);
+      pb.forEach(function (p) { var o = el('option', null, p[1]); o.value = p[0]; pilih.appendChild(o); });
+      pilih.value = b.wali_id;
+      pilih.addEventListener('change', function () { simpanWalas(b.kelas, pilih.value, pilih); });
+      td.appendChild(pilih);
+      r.appendChild(td);
+      badan.appendChild(r);
+    });
+    t.appendChild(badan);
+    $('walas-kosong').hidden = baris.length > 0;
+    $('walas-bungkus').hidden = baris.length === 0;
+    var punya = baris.filter(function (b) { return b.wali_id; }).length;
+    $('walas-ringkas').textContent = punya + ' dari ' + baris.length + ' kelas sudah punya wali kelas.';
+  }
+
+  function simpanWalas(kelas, waliId, pilih) {
+    pilih.disabled = true;
+    var q = waliId
+      ? klien().from('walas_kelas').upsert({ kelas: kelas, wali_id: waliId }, { onConflict: 'kelas' }).select('kelas')
+      : klien().from('walas_kelas').delete().eq('kelas', kelas).select('kelas');
+    Promise.resolve(q).then(function (r) {
+      if (r.error) throw r.error;
+      var p = konteks.profil[waliId];
+      return selesai_(waliId ? 'Wali kelas ' + kelas + ' ditetapkan: ' + (p ? p.nama : '') + '.' : 'Wali kelas ' + kelas + ' dikosongkan.');
+    }).catch(function (err) {
+      kabar(pesanGalat(err), true);
+      gambarWalas();
+    });
   }
 
   /* ---------- Plot pembimbing ---------- */

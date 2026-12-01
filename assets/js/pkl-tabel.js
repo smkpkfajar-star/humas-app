@@ -6,7 +6,7 @@
    bukan halaman ini.
    Bagian murni (bolehUbah, saring, opsi*, hitung) juga bisa dimuat Node untuk uji (tests/pkl-tabel.test.js).
    Semua teks dari database masuk lewat textContent.
-   Butuh (di browser): pkl-auth.js, pkl-data.js, pkl-kontrol.js, pkl-kepala.js
+   Butuh (di browser): pkl-auth.js, pkl-data.js, pkl-kontrol.js, pkl-saring.js, pkl-kepala.js
    ========================================================================== */
 (function (root, factory) {
   var api = factory(root);
@@ -43,7 +43,9 @@
   ];
   var STATUS_KOSONG = '__kosong';
 
-  function isi(v) { return String(v == null ? '' : v).trim(); }
+  /* Penolong bersama (pkl-saring.js). Di browser harus dimuat sebelum berkas ini. */
+  var S = root.PKLSaring || (typeof require === 'function' ? require('./pkl-saring.js') : null);
+  var isi = S.isi;
   function kontrol() { return root.PKLKontrol || (typeof require === 'function' ? require('./pkl-kontrol.js') : null); }
 
   /** Hanya pembimbing yang id-nya = pembimbing murid itu. Panitia dan pembimbing lain hanya melihat. */
@@ -67,30 +69,13 @@
    */
   function saring(daftar, opsi) {
     var o = opsi || {};
-    var q = isi(o.kata).toLowerCase();
     return (daftar || []).filter(function (b) {
       if (o.kelas && isi(b.kelas) !== o.kelas) return false;
       if (o.status === STATUS_KOSONG ? isi(b.status_pkl) !== '' : (o.status && isi(b.status_pkl) !== o.status)) return false;
       if (o.pembimbing && b.pembimbing_id !== o.pembimbing) return false;
       if (o.tindak && !cocokTindak(b, o.tindak)) return false;
-      if (!q) return true;
-      return [b.nama, b.kelas, b.pembimbing_nama, b.tempat_nama].some(function (x) { return String(x || '').toLowerCase().indexOf(q) !== -1; });
+      return S.cocokKata(o.kata, [b.nama, b.kelas, b.pembimbing_nama, b.tempat_nama]);
     });
-  }
-
-  /** Pilihan kelas yang benar-benar ada pada data, urut abjad (angka alami). */
-  function opsiKelas(daftar) {
-    var ada = {};
-    (daftar || []).forEach(function (b) { if (isi(b.kelas)) ada[isi(b.kelas)] = true; });
-    return Object.keys(ada).sort(function (a, c) { return a.localeCompare(c, 'id', { numeric: true }); });
-  }
-
-  /** Pilihan pembimbing yang benar-benar ada pada data: [{id, nama}] urut nama. */
-  function opsiPembimbing(daftar) {
-    var peta = {};
-    (daftar || []).forEach(function (b) { if (b.pembimbing_id) peta[b.pembimbing_id] = isi(b.pembimbing_nama) || '(tanpa nama)'; });
-    return Object.keys(peta).map(function (id) { return { id: id, nama: peta[id] }; })
-      .sort(function (a, c) { return a.nama.localeCompare(c.nama, 'id'); });
   }
 
   /** true bila ada syarat saring yang aktif (untuk tombol "Atur ulang"). */
@@ -99,7 +84,9 @@
     return !!(isi(o.kata) || o.kelas || o.status || o.tindak || o.pembimbing);
   }
 
-  function tglId(iso) { var a = String(iso || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : ''; }
+  var tglId = S.tglId;
+  var opsiKelas = S.opsiKelas;
+  var opsiPembimbing = S.opsiPembimbing;
 
   var api = {
     KOLOM: KOLOM, OPSI_TINDAK: OPSI_TINDAK, STATUS_KOSONG: STATUS_KOSONG, bolehUbah: bolehUbah, saring: saring,

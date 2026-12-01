@@ -36,6 +36,8 @@
 
   /* ---------- Menu per peran (bagian murni, bisa diuji) ---------- */
   /* Tabel kontrol semua murid: dilihat pembimbing dan panitia, diubah hanya oleh pembimbing murid itu. */
+  /* Progres PKL: hanya penerjunan, monitoring, penarikan. Pembimbing: murid bimbingan (+ kelas yang diwalasi); admin: semua. */
+  var ITEM_PROGRES = { id: 'progres', label: 'Progres PKL', ikon: 'kunjungan', href: '/PKL/pembimbing/progres/' };
   var ITEM_TABEL = { id: 'tabel', label: 'Tabel kontrol', ikon: 'tabel', href: '/PKL/pembimbing/tabel/' };
 
   function menuAdmin() {
@@ -44,8 +46,8 @@
     };
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
-      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat'), ITEM_TABEL] },
-      { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
+      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat'), ITEM_PROGRES, ITEM_TABEL] },
+      { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Wali kelas', 'akun'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
       { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
       { judul: 'Data layanan', item: [
         d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'murid'), d('tempat', 'Tempat PKL', 'tempat'),
@@ -58,6 +60,7 @@
     return [
       { judul: 'Bimbingan saya', item: [
         { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' },
+        ITEM_PROGRES,
         ITEM_TABEL
       ] }
     ];
@@ -67,6 +70,7 @@
   function itemAktif(peran, lok) {
     var path = lok.pathname || '';
     if (path.indexOf('/PKL/pembimbing/tabel') === 0) return 'tabel';
+    if (path.indexOf('/PKL/pembimbing/progres') === 0) return 'progres';
     if (peran === 'admin' && path.indexOf('/PKL/admin/') === 0) {
       var h = String(lok.hash || '').replace('#', '');
       return h || 'ringkasan';

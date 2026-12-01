@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Progres PKL — Layanan PKL</title>
+    <meta name="description" content="Progres penerjunan, monitoring, dan penarikan murid PKL, untuk pembimbing dan wali kelas.">
+    <meta name="theme-color" content="#1E6B4B">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/pkl-auth.js"></script>
+    <script src="/assets/js/pkl-data.js"></script>
+</head>
+
+<body>
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan PKL</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <div class="user-chip" id="user-chip" hidden>
+                <span class="user-chip__avatar" data-user-initial aria-hidden="true">?</span>
+                <span class="user-chip__text">
+                    <span class="user-chip__name" data-user-name>—</span>
+                    <span class="user-chip__role" data-user-role>—</span>
+                </span>
+                <button type="button" class="btn-out" data-action="keluar" aria-label="Keluar dari Layanan PKL">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+            <a class="top__back" href="/PKL/pembimbing/" aria-label="Kembali ke beranda pembimbing">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <span>Beranda</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <p class="form-error" id="galat" role="alert" hidden></p>
+        <p class="kabar" id="kabar" role="status" hidden></p>
+
+        <header class="banner">
+            <h1 class="section-title">Progres PKL</h1>
+            <p class="admin-sub" id="petunjuk"></p>
+        </header>
+
+        <div class="memuat" id="memuat">
+            <div class="memuat__halaman" aria-hidden="true"><div class="memuat__form"><span class="skel skel--judul"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span></div></div>
+            <span class="sr-only" role="status">Memuat data</span>
+        </div>
+
+        <div id="isi-halaman" hidden>
+            <div id="saring-area">
+                <div class="saring saring--tabel">
+                    <div class="field field--lebar">
+                        <label class="field__label" for="cari">Cari murid</label>
+                        <div class="field__control">
+                            <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, pembimbing, atau tempat PKL">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="f-kelas">Kelas</label>
+                        <div class="field__control">
+                            <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="f-tahap">Tahap</label>
+                        <div class="field__control">
+                            <select class="field__input field__input--polos" id="f-tahap"><option value="">Semua tahap</option></select>
+                        </div>
+                    </div>
+                    <div class="field" id="f-scope-wadah" hidden>
+                        <label class="field__label" for="f-scope">Tampilkan</label>
+                        <div class="field__control">
+                            <select class="field__input field__input--polos" id="f-scope"><option value="">Semua yang bisa saya lihat</option></select>
+                        </div>
+                    </div>
+                    <div class="field" id="f-pembimbing-wadah" hidden>
+                        <label class="field__label" for="f-pembimbing">Pembimbing</label>
+                        <div class="field__control">
+                            <select class="field__input field__input--polos" id="f-pembimbing"><option value="">Semua pembimbing</option></select>
+                        </div>
+                    </div>
+                    <div class="saring__aksi">
+                        <button type="button" class="link-btn" id="f-reset" disabled>Atur ulang</button>
+                    </div>
+                </div>
+            </div>
+            <p class="section-note" id="ringkas" role="status"></p>
+
+            <div class="notice" id="kosong-awal" role="status" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                <div>
+                    <strong>Belum ada murid</strong>
+                    <p>Hubungi Humas bila seharusnya sudah ada murid bimbingan, atau Anda belum ditetapkan sebagai wali kelas.</p>
+                </div>
+            </div>
+
+            <div class="notice" id="kosong" role="status" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                <div>
+                    <strong>Tidak ada murid yang cocok</strong>
+                    <p>Ubah kata pencarian atau penyaring, atau klik Atur ulang.</p>
+                </div>
+            </div>
+
+            <div class="tabel-bungkus" id="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel progres murid">
+                <table class="tabel tabel--kontrol" id="tabel-progres"></table>
+            </div>
+        </div>
+    </main>
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl-saring.js"></script>
+    <script src="/assets/js/pkl-kepala.js"></script>
+    <script src="/assets/js/pkl-progres.js"></script>
+</body>
+
+</html>

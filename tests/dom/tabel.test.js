@@ -1,7 +1,7 @@
 const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, hasil } = H;
 
-const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-tabel.js'];
+const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-tabel.js'];
 const URL_TABEL = 'https://situs.uji/PKL/pembimbing/tabel/';
 const buka = (db, pengguna) => bukaHalaman({ file: 'PKL/pembimbing/tabel/index.html', url: URL_TABEL, pengguna, db, skrip: SKRIP });
 const ubah = (w, el, nilai) => { el.value = nilai; el.dispatchEvent(new w.Event('change', { bubbles: true })); };

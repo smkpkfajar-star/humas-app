@@ -165,6 +165,19 @@
     return r.data || [];
   }
 
+  /**
+   * Progres PKL murid: HANYA tahap penerjunan, monitoring, dan penarikan (tanpa catatan kunjungan).
+   * Pembimbing: murid bimbingannya + murid kelas yang ia walasi; admin: semua. Dijaga fungsi database progres_pkl().
+   */
+  async function progresPkl() {
+    var r = await c().rpc('progres_pkl');
+    if (r.error) {
+      if (/progres_pkl|schema cache/i.test(r.error.message || '')) throw new Error('Progres belum aktif. Jalankan migrasi-walas.sql di Supabase.');
+      throw new Error(r.error.message);
+    }
+    return r.data || [];
+  }
+
   /** Guru: simpan kolom kontrol (hanya kolom milik guru yang diterima server). */
   async function simpanKontrol(siswaId, nilai) {
     var r = await c().from('siswa').update(nilai).eq('id', siswaId).select(KOLOM_MURID);
@@ -289,7 +302,7 @@
 
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: daftarSiswaBimbinganLama,
-    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, tabelKontrol: tabelKontrol, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
+    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, tabelKontrol: tabelKontrol, progresPkl: progresPkl, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
     simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: ambilLaporan,
     tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
     kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya

@@ -39,6 +39,7 @@ function buatDb() {
       { id: 's4', nama: 'Eko', kelas: 'XII TKR 1', prodi: 'TKR', nis: null, pembimbing_id: 'g2', tempat_id: 't3', buku_jurnal: 'Sudah', status_pkl: 'Sudah mulai PKL', mou: 'Sudah TTD dan kembali', ba: 'Sudah', bpjs: 'Terdaftar', kendala: null, tindak_lanjut: null, tgl_mulai_pkl: null, tgl_ambil_jurnal: null, penyerahan_resmi: null, tgl_penyerahan: null, diperbarui_pada: '2026-11-25T00:00:00Z' },
       { id: 's5', nama: 'Fani', kelas: 'XII TKR 2', prodi: 'TKR', nis: null, pembimbing_id: 'g2', tempat_id: null, buku_jurnal: null, status_pkl: null, mou: null, ba: null, bpjs: null, kendala: null, tindak_lanjut: null, tgl_mulai_pkl: null, tgl_ambil_jurnal: null, penyerahan_resmi: null, tgl_penyerahan: null, diperbarui_pada: '2026-11-25T00:00:00Z' }
     ],
+    walas_kelas: [],
     kunjungan: [
       { id: 'k1', siswa_id: 's1', pembimbing_id: 'g1', tanggal: '2026-11-23', jenis: 'penerjunan', kehadiran: 'hadir', sikap: 3, kesesuaian: 3, catatan: '', tindak_lanjut: '', bukti_path: 'u/x.jpg', dibuat_pada: '2026-11-23T01:00:00Z', diubah_pada: '2026-11-23T01:00:00Z' },
       { id: 'k2', siswa_id: 's1', pembimbing_id: 'g1', tanggal: '2026-12-10', jenis: 'monitoring', kehadiran: 'hadir', sikap: 4, kesesuaian: 3, catatan: 'Baik', tindak_lanjut: '', bukti_path: null, dibuat_pada: '2026-12-10T01:00:00Z', diubah_pada: '2026-12-10T01:00:00Z' },
@@ -81,6 +82,7 @@ function buatKlien(db, pengguna) {
     q.limit = (n) => { st.batas = n; return q; };
     q.update = (p) => { st.op = 'update'; st.payload = p; return q; };
     q.insert = (p) => { st.op = 'insert'; st.payload = p; return q; };
+    q.upsert = (p) => { st.op = 'upsert'; st.payload = p; return q; };
     q.delete = () => { st.op = 'delete'; return q; };
     q.maybeSingle = () => { st.tunggal = true; return q; };
     q.single = () => { st.tunggal = true; return q; };
@@ -92,6 +94,12 @@ function buatKlien(db, pengguna) {
         const baru = arr.map((p) => Object.assign({ id: db._id() }, p));
         baru.forEach((b) => semua.push(b));
         return { data: JSON.parse(JSON.stringify(baru)), error: null };
+      }
+      if (st.op === 'upsert') {
+        const kunci = st.payload.id !== undefined ? 'id' : 'kelas';
+        const ada = semua.find((r) => r[kunci] === st.payload[kunci]);
+        if (ada) Object.assign(ada, st.payload); else semua.push(Object.assign({ id: db._id() }, st.payload));
+        return { data: JSON.parse(JSON.stringify([ada || semua[semua.length - 1]])), error: null };
       }
       let baris = rls(tabel, semua).filter((r) => st.filt.every((f) => f(r)));
       if (st.op === 'update') { baris.forEach((r) => Object.assign(r, st.payload)); return { data: JSON.parse(JSON.stringify(baris)), error: null }; }
@@ -122,6 +130,25 @@ function buatKlien(db, pengguna) {
           tempat_nama: (db.tempat_pkl.find((t) => t.id === s.tempat_id) || {}).nama || null
         })).sort((a, b) => (a.kelas < b.kelas ? -1 : a.kelas > b.kelas ? 1 : a.nama < b.nama ? -1 : 1));
         return { data: JSON.parse(JSON.stringify(semua)), error: null };
+      }
+      if (fn === 'progres_pkl') {
+        if (pengguna.peran !== 'admin' && pengguna.peran !== 'pembimbing') return { data: [], error: null };
+        const kelasWali = db.walas_kelas.filter((w) => w.wali_id === pengguna.id).map((w) => w.kelas);
+        const hasilProgres = db.siswa.filter((s) => pengguna.peran === 'admin' || s.pembimbing_id === pengguna.id || kelasWali.includes(s.kelas)).map((s) => {
+          const kj = db.kunjungan.filter((k) => k.siswa_id === s.id);
+          const jenis = (j) => kj.filter((k) => k.jenis === j).map((k) => k.tanggal).sort();
+          const bimbing = s.pembimbing_id === pengguna.id;
+          const wali = kelasWali.includes(s.kelas);
+          return {
+            id: s.id, nama: s.nama, kelas: s.kelas, prodi: s.prodi, pembimbing_id: s.pembimbing_id,
+            pembimbing_nama: (db.profil.find((p) => p.id === s.pembimbing_id) || {}).nama || null,
+            tempat_nama: (db.tempat_pkl.find((t) => t.id === s.tempat_id) || {}).nama || null,
+            hubungan: pengguna.peran === 'admin' ? 'semua' : (bimbing && wali ? 'bimbingan+walas' : bimbing ? 'bimbingan' : 'walas'),
+            penerjunan_tgl: jenis('penerjunan')[0] || null, monitoring_jumlah: jenis('monitoring').length,
+            monitoring_terakhir: jenis('monitoring').slice(-1)[0] || null, monitoring_maks: 8, penarikan_tgl: jenis('penarikan').slice(-1)[0] || null
+          };
+        }).sort((a, b) => (a.kelas < b.kelas ? -1 : a.kelas > b.kelas ? 1 : a.nama < b.nama ? -1 : 1));
+        return { data: JSON.parse(JSON.stringify(hasilProgres)), error: null };
       }
       if (fn === 'tautan_dudi_cabut') { db.tempat_tautan.forEach((x) => { x.dicabut = true; }); return { data: null, error: null }; }
       if (fn === 'admin_buat_akun') { db.profil.push({ id: db._id(), nama: args.p_nama, peran: args.p_peran, nomor_induk: args.p_username, prodi: null }); return { data: 'baru', error: null }; }

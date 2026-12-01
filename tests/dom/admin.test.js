@@ -10,7 +10,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   });
   const siap = await tunggu(() => d.getElementById('memuat').hidden === true && d.getElementById('panel').hidden === false, 4000);
   cek('panel admin selesai memuat', siap);
-  cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 15, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
+  cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 17, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
   cek('Ringkasan memuat deretan angka dan tabel progres', d.querySelectorAll('#ringkas .strip__sel').length >= 10 && !!d.querySelector('#ringkas table'), d.querySelectorAll('#ringkas .strip__sel').length + ' sel');
 
   async function buka(hash) {
@@ -56,6 +56,24 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   f.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
   cek('kunjungan baru tersimpan lewat panel admin', await tunggu(() => db.kunjungan.length === jumlahK + 1, 2500), db.kunjungan.length);
   cek('kunjungan baru memakai pembimbing murid itu', db.kunjungan[db.kunjungan.length - 1].pembimbing_id === 'g1');
+
+  /* ---- Wali kelas ---- */
+  await buka('#walas');
+  cek('Wali kelas: tabel 5 kelas muncul', lihat('walas-area') && d.querySelectorAll('#walas-tabel tbody tr').length === 5, d.querySelectorAll('#walas-tabel tbody tr').length);
+  cek('Wali kelas: pilihan hanya berisi pembimbing (bukan admin)', [...d.querySelector('#walas-tabel select').options].map((o) => o.textContent).join('|') === '— belum ditetapkan —|Pak Budi|Sumirah, S.Pd.', [...d.querySelector('#walas-tabel select').options].map((o) => o.textContent).join('|'));
+  const barisKelas = (k) => [...d.querySelectorAll('#walas-tabel tbody tr')].find((r) => r.querySelector('td').textContent === k);
+  const pilihWali = barisKelas('XII RPL 1').querySelector('select');
+  pilihWali.value = 'g2';
+  pilihWali.dispatchEvent(new w.Event('change', { bubbles: true }));
+  cek('Wali kelas: penetapan tersimpan di database', await tunggu(() => db.walas_kelas.some((x) => x.kelas === 'XII RPL 1' && x.wali_id === 'g2'), 2500), JSON.stringify(db.walas_kelas));
+  cek('Wali kelas: tampilan menunjukkan wali yang baru dan ringkasan', await tunggu(() => barisKelas('XII RPL 1').querySelector('select').value === 'g2' && /1 dari 5 kelas/.test(d.getElementById('walas-ringkas').textContent), 2500), d.getElementById('walas-ringkas').textContent);
+  barisKelas('XII RPL 1').querySelector('select').value = 'g1';
+  barisKelas('XII RPL 1').querySelector('select').dispatchEvent(new w.Event('change', { bubbles: true }));
+  cek('Wali kelas: mengganti wali menimpa (satu wali per kelas)', await tunggu(() => db.walas_kelas.filter((x) => x.kelas === 'XII RPL 1').length === 1 && db.walas_kelas[0].wali_id === 'g1', 2500), JSON.stringify(db.walas_kelas));
+  await tunggu(() => !barisKelas('XII RPL 1').querySelector('select').disabled, 2500);
+  barisKelas('XII RPL 1').querySelector('select').value = '';
+  barisKelas('XII RPL 1').querySelector('select').dispatchEvent(new w.Event('change', { bubbles: true }));
+  cek('Wali kelas: mengosongkan menghapus penetapan', await tunggu(() => db.walas_kelas.length === 0, 2500), JSON.stringify(db.walas_kelas));
 
   /* ---- Plot pembimbing ---- */
   await buka('#plot');

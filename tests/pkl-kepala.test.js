@@ -10,7 +10,7 @@ test('menu admin memuat semua data layanan, menu pembimbing tidak', () => {
   for (const id of ['ringkasan', 'plot', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'laporan']) assert.ok(admin.includes(id), id);
   const pb = semuaId(K.menuPembimbing());
   assert.deepEqual(pb.filter((i) => ['profil', 'tempat', 'laporan', 'ringkasan', 'plot'].includes(i)), []);
-  assert.deepEqual(pb, ['beranda', 'tabel']);
+  assert.deepEqual(pb, ['beranda', 'progres', 'tabel']);
 });
 test('setiap item menu punya id unik, label, dan tautan di bawah /PKL/', () => {
   for (const menu of [K.menuAdmin(), K.menuPembimbing()]) {
@@ -44,3 +44,21 @@ test('itemAktif di halaman tabel menyalakan Tabel kontrol untuk pembimbing maupu
     assert.equal(K.itemAktif(peran, { pathname: '/PKL/pembimbing/tabel/', search: '', hash: '' }), 'tabel');
   }
 });
+
+test('Progres PKL ada di menu pembimbing dan admin; Wali kelas hanya di menu admin', () => {
+  for (const menu of [K.menuAdmin(), K.menuPembimbing()]) {
+    const item = menu.flatMap((g) => g.item).find((i) => i.id === 'progres');
+    assert.ok(item);
+    assert.equal(item.href, '/PKL/pembimbing/progres/');
+  }
+  const walas = K.menuAdmin().flatMap((g) => g.item).find((i) => i.id === 'walas');
+  assert.equal(walas.href, '/PKL/admin/#walas');
+  assert.equal(semuaId(K.menuPembimbing()).includes('walas'), false);
+});
+test('itemAktif di halaman progres menyalakan Progres PKL untuk pembimbing maupun admin', () => {
+  for (const peran of ['pembimbing', 'admin']) {
+    assert.equal(K.itemAktif(peran, { pathname: '/PKL/pembimbing/progres/', search: '', hash: '' }), 'progres');
+  }
+  assert.equal(K.itemAktif('admin', { pathname: '/PKL/admin/', search: '', hash: '#walas' }), 'walas');
+});
+
