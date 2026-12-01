@@ -36,8 +36,7 @@
 
   /* ---------- Menu per peran (bagian murni, bisa diuji) ---------- */
   /* Tabel kontrol semua murid: dilihat pembimbing dan panitia, diubah hanya oleh pembimbing murid itu. */
-  /* Progres PKL: hanya penerjunan, monitoring, penarikan. Pembimbing: murid bimbingan (+ kelas yang diwalasi); admin: semua. */
-  var ITEM_PROGRES = { id: 'progres', label: 'Progres PKL', ikon: 'kunjungan', href: '/PKL/pembimbing/progres/' };
+  /* Progres kelas (khusus wali kelas): tiga tahap kunjungan murid di kelas yang diwalasi. Murid bimbingan dan semua murid (admin) sudah ada di Tabel monitoring. */
   /* Wali kelas: fitur tersendiri (grup menu sendiri) yang hanya muncul bagi pembimbing yang ditetapkan superadmin. */
   var ITEM_PROGRES_KELAS = { id: 'progres-kelas', label: 'Progres kelas', ikon: 'murid', href: '/PKL/pembimbing/progres/?sebagai=walas' };
   var ITEM_TABEL = { id: 'tabel', label: 'Tabel monitoring', ikon: 'tabel', href: '/PKL/pembimbing/tabel/' };
@@ -48,7 +47,7 @@
     };
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
-      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat'), ITEM_PROGRES, ITEM_TABEL] },
+      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat'), ITEM_TABEL] },
       { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Wali kelas', 'akun'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
       { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('ekspor', 'Ekspor PDF', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
       { judul: 'Data layanan', item: [
@@ -63,7 +62,6 @@
     var menu = [
       { judul: 'Bimbingan saya', item: [
         { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' },
-        ITEM_PROGRES,
         ITEM_TABEL
       ] }
     ];
@@ -76,7 +74,7 @@
     var path = lok.pathname || '';
     if (path.indexOf('/PKL/pembimbing/tabel') === 0) return 'tabel';
     if (path.indexOf('/PKL/pembimbing/progres') === 0) {
-      return peran !== 'admin' && /(^|[?&])sebagai=walas(&|$)/.test(String(lok.search || '')) ? 'progres-kelas' : 'progres';
+      return peran === 'admin' ? 'tabel' : 'progres-kelas';
     }
     if (peran === 'admin' && path.indexOf('/PKL/admin/') === 0) {
       var h = String(lok.hash || '').replace('#', '');

@@ -15,7 +15,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const siap = await tunggu(() => d.getElementById('memuat').hidden === true, 4000);
   cek('beranda selesai memuat (shimmer hilang)', siap);
   cek('tidak ada galat JavaScript saat memuat', galat.length === 0, galat.join(' || '));
-  cek('sidebar terisi menu pembimbing (Beranda, Progres PKL, Tabel kontrol)', !!d.querySelector('#rel[data-siap] .rel__item') && d.querySelectorAll('#rel .rel__item').length === 3, d.querySelectorAll('#rel .rel__item').length);
+  cek('sidebar terisi menu pembimbing (Beranda, Tabel monitoring)', !!d.querySelector('#rel[data-siap] .rel__item') && d.querySelectorAll('#rel .rel__item').length === 2, d.querySelectorAll('#rel .rel__item').length);
   cek('sapaan memakai nama pendek guru', /Halo, Sumirah/.test(d.getElementById('h-sapa').textContent), d.getElementById('h-sapa').textContent);
   cek('kepala (banner) tampil setelah masuk', d.getElementById('kepala').hidden === false);
   const strip = [...d.querySelectorAll('#strip .strip__sel')].map((x) => x.textContent.replace(/\s+/g, ' ').trim());

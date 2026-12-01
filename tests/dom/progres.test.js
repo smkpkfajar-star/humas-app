@@ -39,7 +39,7 @@ const kunjunganBaru = { tanggal: '2026-12-10', jenis: 'monitoring', kehadiran: '
   cek('saring kelas', nama(d).join(',') === 'Andi', nama(d).join(','));
   d.getElementById('f-reset').click();
   cek('Atur ulang memulihkan 3 baris', nama(d).length === 3 && d.getElementById('f-reset').disabled === true);
-  cek('menu Progres PKL ada dan aktif di sidebar', d.querySelector('#rel .rel__item--aktif') && /Progres PKL/.test(d.querySelector('#rel .rel__item--aktif').textContent));
+  cek('menu Progres PKL tidak ada lagi (sudah di Tabel monitoring); pembimbing biasa tidak punya Progres kelas', ![...d.querySelectorAll('#rel .rel__item')].some((x) => /Progres/.test(x.textContent)));
   cek('tidak ada galat JavaScript (pembimbing biasa)', galat.length === 0, galat.join(' || '));
 
   /* ---------- sekali muat: tidak meminta Supabase berulang ---------- */
