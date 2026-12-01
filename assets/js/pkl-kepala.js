@@ -150,6 +150,7 @@
     var lama = document.querySelector('header.top');
     if (lama) lama.hidden = true;
     document.body.classList.add('panel-aktif');
+    document.documentElement.classList.remove('panel-awal');
 
     var rel = el('aside', 'rel rel--memuat');
     rel.id = 'rel';

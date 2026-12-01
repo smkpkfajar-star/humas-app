@@ -2135,3 +2135,10 @@ dialog.dlg :is(.tombol, input, select, textarea, .field__input, .tdudi__pesan--o
   table.tabel--kartu:not(#tabel-kontrol) td.tabel__cek { justify-content: flex-start; }
   table.tabel--kartu:not(#tabel-kontrol) td.tabel__cek::before { content: none; }
 }
+
+/* Anti-kedip: sebelum kerangka panel dipasang JS, header lama dan isi halaman disembunyikan (bukan ditampilkan lalu berpindah). */
+html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { visibility: hidden; }
+/* Beranda: spanduk sapaan langsung tampil; kerangka kepala shimmer tidak lagi ikut (hindari dua kepala bersamaan). */
+#kepala + .memuat .memuat__kepala { display: none; }
+#kepala .banner__teks { min-height: 4.2em; }
+#kepala #ringkas-teks:empty::before { content: '\00a0'; }

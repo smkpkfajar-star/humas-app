@@ -21,6 +21,7 @@
     <script src="/assets/js/pkl-auth.js"></script>
     <script src="/assets/js/pkl-cache.js"></script>
     <script src="/assets/js/pkl-data.js"></script>
+    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl-kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
 </head>
 
 <body>
@@ -56,7 +57,7 @@
         <p class="kabar" id="kabar" role="status" hidden></p>
 
         <section class="beranda" aria-labelledby="h-sapa">
-            <header class="beranda__kepala banner banner--aksi" id="kepala" hidden>
+            <header class="beranda__kepala banner banner--aksi" id="kepala">
 <div class="banner__teks">
                 <p class="beranda__tanggal" id="tanggal-hari"></p>
                 <h1 id="h-sapa" class="section-title">Halo</h1>
