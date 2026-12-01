@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Beranda Pembimbing — Layanan PKL</title>
-    <meta name="description" content="Tugas kunjungan PKL untuk pembimbing SMK Tamansiswa Jetis.">
+    <title>Pembimbing — Layanan PKL</title>
+    <meta name="description" content="Halaman pembimbing PKL SMK Tamansiswa Jetis (sedang disusun ulang).">
     <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
@@ -15,13 +15,9 @@
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="/assets/css/portal.css">
-    <link rel="stylesheet" href="/assets/css/animasi.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/assets/js/supabase-config.js"></script>
     <script src="/assets/js/pkl-auth.js"></script>
-    <script src="/assets/js/pkl-cache.js"></script>
-    <script src="/assets/js/pkl-data.js"></script>
-    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl-kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
 </head>
 
 <body>
@@ -34,114 +30,26 @@
                     <span class="top__sub">SMK Tamansiswa Jetis</span>
                 </span>
             </a>
-            <div class="user-chip" id="user-chip" hidden>
-                <span class="user-chip__avatar" data-user-initial aria-hidden="true">?</span>
-                <span class="user-chip__text">
-                    <span class="user-chip__name" data-user-name>—</span>
-                    <span class="user-chip__role" data-user-role>—</span>
-                </span>
-                <button type="button" class="btn-out" data-action="keluar" aria-label="Keluar dari Layanan PKL">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-                    <span>Keluar</span>
-                </button>
-            </div>
-            <a class="top__back" href="/PKL/" aria-label="Kembali ke Layanan PKL">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-                <span>Layanan PKL</span>
-            </a>
+            <button type="button" class="tombol" id="btn-keluar" hidden>Keluar</button>
         </div>
     </header>
 
     <main class="wrap">
-        <p class="form-error" id="galat" role="alert" hidden></p>
-        <p class="kabar" id="kabar" role="status" hidden></p>
-
-        <section class="beranda" aria-labelledby="h-sapa">
-            <header class="beranda__kepala banner banner--aksi" id="kepala">
-<div class="banner__teks">
-                <p class="beranda__tanggal" id="tanggal-hari"></p>
-                <h1 id="h-sapa" class="section-title">Halo</h1>
-                <p class="admin-sub" id="ringkas-teks"></p>
-</div>
-<div class="banner__tindakan"><button type="button" class="tombol tombol--pdf" id="pdf-halaman" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Unduh PDF</span></button></div>
-</header>
-
-            <div class="memuat" id="memuat">
-                <div class="memuat__kepala" aria-hidden="true"><span class="skel skel--teks skel--w20"></span><span class="skel skel--judul"></span><span class="skel skel--teks skel--w40"></span></div>
-                <div class="strip strip--memuat" aria-hidden="true"><div class="strip__sel"><span class="skel skel--teks"></span><span class="skel skel--angka"></span></div><div class="strip__sel"><span class="skel skel--teks"></span><span class="skel skel--angka"></span></div><div class="strip__sel"><span class="skel skel--teks"></span><span class="skel skel--angka"></span></div><div class="strip__sel"><span class="skel skel--teks"></span><span class="skel skel--angka"></span></div></div>
-                <span class="skel skel--subjudul" aria-hidden="true"></span>
-                <div class="memuat__kartu-daftar" aria-hidden="true"><div class="skel-kartu"><div class="skel-kartu__atas"><div class="skel-kartu__judul"><span class="skel skel--teks skel--w60 skel--tebal"></span><span class="skel skel--teks skel--w80"></span></div><span class="skel skel--chip"></span></div><span class="skel skel--status"></span><div class="skel-kartu__pil"><span class="skel skel--pil"></span><span class="skel skel--pil"></span><span class="skel skel--pil"></span></div><span class="skel skel--kontak"></span><span class="skel skel--tombol"></span></div><div class="skel-kartu"><div class="skel-kartu__atas"><div class="skel-kartu__judul"><span class="skel skel--teks skel--w60 skel--tebal"></span><span class="skel skel--teks skel--w80"></span></div><span class="skel skel--chip"></span></div><span class="skel skel--status"></span><div class="skel-kartu__pil"><span class="skel skel--pil"></span><span class="skel skel--pil"></span><span class="skel skel--pil"></span></div><span class="skel skel--kontak"></span><span class="skel skel--tombol"></span></div></div>
-                <span class="sr-only" role="status">Memuat data</span>
-            </div>
-
-            <dl class="strip" id="strip" hidden></dl>
-
-            <div class="beranda__peringatan">
-                <details class="beranda__tanggapan" id="tanggapan" hidden>
-                    <summary id="tanggapan-judul"></summary>
-                    <ul class="perhatian-daftar tanggapan-daftar" id="tanggapan-daftar"></ul>
-                    <button type="button" class="tombol tombol--kecil" id="tanggapan-baca">Tandai sudah dibaca</button>
-                </details>
-
-                <details class="beranda__perhatian" id="perhatian" hidden>
-                    <summary id="perhatian-judul"></summary>
-                    <ul class="perhatian-daftar" id="perhatian-daftar"></ul>
-                </details>
-            </div>
-
-            <div class="notice" id="kosong" role="status" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                <div>
-                    <strong>Belum ada murid bimbingan</strong>
-                    <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
-                </div>
-            </div>
-
-            <h2 class="beranda__judul" id="judul-tugas" hidden></h2>
-            <div class="tugas-daftar" id="tugas" aria-live="polite"></div>
-
-            <details class="beres" id="beres" hidden>
-                <summary id="beres-judul"></summary>
-                <div class="tugas-daftar" id="beres-daftar"></div>
-            </details>
-
-            <section class="walas-kelas" id="walas" aria-labelledby="judul-walas" hidden>
-                <div class="walas-kelas__kepala">
-                    <h2 class="beranda__judul" id="judul-walas"></h2>
-                    <button type="button" class="link-btn" id="walas-muat">Muat ulang</button>
-                </div>
-                <p class="form-error" id="walas-galat" role="alert" hidden></p>
-                <div class="tugas-daftar" id="walas-daftar"></div>
-            </section>
+        <section class="section">
+            <h1 class="section-title">Halaman pembimbing</h1>
+            <p class="section-note" id="pesan">Halaman ini sedang disusun ulang. Mohon tunggu kabar dari Humas.</p>
         </section>
     </main>
 
-    <footer class="foot">
-        <div class="wrap foot__inner">
-            <div class="credit">
-                <span class="credit__label">Dibuat oleh</span>
-                <ul class="credit__list">
-                    <li>Jurusan DKV</li>
-                    <li>Jurusan RPL</li>
-                    <li>Humas</li>
-                </ul>
-            </div>
-            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
-        </div>
-    </footer>
-
-    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
-    <script src="/assets/js/animasi.js"></script>
-    <script src="/assets/js/pkl-monitor.js"></script>
-    <script src="/assets/js/pkl-kontrol.js"></script>
-    <script src="/assets/js/pkl-draf.js"></script>
-    <script src="/assets/js/pkl-catat.js"></script>
-    <script src="/assets/js/pkl-tautan-dudi.js"></script>
-    <script src="/assets/js/pkl-kepala.js"></script>
-    <script src="/assets/js/pkl-saring.js"></script>
-    <script src="/assets/js/pkl-walas.js"></script>
-    <script src="/assets/js/pkl-laporan.js"></script>
-    <script src="/assets/js/pkl-beranda.js"></script>
+    <script>
+        PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
+            var nama = String(profil.nama || '').split(',')[0].trim();
+            if (nama) document.getElementById('pesan').textContent = 'Halo, ' + nama + '. Halaman ini sedang disusun ulang. Mohon tunggu kabar dari Humas.';
+            var b = document.getElementById('btn-keluar');
+            b.hidden = false;
+            b.addEventListener('click', function () { PKLAuth.keluar().then(function () { location.href = '/PKL/masuk/'; }); });
+        });
+    </script>
 </body>
 
 </html>
