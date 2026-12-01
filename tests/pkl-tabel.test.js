@@ -316,3 +316,32 @@ test('PDF dengan tab status: kolom Rincian, subjudul dan teks sel', () => {
   const i = sp.kepala.indexOf('Progres monitoring');
   assert.match(sp.baris.find((r) => r[0] === 'Andi')[i], /^Monitoring 2 dari 8 · Terakhir 10\/12\/2026 \(31 hari lalu\) · Terlambat · Berikutnya: /);
 });
+
+/* ---------- jadwal aktif hari ini ---------- */
+const murid = (o) => Object.assign({ penerjunan_tgl: null, penarikan_tgl: null, tahap: 'belum', monitoring_jumlah: 0 }, o);
+const W = (jenis, mulai, selesai, urutan) => ({ jenis, urutan: urutan || 0, mulai, selesai });
+
+test('perluSekarang: penerjunan aktif -> yang belum diterjunkan (atau diterjunkan dalam jadwal itu)', () => {
+  const aktif = [W('penerjunan', '2026-11-23', '2026-11-30')];
+  assert.equal(T.perluSekarang(murid({}), aktif), true);
+  assert.equal(T.perluSekarang(murid({ penerjunan_tgl: '2026-11-25', tahap: 'monitoring' }), aktif), true, 'diterjunkan dalam jadwal: tampil sebagai sudah dikerjakan');
+  assert.equal(T.perluSekarang(murid({ penerjunan_tgl: '2026-10-01', tahap: 'monitoring' }), aktif), false, 'diterjunkan jauh sebelumnya: tidak relevan');
+  assert.equal(T.perluSekarang(murid({ penerjunan_tgl: '2026-10-01', penarikan_tgl: '2027-05-01', tahap: 'selesai' }), aktif), false);
+});
+
+test('perluSekarang: monitoring aktif -> yang sudah diterjunkan dan belum ditarik', () => {
+  const aktif = [W('monitoring', '2027-01-04', '2027-01-31', 2)];
+  assert.equal(T.perluSekarang(murid({ penerjunan_tgl: '2026-11-25', tahap: 'monitoring', monitoring_jumlah: 1 }), aktif), true);
+  assert.equal(T.perluSekarang(murid({}), aktif), false, 'belum diterjunkan');
+  assert.equal(T.perluSekarang(murid({ penerjunan_tgl: '2026-11-25', penarikan_tgl: '2027-01-02', tahap: 'selesai' }), aktif), false, 'sudah ditarik');
+});
+
+test('perluSekarang: penarikan aktif -> yang belum ditarik (atau ditarik dalam jadwal itu); banyak jadwal digabung', () => {
+  const tarik = [W('penarikan', '2027-05-10', '2027-05-23')];
+  assert.equal(T.perluSekarang(murid({ penerjunan_tgl: '2026-11-25', tahap: 'monitoring' }), tarik), true);
+  assert.equal(T.perluSekarang(murid({ penerjunan_tgl: '2026-11-25', penarikan_tgl: '2027-05-12', tahap: 'selesai' }), tarik), true);
+  assert.equal(T.perluSekarang(murid({ penerjunan_tgl: '2026-11-25', penarikan_tgl: '2027-04-01', tahap: 'selesai' }), tarik), false);
+  assert.equal(T.perluSekarang(murid({}), tarik), false, 'belum diterjunkan tidak bisa ditarik');
+  assert.equal(T.perluSekarang(murid({}), [W('monitoring', '2027-01-04', '2027-01-31', 1), W('penerjunan', '2026-11-23', '2026-11-30')]), true, 'salah satu jadwal cocok');
+  assert.equal(T.perluSekarang(murid({}), []), false);
+});

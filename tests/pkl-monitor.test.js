@@ -274,3 +274,21 @@ test('validasiKunjungan: tanpa aturan jadwal tidak diperiksa', () => {
   assert.ok(!M.validasiKunjungan(masukan('penerjunan', '2027-03-01'), '2027-06-30').galat.tanggal);
   M.aturPeriode({ ...bawaan, jadwal: {} });
 });
+
+test('jadwalAktif: jadwal yang sedang berlangsung, yang berikutnya, dan penamaannya', () => {
+  M.aturPeriode({ ...bawaan, jadwal: JADWAL });
+  let r = M.jadwalAktif('2026-11-25');
+  assert.equal(r.ada, true);
+  assert.deepEqual(r.aktif.map(M.namaJadwal), ['Penerjunan']);
+  assert.deepEqual([r.berikut.jenis, r.berikut.urutan, r.berikut.mulai], ['monitoring', 1, '2026-12-07']);
+  r = M.jadwalAktif('2027-01-10');
+  assert.deepEqual(r.aktif.map(M.namaJadwal), ['Monitoring ke-2']);
+  assert.equal(r.berikut.jenis, 'penarikan');
+  r = M.jadwalAktif('2026-12-01');
+  assert.deepEqual(r.aktif, [], 'di antara jadwal: tidak ada yang aktif');
+  assert.equal(M.namaJadwal(r.berikut), 'Monitoring ke-1');
+  r = M.jadwalAktif('2027-06-01');
+  assert.deepEqual([r.aktif.length, r.berikut], [0, null]);
+  M.aturPeriode({ ...bawaan, jadwal: {} });
+  assert.deepEqual(M.jadwalAktif('2026-12-01'), { ada: false, aktif: [], berikut: null });
+});

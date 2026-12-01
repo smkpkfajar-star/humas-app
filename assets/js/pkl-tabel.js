@@ -220,6 +220,22 @@
     return hasil;
   }
 
+  /**
+   * Apakah murid relevan untuk jadwal yang sedang aktif (aktif: [{jenis, urutan, mulai, selesai}]).
+   * Penerjunan aktif: yang belum diterjunkan (atau diterjunkan dalam jadwal itu).
+   * Monitoring aktif: yang sudah diterjunkan dan belum ditarik.
+   * Penarikan aktif: yang sudah diterjunkan dan belum ditarik (atau ditarik dalam jadwal itu).
+   */
+  function perluSekarang(b, aktif) {
+    var dalam = function (tgl, w) { var t = tgl ? String(tgl).slice(0, 10) : ''; return !!t && t >= w.mulai && t <= w.selesai; };
+    return (aktif || []).some(function (w) {
+      var diterjunkan = !!b.penerjunan_tgl, ditarik = b.tahap === 'selesai';
+      if (w.jenis === 'penerjunan') return !diterjunkan || dalam(b.penerjunan_tgl, w);
+      if (w.jenis === 'penarikan') return (diterjunkan && !ditarik) || dalam(b.penarikan_tgl, w);
+      return diterjunkan && !ditarik;
+    });
+  }
+
   /** Isi kolom "Rincian" menurut tab status: { utama, sub: [teks], telat: bool }. */
   function rincian(b, tahap) {
     var n = b.monitoring_jumlah, maks = b.monitoring_maks;
@@ -278,6 +294,7 @@
     }
     var info = [];
     if (o.pembimbing) info.push('Pembimbing: ' + o.pembimbing);
+    if (o.jadwalInfo) info.push(o.jadwalInfo);
     if (o.syarat) info.push('Penyaring: ' + o.syarat);
     info.push('Menampilkan ' + daftar.length + ' dari ' + o.jumlahSemua + ' murid' + (tab === 'monitoring' && o.urut ? ' · urutan: ' + o.urut : '') + '.');
     var posisi = function (k) { for (var i = 0; i < kolom.length; i++) if (kolom[i].k === k) return i; return undefined; };
@@ -302,7 +319,7 @@
   var api = {
     KOLOM_MONITORING: KOLOM_MONITORING, KOLOM_BERKAS: KOLOM_BERKAS, OPSI_TINDAK_MONITORING: OPSI_TINDAK_MONITORING, OPSI_TINDAK_BERKAS: OPSI_TINDAK_BERKAS,
     OPSI_URUT: OPSI_URUT, LABEL_TAHAP: LABEL_TAHAP, STATUS_KOSONG: STATUS_KOSONG, BATAS_HARI: BATAS_HARI,
-    teksPdf: teksPdf, spesifikasiPdf: spesifikasiPdf, rincian: rincian, LABEL_TAB_TAHAP: LABEL_TAB_TAHAP, bolehUbah: bolehUbah, selisihHari: selisihHari, berikutnya: berikutnya, gabung: gabung, saring: saring, urutkan: urutkan,
+    teksPdf: teksPdf, spesifikasiPdf: spesifikasiPdf, rincian: rincian, perluSekarang: perluSekarang, LABEL_TAB_TAHAP: LABEL_TAB_TAHAP, bolehUbah: bolehUbah, selisihHari: selisihHari, berikutnya: berikutnya, gabung: gabung, saring: saring, urutkan: urutkan,
     hitungMonitoring: hitungMonitoring, adaSaring: adaSaring, kolomUntuk: kolomUntuk, teksHariLalu: teksHariLalu,
     opsiKelas: opsiKelas, opsiPembimbing: opsiPembimbing, tglId: tglId
   };
@@ -496,12 +513,28 @@
     st.hidden = !baris.length;
   }
 
+  /** Teks jadwal aktif hari ini untuk pengumuman di atas tabel. */
+  function teksJadwal(ja, hari) {
+    var f = function (t) { return tglId(t).slice(0, 5); };
+    var nama = root.PKLMonitor.namaJadwal;
+    if (ja.aktif.length) return 'Jadwal aktif hari ini: ' + ja.aktif.map(function (w) { return nama(w) + ' (' + f(w.mulai) + '–' + f(w.selesai) + ')'; }).join(', ') + '.';
+    return 'Tidak ada jadwal kunjungan yang aktif hari ini.' + (ja.berikut ? ' Berikutnya: ' + nama(ja.berikut) + ' mulai ' + tglId(ja.berikut.mulai) + '.' : '');
+  }
+
+  /** Murid yang dasar tampilannya: seluruh murid, atau hanya yang relevan dengan jadwal aktif hari ini (tab Monitoring). */
+  function dasarTampil() {
+    var ja = tab === 'monitoring' && kunjunganAda && root.PKLMonitor ? root.PKLMonitor.jadwalAktif(hariIniLokal()) : null;
+    var tersedia = !!(ja && ja.ada);
+    var pakai = tersedia && $('f-aktif').checked;
+    return { ja: ja, tersedia: tersedia, pakai: pakai, daftar: pakai ? baris.filter(function (b) { return perluSekarang(b, ja.aktif); }) : baris };
+  }
+
   /** Tab status: tampil hanya di tab Monitoring bila data kunjungan ada; jumlah mengikuti penyaring lain. */
-  function gambarTabTahap(syarat) {
+  function gambarTabTahap(syarat, dasar) {
     var wadah = $('tabs-tahap');
     wadah.hidden = tab === 'berkas' || !kunjunganAda;
     if (wadah.hidden) return;
-    var tanpaTahap = saring(baris, Object.assign({}, syarat, { tahap: '' }));
+    var tanpaTahap = saring(dasar.daftar, Object.assign({}, syarat, { tahap: '' }));
     var hitung = { '': tanpaTahap.length, belum: 0, monitoring: 0, selesai: 0 };
     tanpaTahap.forEach(function (b) { if (hitung[b.tahap] != null) hitung[b.tahap]++; });
     [].forEach.call(wadah.querySelectorAll('[role="tab"]'), function (b) {
@@ -515,9 +548,13 @@
 
   function gambar() {
     var syarat = syaratSaring();
-    var daftar = urutkan(saring(baris, syarat), $('f-urut').value);
+    var dasar = dasarTampil();
+    var daftar = urutkan(saring(dasar.daftar, syarat), $('f-urut').value);
     var kolom = kolomUntuk(tab, profilSaya.peran, kunjunganAda ? syarat.tahap : '');
-    gambarTabTahap(syarat);
+    $('f-aktif-wadah').hidden = !dasar.tersedia;
+    $('jadwal-aktif').hidden = !dasar.tersedia;
+    if (dasar.tersedia) $('jadwal-aktif').textContent = teksJadwal(dasar.ja, hariIniLokal()) + (dasar.pakai ? ' Menampilkan murid yang relevan dengan jadwal itu.' : ' Semua murid ditampilkan.');
+    gambarTabTahap(syarat, dasar);
     var t = $('tabel-kontrol');
     t.textContent = '';
     t.appendChild(el('caption', 'sr-only', tab === 'berkas' ? 'Berkas penerjunan murid PKL' : 'Monitoring murid PKL'));
@@ -554,7 +591,7 @@
 
     var milikSendiri = profilSaya.peran === 'pembimbing';
     var h = hitungMonitoring(daftar);
-    var ringkas = 'Menampilkan ' + daftar.length + ' dari ' + baris.length + (milikSendiri ? ' murid bimbingan Anda' : ' murid');
+    var ringkas = 'Menampilkan ' + daftar.length + ' dari ' + baris.length + (milikSendiri ? ' murid bimbingan Anda' : ' murid') + (dasar.pakai ? ' (sesuai jadwal aktif)' : '');
     if (tab === 'monitoring' && kunjunganAda) ringkas += ' · ' + h.terlambat + ' terlambat dikunjungi';
     $('ringkas').textContent = ringkas + '.';
     $('kosong').hidden = daftar.length > 0 || !baris.length;
@@ -697,12 +734,13 @@
   function ambilPdf() {
     var L = root.PKLLaporan;
     var hari = L.hariIniLokal();
-    var daftar = urutkan(saring(baris, syaratSaring()), $('f-urut').value);
+    var dasarPdf = dasarTampil();
+    var daftar = urutkan(saring(dasarPdf.daftar, syaratSaring()), $('f-urut').value);
     var pembimbing = profilSaya.peran === 'pembimbing';
     var periode = root.PKLData.muatPeriode ? root.PKLData.muatPeriode().catch(function () { return null; }) : Promise.resolve(null);
     return periode.then(function (p) {
       return {
-        spec: spesifikasiPdf(daftar, { tab: tab, tahap: kunjunganAda ? $('f-tahap').value : '', peran: profilSaya.peran, kunjunganAda: kunjunganAda, syarat: teksSyarat(), jumlahSemua: baris.length, urut: pilihTeks('f-urut'), pembimbing: pembimbing ? profilSaya.nama : '' }),
+        spec: spesifikasiPdf(daftar, { tab: tab, tahap: kunjunganAda ? $('f-tahap').value : '', peran: profilSaya.peran, kunjunganAda: kunjunganAda, jadwalInfo: dasarPdf.tersedia ? teksJadwal(dasarPdf.ja, hari) + (dasarPdf.pakai ? ' Hanya murid yang relevan dengan jadwal itu.' : ' Semua murid disertakan.') : '', syarat: teksSyarat(), jumlahSemua: baris.length, urut: pilihTeks('f-urut'), pembimbing: pembimbing ? profilSaya.nama : '' }),
         opsi: { hariIni: hari, periode: L.periodeDari(p), oleh: profilSaya.nama, pengesahan: pembimbing ? L.pengesahanPembimbing(profilSaya.nama, hari) : undefined }
       };
     });
@@ -710,7 +748,7 @@
   if (root.PKLLaporan) root.PKLLaporan.hubungkanTombol($('pdf-halaman'), ambilPdf, pesanPdf);
 
   $('cari').addEventListener('input', gambar);
-  ['f-kelas', 'f-tahap', 'f-tindak', 'f-pembimbing', 'f-urut'].forEach(function (id) { $(id).addEventListener('change', gambar); });
+  ['f-kelas', 'f-tahap', 'f-tindak', 'f-pembimbing', 'f-urut', 'f-aktif'].forEach(function (id) { $(id).addEventListener('change', gambar); });
   $('f-reset').addEventListener('click', aturUlang);
   [].forEach.call(document.querySelectorAll('#tabs-tahap [role="tab"]'), function (b) {
     b.addEventListener('click', function () { $('f-tahap').value = b.getAttribute('data-tahap'); gambar(); });

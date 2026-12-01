@@ -112,6 +112,24 @@
     return w ? { mulai: w.mulai, selesai: w.selesai, khusus: true } : { mulai: periode.mulai, selesai: periode.selesai, khusus: false };
   }
 
+  /**
+   * Jadwal yang diatur superadmin pada tanggal tertentu: { ada, aktif: [{jenis, urutan, mulai, selesai}], berikut }.
+   * ada=false bila belum ada jadwal sama sekali; berikut = jadwal terdekat yang belum dibuka.
+   */
+  function jadwalAktif(hariIni) {
+    var daftar = [];
+    var tambah = function (jenis, urutan, w) { if (w) daftar.push({ jenis: jenis, urutan: urutan, mulai: w.mulai, selesai: w.selesai }); };
+    tambah('penerjunan', 0, jadwal.penerjunan);
+    for (var n = 1; n <= periode.maks - 2; n++) tambah('monitoring', n, jadwalMon[n]);
+    tambah('penarikan', 0, jadwal.penarikan);
+    var aktif = daftar.filter(function (w) { return w.mulai <= hariIni && hariIni <= w.selesai; });
+    var berikut = daftar.filter(function (w) { return w.mulai > hariIni; }).sort(function (a, b) { return a.mulai < b.mulai ? -1 : a.mulai > b.mulai ? 1 : 0; })[0] || null;
+    return { ada: daftar.length > 0, aktif: aktif, berikut: berikut };
+  }
+
+  /** Nama jadwal untuk ditampilkan: "Penerjunan", "Monitoring ke-2", "Penarikan". */
+  function namaJadwal(w) { return (labelJenis(w.jenis) || '') + (w.urutan ? ' ke-' + w.urutan : ''); }
+
   /** Monitoring ke-berapa bila dicatat pada tanggal itu (menurut urutan tanggal, sama seperti database). */
   function urutanMonitoring(kunjungan, tanggal, kecualiId) {
     var n = 1;
@@ -307,7 +325,7 @@
   }
 
   return {
-    JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, jendela: jendela, urutanMonitoring: urutanMonitoring, kuota: kuota,
+    JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, jendela: jendela, jadwalAktif: jadwalAktif, namaJadwal: namaJadwal, urutanMonitoring: urutanMonitoring, kuota: kuota,
     statusTempat: statusTempat, labelBerikutnya: labelBerikutnya, urutkanTugas: urutkanTugas, alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
     kelompokTempat: kelompokTempat, SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
     labelSkala: labelSkala, labelKehadiran: labelKehadiran, perluPerhatian: perluPerhatian,

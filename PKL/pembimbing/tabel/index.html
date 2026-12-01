@@ -84,6 +84,8 @@
                 <button type="button" class="tab-garis" role="tab" data-tahap="selesai" aria-selected="false" tabindex="-1">Sudah dikerjakan <span class="tab-garis__n">0</span></button>
             </div>
 
+            <p class="notice notice--info" id="jadwal-aktif" role="status" hidden></p>
+
             <div id="saring-area">
                 <input type="hidden" id="f-tahap" value="">
                 <div class="saring saring--tabel">
@@ -102,6 +104,10 @@
                             <div class="field__control">
                                 <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
                             </div>
+                        </div>
+                        <div class="field" id="f-aktif-wadah" hidden>
+                            <span class="field__label">Jadwal</span>
+                            <label class="field__cek"><input type="checkbox" id="f-aktif" checked> Hanya jadwal aktif hari ini</label>
                         </div>
                         <div class="field">
                             <label class="field__label" for="f-tindak">Perlu ditindak</label>
@@ -176,6 +182,7 @@
 
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl-monitor.js"></script>
     <script src="/assets/js/pkl-kontrol.js"></script>
     <script src="/assets/js/pkl-saring.js"></script>
     <script src="/assets/js/pkl-walas.js"></script>

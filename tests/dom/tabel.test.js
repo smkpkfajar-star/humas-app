@@ -197,6 +197,44 @@ const c = (r) => sel(r).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
   cek('menu "Tabel monitoring" ada di sidebar', !!d.querySelector('#rel .rel__item[href="/PKL/pembimbing/tabel/"]') && /Tabel monitoring/.test(d.querySelector('#rel .rel__item[href="/PKL/pembimbing/tabel/"]').textContent));
   cek('tidak ada galat JavaScript (admin)', galat.length === 0, galat.join(' || '));
 
+  /* ---------- jadwal aktif hari ini: hanya murid yang relevan ---------- */
+  {
+    const SKRIP_JADWAL = ['assets/js/pkl-monitor.js'].concat(SKRIP);
+    const bukaJadwal = (db2) => bukaHalaman({ file: 'PKL/pembimbing/tabel/index.html', url: URL_TABEL, pengguna: pb(db2, 'g1'), db: db2, skrip: SKRIP_JADWAL });
+    let dbj = buatDb();
+    dbj.pkl_jadwal_monitoring.push({ urutan: 1, mulai: '2026-12-07', selesai: '2026-12-31' }, { urutan: 2, mulai: '2027-01-04', selesai: '2027-01-31' });
+    let rj = await bukaJadwal(dbj);
+    await siap(rj.d);
+    cek('jadwal aktif: hanya murid yang diterjunkan dan belum ditarik (Dewi belum diterjunkan disembunyikan)', nama(rj.d).length === 2 && !nama(rj.d).includes('Dewi') && nama(rj.d).includes('Andi'), nama(rj.d).join(','));
+    cek('pengumuman menyebut jadwal aktif hari ini', /Jadwal aktif hari ini: Monitoring ke-1 \(07\/12–31\/12\)/.test(rj.d.getElementById('jadwal-aktif').textContent), rj.d.getElementById('jadwal-aktif').textContent);
+    cek('keterangan jumlah menyebut "sesuai jadwal aktif" dan total tetap 3', /Menampilkan 2 dari 3 murid bimbingan Anda \(sesuai jadwal aktif\)/.test(rj.d.getElementById('ringkas').textContent), rj.d.getElementById('ringkas').textContent);
+    cek('kotak "Hanya jadwal aktif hari ini" tampil dan tercentang', rj.d.getElementById('f-aktif-wadah').hidden === false && rj.d.getElementById('f-aktif').checked === true);
+    cek('jumlah pada tab status mengikuti jadwal aktif (Semua 2, Belum 0, Berlangsung 2)', ['', 'belum', 'monitoring', 'selesai'].map((v) => rj.d.querySelector('#tabs-tahap [data-tahap="' + v + '"] .tab-garis__n').textContent).join(',') === '2,0,2,0');
+    const kotak = rj.d.getElementById('f-aktif');
+    kotak.checked = false;
+    kotak.dispatchEvent(new rj.w.Event('change', { bubbles: true }));
+    cek('kotak dimatikan: semua murid tampil lagi dan pengumuman tetap ada', nama(rj.d).length === 3 && /Semua murid ditampilkan/.test(rj.d.getElementById('jadwal-aktif').textContent));
+    kotak.checked = true;
+    kotak.dispatchEvent(new rj.w.Event('change', { bubbles: true }));
+    H.tangkapPdf(rj.w);
+    rj.d.getElementById('pdf-halaman').click();
+    await tunggu(() => !!rj.w._pdf, 10000);
+    const gp = H.gabungTeksPdf(rj.w._pdf.doc);
+    cek('PDF mengikuti jadwal aktif: 2 murid dan keterangan jadwal tercetak', gp.includes('Jadwal aktif hari ini: Monitoring ke-1') && gp.includes('Hanya murid yang relevan dengan jadwal itu') && gp.includes('Andi') && !gp.includes('Dewi') && gp.includes('Menampilkan 2 dari 3 murid'), gp.slice(0, 500));
+    /* belum ada jadwal yang aktif hari ini */
+    dbj = buatDb();
+    dbj.pkl_jadwal_monitoring.push({ urutan: 2, mulai: '2027-01-04', selesai: '2027-01-31' });
+    rj = await bukaJadwal(dbj);
+    await siap(rj.d);
+    cek('tidak ada jadwal aktif: tabel kosong dengan pesan dan jadwal berikutnya', nama(rj.d).length === 0 && /Tidak ada jadwal kunjungan yang aktif hari ini\. Berikutnya: Monitoring ke-2 mulai 04\/01\/2027/.test(rj.d.getElementById('jadwal-aktif').textContent) && rj.d.getElementById('kosong').hidden === false, rj.d.getElementById('jadwal-aktif').textContent);
+    /* belum ada jadwal sama sekali: semua murid, tanpa kotak */
+    dbj = buatDb();
+    rj = await bukaJadwal(dbj);
+    await siap(rj.d);
+    cek('tanpa jadwal sama sekali: semua murid tampil, kotak dan pengumuman disembunyikan', nama(rj.d).length === 3 && rj.d.getElementById('f-aktif-wadah').hidden === true && rj.d.getElementById('jadwal-aktif').hidden === true);
+    cek('jadwal aktif: tanpa galat JavaScript', rj.galat.length === 0, rj.galat.join(' || '));
+  }
+
   /* ---------- Unduh PDF: isi sama dengan tabel yang tampil ---------- */
   const has = (teks, ...kata) => kata.every((k) => teks.includes(k));
   const ada = (teks, kata) => teks.some((t) => t.includes(kata));
