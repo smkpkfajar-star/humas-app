@@ -38,6 +38,8 @@
   /* Tabel kontrol semua murid: dilihat pembimbing dan panitia, diubah hanya oleh pembimbing murid itu. */
   /* Progres kelas (khusus wali kelas): tiga tahap kunjungan murid di kelas yang diwalasi. Murid bimbingan dan semua murid (admin) sudah ada di Tabel monitoring. */
   /* Wali kelas: fitur tersendiri (grup menu sendiri) yang hanya muncul bagi pembimbing yang ditetapkan superadmin. */
+  var ITEM_PROGRES_KELAS = { id: 'progres-kelas', label: 'Progres kelas', ikon: 'murid', href: '/PKL/pembimbing/progres/?sebagai=walas' };
+  var ITEM_TABEL = { id: 'tabel', label: 'Tabel monitoring', ikon: 'tabel', href: '/PKL/pembimbing/tabel/' };
 
   function menuAdmin() {
     var d = function (id, label, ikon) {
@@ -45,7 +47,7 @@
     };
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
-      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat')] },
+      { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'kejadian'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'tempat'), ITEM_TABEL] },
       { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Wali kelas', 'akun'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
       { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'laporan'), d('ekspor', 'Ekspor PDF', 'laporan'), d('riwayat', 'Riwayat perubahan', 'jam')] },
       { judul: 'Data layanan', item: [
@@ -55,19 +57,31 @@
     ];
   }
 
-  /** Halaman pembimbing sedang disusun ulang: menu hanya berisi Beranda. */
-  function menuPembimbing() {
-    return [{ judul: 'Pembimbing', item: [{ id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' }] }];
+  /** kelasWalas: daftar kelas yang diwalasi; bila ada, ditambah grup "Wali kelas" yang terpisah dari "Bimbingan saya". */
+  function menuPembimbing(kelasWalas) {
+    var menu = [
+      { judul: 'Bimbingan saya', item: [
+        { id: 'beranda', label: 'Beranda', ikon: 'rumah', href: '/PKL/pembimbing/' },
+        ITEM_TABEL
+      ] }
+    ];
+    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [ITEM_PROGRES_KELAS] });
+    return menu;
   }
 
   /** id item menu yang aktif untuk lokasi {pathname, search, hash} dan peran. */
   function itemAktif(peran, lok) {
     var path = lok.pathname || '';
+    if (path.indexOf('/PKL/pembimbing/tabel') === 0) return 'tabel';
+    if (path.indexOf('/PKL/pembimbing/progres') === 0) {
+      return peran === 'admin' ? 'tabel' : 'progres-kelas';
+    }
     if (peran === 'admin' && path.indexOf('/PKL/admin/') === 0) {
       var h = String(lok.hash || '').replace('#', '');
       return h || 'ringkasan';
     }
-    if (path.indexOf('/PKL/pembimbing') === 0) return peran === 'admin' ? '' : 'beranda';
+    if (path.replace(/\/+$/, '') === '/PKL/pembimbing') return 'beranda';
+    if (path.indexOf('/PKL/pembimbing/') === 0) return peran === 'admin' ? '' : 'beranda';
     return '';
   }
 
