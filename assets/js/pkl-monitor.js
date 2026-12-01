@@ -26,6 +26,8 @@
   ];
   /* Bawaan; nilai sebenarnya dimuat dari tabel pkl_periode (aturPeriode). */
   var periode = { mulai: '2026-11-23', selesai: '2027-05-23', maks: 10 };
+  /* Jadwal per jenis kunjungan (diatur superadmin); null = ikut masa PKL. */
+  var jadwal = { penerjunan: null, monitoring: null, penarikan: null };
   var MAKS_CATATAN = 4000;
   var MAKS_TINDAK = 2000;
 
@@ -83,8 +85,21 @@
     if (tanggalSah(String(p.selesai))) periode.selesai = String(p.selesai);
     var m = Number(p.maks);
     if (Number.isInteger(m) && m >= 3 && m <= 50) periode.maks = m;
+    if (p.jadwal !== undefined) {
+      ['penerjunan', 'monitoring', 'penarikan'].forEach(function (j) {
+        var w = p.jadwal && p.jadwal[j];
+        var ok = w && tanggalSah(String(w.mulai)) && tanggalSah(String(w.selesai)) && String(w.selesai) >= String(w.mulai);
+        jadwal[j] = ok ? { mulai: String(w.mulai), selesai: String(w.selesai) } : null;
+      });
+    }
   }
   function ambilPeriode() { return { mulai: periode.mulai, selesai: periode.selesai, maks: periode.maks }; }
+
+  /** Rentang tanggal yang boleh dipakai untuk satu jenis kunjungan: {mulai, selesai, khusus}. khusus=true bila diatur superadmin. */
+  function jendela(jenis) {
+    var w = jadwal[jenis];
+    return w ? { mulai: w.mulai, selesai: w.selesai, khusus: true } : { mulai: periode.mulai, selesai: periode.selesai, khusus: false };
+  }
 
   function tglId(iso) { var a = String(iso).split('-'); return a[2] + '/' + a[1] + '/' + a[0]; }
 
@@ -207,8 +222,12 @@
     var jenis = String(i.jenis || 'monitoring');
     if (!labelJenis(jenis)) galat.jenis = 'Pilih jenis kunjungan.';
     if (aturan && !galat.tanggal && !galat.jenis) {
+      var jd = jendela(jenis);
+      var nama = (labelJenis(jenis) || '').toLowerCase();
       if (tanggal < periode.mulai) galat.tanggal = 'Tanggal sebelum masa PKL (mulai ' + tglId(periode.mulai) + ').';
       else if (tanggal > periode.selesai) galat.tanggal = 'Tanggal melewati masa PKL (berakhir ' + tglId(periode.selesai) + ').';
+      else if (jd.khusus && tanggal < jd.mulai) galat.tanggal = 'Jadwal ' + nama + ' baru dibuka ' + tglId(jd.mulai) + ' (jadwal ' + tglId(jd.mulai) + ' sampai ' + tglId(jd.selesai) + ').';
+      else if (jd.khusus && tanggal > jd.selesai) galat.tanggal = 'Jadwal ' + nama + ' sudah ditutup ' + tglId(jd.selesai) + ' (jadwal ' + tglId(jd.mulai) + ' sampai ' + tglId(jd.selesai) + ').';
       var alasan = alasanTidakBisa(aturan.kunjungan, jenis, aturan.kecualiId);
       if (alasan) galat.jenis = alasan + '.';
       else if (!galat.tanggal) {
@@ -267,7 +286,7 @@
   }
 
   return {
-    JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, kuota: kuota,
+    JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, jendela: jendela, kuota: kuota,
     statusTempat: statusTempat, labelBerikutnya: labelBerikutnya, urutkanTugas: urutkanTugas, alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
     kelompokTempat: kelompokTempat, SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
     labelSkala: labelSkala, labelKehadiran: labelKehadiran, perluPerhatian: perluPerhatian,

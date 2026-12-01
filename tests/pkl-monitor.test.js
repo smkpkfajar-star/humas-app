@@ -217,3 +217,47 @@ test('urutkanTugas: belum diterjunkan dulu, lalu paling lama tak dikunjungi, sel
   const urut = M.urutkanTugas([sudahBeres, baru, lama, belum]).map((g) => g.kunci);
   assert.deepEqual(urut, ['Belum', 'Lama', 'Baru', 'Beres']);
 });
+
+/* ---------- jadwal per jenis kunjungan (diatur superadmin) ---------- */
+const JADWAL = { penerjunan: { mulai: '2026-11-23', selesai: '2026-11-30' }, monitoring: { mulai: '2026-12-07', selesai: '2027-04-30' }, penarikan: { mulai: '2027-05-10', selesai: '2027-05-23' } };
+const masukan = (jenis, tanggal) => ({ tanggal, jenis, kehadiran: 'hadir', sikap: '3', kesesuaian: 4, catatan: '', tindak_lanjut: '' });
+const cekTgl = (jenis, tanggal) => M.validasiKunjungan(masukan(jenis, tanggal), '2027-06-30', { kunjungan: [] }).galat.tanggal;
+
+test('jendela: tanpa jadwal mengikuti masa PKL; dengan jadwal memakai rentang jenisnya', () => {
+  M.aturPeriode({ ...bawaan, jadwal: {} });
+  assert.deepEqual(M.jendela('monitoring'), { mulai: '2026-11-23', selesai: '2027-05-23', khusus: false });
+  M.aturPeriode({ ...bawaan, jadwal: JADWAL });
+  assert.deepEqual(M.jendela('penerjunan'), { mulai: '2026-11-23', selesai: '2026-11-30', khusus: true });
+  assert.deepEqual(M.jendela('penarikan'), { mulai: '2027-05-10', selesai: '2027-05-23', khusus: true });
+  M.aturPeriode({ ...bawaan, jadwal: {} });
+});
+
+test('aturPeriode: jadwal tidak sah diabaikan; tanpa kunci jadwal tidak mengubahnya', () => {
+  M.aturPeriode({ ...bawaan, jadwal: { penerjunan: { mulai: '2026-12-01', selesai: '2026-11-01' }, monitoring: { mulai: '2026-12-01' }, penarikan: { mulai: 'x', selesai: 'y' } } });
+  assert.deepEqual(['penerjunan', 'monitoring', 'penarikan'].map((j) => M.jendela(j).khusus), [false, false, false]);
+  M.aturPeriode({ ...bawaan, jadwal: JADWAL });
+  M.aturPeriode(bawaan);
+  assert.equal(M.jendela('penerjunan').khusus, true, 'tanpa kunci jadwal, jadwal lama tetap');
+  M.aturPeriode({ ...bawaan, jadwal: null });
+  assert.equal(M.jendela('penerjunan').khusus, false, 'jadwal null mengosongkan');
+});
+
+test('validasiKunjungan: tanggal di luar jadwal jenisnya ditolak, di dalam jadwal diterima', () => {
+  M.aturPeriode({ ...bawaan, jadwal: JADWAL });
+  assert.equal(cekTgl('penerjunan', '2026-11-25'), undefined);
+  assert.match(cekTgl('penerjunan', '2026-12-02'), /Jadwal penerjunan sudah ditutup 30\/11\/2026/);
+  assert.match(cekTgl('monitoring', '2026-11-30'), /Jadwal monitoring baru dibuka 07\/12\/2026/);
+  assert.equal(cekTgl('monitoring', '2027-01-15'), undefined);
+  assert.match(cekTgl('monitoring', '2027-05-15'), /sudah ditutup 30\/04\/2027/);
+  assert.match(cekTgl('penarikan', '2027-05-01'), /baru dibuka 10\/05\/2027/);
+  assert.equal(cekTgl('penarikan', '2027-05-20'), undefined);
+  assert.match(cekTgl('penarikan', '2027-05-30'), /masa PKL/, 'masa PKL tetap batas terluar');
+  M.aturPeriode({ ...bawaan, jadwal: {} });
+});
+
+test('validasiKunjungan: jenis tanpa jadwal bebas dalam masa PKL; tanpa aturan jadwal tidak diperiksa', () => {
+  M.aturPeriode({ ...bawaan, jadwal: { penerjunan: JADWAL.penerjunan } });
+  assert.equal(cekTgl('monitoring', '2027-03-01'), undefined);
+  assert.ok(!M.validasiKunjungan(masukan('penerjunan', '2027-03-01'), '2027-06-30').galat.tanggal, 'tanpa aturan: tidak diperiksa');
+  M.aturPeriode({ ...bawaan, jadwal: {} });
+});

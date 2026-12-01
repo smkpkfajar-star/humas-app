@@ -205,6 +205,30 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   d.getElementById('form-pengaturan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
   cek('pengaturan tersimpan', await tunggu(() => db.pkl_periode[0].maks_kunjungan === 12, 2500), db.pkl_periode[0].maks_kunjungan);
 
+  /* ---- Jadwal kunjungan ---- */
+  const isiTgl = (id, v) => ketik(w, d.getElementById(id), v);
+  const kirimPengaturan = () => d.getElementById('form-pengaturan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  cek('Jadwal: tiga rentang kosong secara bawaan (ikut masa PKL)', ['penerjunan', 'monitoring', 'penarikan'].every((j) => d.getElementById('j-' + j + '-mulai').value === '' && d.getElementById('j-' + j + '-selesai').value === ''));
+  isiTgl('j-penerjunan-mulai', '2026-11-23');
+  kirimPengaturan();
+  cek('Jadwal: hanya satu tanggal diisi ditolak dengan pesan jelas', /isi kedua tanggal/.test(d.getElementById('p-galat').textContent) && db.pkl_periode[0].jadwal_penerjunan_mulai === null, d.getElementById('p-galat').textContent);
+  isiTgl('j-penerjunan-selesai', '2026-11-20');
+  kirimPengaturan();
+  cek('Jadwal: tanggal terbalik ditolak', /tidak boleh sebelum/.test(d.getElementById('p-galat').textContent));
+  isiTgl('j-penerjunan-selesai', '2027-06-30');
+  kirimPengaturan();
+  cek('Jadwal: di luar masa PKL ditolak', /dalam masa PKL/.test(d.getElementById('p-galat').textContent));
+  isiTgl('j-penerjunan-mulai', '2026-11-23'); isiTgl('j-penerjunan-selesai', '2026-11-30');
+  isiTgl('j-monitoring-mulai', '2026-12-07'); isiTgl('j-monitoring-selesai', '2027-04-30');
+  isiTgl('j-penarikan-mulai', '2027-05-10'); isiTgl('j-penarikan-selesai', '2027-05-23');
+  kirimPengaturan();
+  cek('Jadwal: ketiga rentang tersimpan ke database', await tunggu(() => db.pkl_periode[0].jadwal_monitoring_selesai === '2027-04-30', 2500) && db.pkl_periode[0].jadwal_penerjunan_mulai === '2026-11-23' && db.pkl_periode[0].jadwal_penarikan_selesai === '2027-05-23' && d.getElementById('p-galat').hidden === true, JSON.stringify(db.pkl_periode[0]));
+  await buka('#siswa'); await buka('#pengaturan');
+  cek('Jadwal: terisi kembali dari database saat tab dibuka lagi', d.getElementById('j-monitoring-mulai').value === '2026-12-07' && d.getElementById('j-penarikan-mulai').value === '2027-05-10');
+  isiTgl('j-penarikan-mulai', ''); isiTgl('j-penarikan-selesai', '');
+  kirimPengaturan();
+  cek('Jadwal: dikosongkan kembali mengikuti masa PKL (null di database)', await tunggu(() => db.pkl_periode[0].jadwal_penarikan_mulai === null && db.pkl_periode[0].jadwal_penarikan_selesai === null, 2500));
+
   /* ---- Antrean bantuan ---- */
   await buka('#bantuan');
   cek('Antrean bantuan: 1 kartu menunggu', lihat('bantuan-area') && d.querySelectorAll('#bantuan-daftar .bantuan').length === 1, d.querySelectorAll('#bantuan-daftar .bantuan').length);

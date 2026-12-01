@@ -720,7 +720,8 @@
     var hasil = await Promise.all(kunci.map(bacaSemua));
     var d = {};
     kunci.forEach(function (k, i) { d[k] = hasil[i]; });
-    var pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1);
+    var pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan, ' + KOLOM_JADWAL).limit(1);
+    if (pr.error) pr = await klien().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1); /* migrasi jadwal belum dijalankan */
     var rw = await klien().from('audit_log').select('id, waktu, pelaku_nama, aksi, tabel, baris_id, subjek, perubahan, data').order('waktu', { ascending: false }).range(0, 999);
     d.riwayat = rw.error ? [] : rw.data;
     d.riwayatAda = !rw.error;
@@ -1468,6 +1469,26 @@
   }
 
   /* ---------- Pengaturan masa PKL & batas kunjungan ---------- */
+  var KOLOM_JADWAL = 'jadwal_penerjunan_mulai, jadwal_penerjunan_selesai, jadwal_monitoring_mulai, jadwal_monitoring_selesai, jadwal_penarikan_mulai, jadwal_penarikan_selesai';
+  var JENIS_JADWAL = ['penerjunan', 'monitoring', 'penarikan'];
+
+  /** Membaca rentang jadwal dari isian; mengembalikan {nilai, pesan}. Kosong = ikut masa PKL. */
+  function bacaJadwal(mulai, selesai) {
+    var nilai = {}, pesan = '';
+    JENIS_JADWAL.forEach(function (j) {
+      var m = $('j-' + j + '-mulai').value, s = $('j-' + j + '-selesai').value;
+      var nama = j.charAt(0).toUpperCase() + j.slice(1);
+      if (!m && !s) { nilai['jadwal_' + j + '_mulai'] = null; nilai['jadwal_' + j + '_selesai'] = null; return; }
+      if (pesan) return;
+      if (!tanggalSah(m) || !tanggalSah(s)) pesan = 'Jadwal ' + nama.toLowerCase() + ': isi kedua tanggal, atau kosongkan keduanya.';
+      else if (s < m) pesan = 'Jadwal ' + nama.toLowerCase() + ': tanggal sampai tidak boleh sebelum tanggal mulai.';
+      else if (m < mulai || s > selesai) pesan = 'Jadwal ' + nama.toLowerCase() + ' harus berada dalam masa PKL (' + mulai + ' sampai ' + selesai + ').';
+      nilai['jadwal_' + j + '_mulai'] = m;
+      nilai['jadwal_' + j + '_selesai'] = s;
+    });
+    return { nilai: nilai, pesan: pesan };
+  }
+
   function ringkasanBatas(maks) {
     return '1 penerjunan + ' + (maks - 2) + ' monitoring + 1 penarikan = ' + maks + ' kunjungan per murid.';
   }
@@ -1482,6 +1503,10 @@
     $('p-selesai').value = p.selesai;
     $('p-maks').value = p.maks_kunjungan;
     $('p-ringkas').textContent = ringkasanBatas(p.maks_kunjungan);
+    JENIS_JADWAL.forEach(function (j) {
+      $('j-' + j + '-mulai').value = p['jadwal_' + j + '_mulai'] || '';
+      $('j-' + j + '-selesai').value = p['jadwal_' + j + '_selesai'] || '';
+    });
   }
 
   function simpanPengaturan(e) {
@@ -1493,10 +1518,19 @@
     if (!tanggalSah(mulai) || !tanggalSah(selesai)) pesan = 'Isi tanggal mulai dan selesai dengan benar.';
     else if (selesai <= mulai) pesan = 'Tanggal selesai harus setelah tanggal mulai.';
     else if (!Number.isInteger(maks) || maks < 3 || maks > 50) pesan = 'Batas kunjungan harus angka 3 sampai 50.';
+    var jd = pesan ? { nilai: {}, pesan: '' } : bacaJadwal(mulai, selesai);
+    if (!pesan) pesan = jd.pesan;
     if (pesan) { galat.textContent = pesan; galat.hidden = false; return; }
     var tombolSimpan = $('p-simpan');
     tombolSimpan.disabled = true;
-    klien().from('pkl_periode').update({ mulai: mulai, selesai: selesai, maks_kunjungan: maks }).eq('id', true).select('id').then(function (r) {
+    var ubah = { mulai: mulai, selesai: selesai, maks_kunjungan: maks };
+    var adaJadwalKolom = data.periode && 'jadwal_penerjunan_mulai' in data.periode;
+    if (adaJadwalKolom) Object.assign(ubah, jd.nilai);
+    else if (JENIS_JADWAL.some(function (j) { return jd.nilai['jadwal_' + j + '_mulai']; })) {
+      galat.textContent = 'Jadwal belum bisa disimpan: jalankan supabase/migrasi-jadwal.sql di Supabase SQL Editor terlebih dahulu.';
+      galat.hidden = false; tombolSimpan.disabled = false; return;
+    }
+    klien().from('pkl_periode').update(ubah).eq('id', true).select('id').then(function (r) {
       if (r.error) throw r.error;
       if (!r.data || !r.data.length) throw new Error('Pengaturan tidak dapat diubah.');
       return selesai_('Pengaturan disimpan.');

@@ -92,6 +92,31 @@
                                 <input class="field__input field__input--polos" id="p-maks" type="number" min="3" max="50" inputmode="numeric" required>
                                 <p class="field__bantu" id="p-ringkas"></p>
                             </div>
+                            <fieldset class="field field--lebar jadwal">
+                                <legend class="field__label">Jadwal Penerjunan</legend>
+                                <div class="jadwal__baris">
+                                    <input class="field__input field__input--polos" id="j-penerjunan-mulai" type="date" aria-label="Jadwal penerjunan mulai tanggal">
+                                    <span aria-hidden="true">sampai</span>
+                                    <input class="field__input field__input--polos" id="j-penerjunan-selesai" type="date" aria-label="Jadwal penerjunan sampai tanggal">
+                                </div>
+                            </fieldset>
+                            <fieldset class="field field--lebar jadwal">
+                                <legend class="field__label">Jadwal Monitoring</legend>
+                                <div class="jadwal__baris">
+                                    <input class="field__input field__input--polos" id="j-monitoring-mulai" type="date" aria-label="Jadwal monitoring mulai tanggal">
+                                    <span aria-hidden="true">sampai</span>
+                                    <input class="field__input field__input--polos" id="j-monitoring-selesai" type="date" aria-label="Jadwal monitoring sampai tanggal">
+                                </div>
+                            </fieldset>
+                            <fieldset class="field field--lebar jadwal">
+                                <legend class="field__label">Jadwal Penarikan</legend>
+                                <div class="jadwal__baris">
+                                    <input class="field__input field__input--polos" id="j-penarikan-mulai" type="date" aria-label="Jadwal penarikan mulai tanggal">
+                                    <span aria-hidden="true">sampai</span>
+                                    <input class="field__input field__input--polos" id="j-penarikan-selesai" type="date" aria-label="Jadwal penarikan sampai tanggal">
+                                </div>
+                            </fieldset>
+                            <p class="field__bantu field--lebar" id="j-bantu">Kunjungan hanya bisa dicatat pada tanggal dalam jadwal jenisnya. Kosongkan kedua tanggal bila boleh kapan saja selama masa PKL.</p>
                         </div>
                         <p class="form-error" id="p-galat" role="alert" hidden></p>
                         <div class="kartu-form__kaki">

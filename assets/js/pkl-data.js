@@ -94,12 +94,25 @@
   async function muatPeriode() {
     var p = await dariCache('periode', ambilPeriode, false);
     if (!p) return null;
-    if (root.PKLMonitor) root.PKLMonitor.aturPeriode({ mulai: p.mulai, selesai: p.selesai, maks: p.maks_kunjungan });
+    if (root.PKLMonitor) root.PKLMonitor.aturPeriode({ mulai: p.mulai, selesai: p.selesai, maks: p.maks_kunjungan, jadwal: jadwalDari(p) });
     if (root.PKLKontrol) root.PKLKontrol.aturPeriode({ mulai: p.mulai, selesai: p.selesai });
     return p;
   }
+  var KOLOM_JADWAL = 'jadwal_penerjunan_mulai, jadwal_penerjunan_selesai, jadwal_monitoring_mulai, jadwal_monitoring_selesai, jadwal_penarikan_mulai, jadwal_penarikan_selesai';
+
+  /** Baris pkl_periode -> { penerjunan: {mulai, selesai}|null, monitoring, penarikan }. */
+  function jadwalDari(p) {
+    var hasil = {};
+    ['penerjunan', 'monitoring', 'penarikan'].forEach(function (j) {
+      var m = p && p['jadwal_' + j + '_mulai'], s = p && p['jadwal_' + j + '_selesai'];
+      hasil[j] = m && s ? { mulai: String(m), selesai: String(s) } : null;
+    });
+    return hasil;
+  }
+
   async function ambilPeriode() {
-    var r = await c().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1);
+    var r = await c().from('pkl_periode').select('mulai, selesai, maks_kunjungan, ' + KOLOM_JADWAL).limit(1);
+    if (r.error) r = await c().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1); /* migrasi jadwal belum dijalankan */
     if (r.error || !r.data || !r.data.length) return null;
     return r.data[0];
   }

@@ -94,6 +94,9 @@
     tgl.max = batas;
     tgl.value = hariIni < periode.mulai ? periode.mulai : batas;
     kTgl.appendChild(tgl);
+    var bantuTgl = el('p', 'field__bantu');
+    bantuTgl.hidden = true;
+    kTgl.appendChild(bantuTgl);
     var eTgl = el('p', 'field__error');
     eTgl.hidden = true;
     kTgl.appendChild(eTgl);
@@ -154,13 +157,24 @@
       labelSemua();
     });
     cek.forEach(function (c) { c.addEventListener('change', labelSemua); });
-    jenis.addEventListener('change', function () { segarkan(true); });
+    /* Tanggal mengikuti jadwal jenis kunjungan yang diatur superadmin. */
+    function aturTanggal() {
+      var w = PKLMonitor.jendela(jenis.value);
+      var maks = hariIni < w.selesai ? hariIni : w.selesai;
+      tgl.min = w.mulai;
+      tgl.max = maks;
+      if (tgl.value && (tgl.value < w.mulai || tgl.value > maks)) tgl.value = hariIni < w.mulai ? w.mulai : maks;
+      bantuTgl.hidden = !w.khusus;
+      bantuTgl.textContent = w.khusus ? 'Jadwal ' + (PKLMonitor.labelJenis(jenis.value) || '').toLowerCase() + ': ' + w.mulai.split('-').reverse().join('/') + ' sampai ' + w.selesai.split('-').reverse().join('/') + '.' : '';
+    }
+    jenis.addEventListener('change', function () { segarkan(true); aturTanggal(); });
     set.appendChild(semuaBtn);
     var ePilih = el('p', 'field__error');
     ePilih.hidden = true;
     set.appendChild(ePilih);
     form.appendChild(set);
     segarkan(true);
+    aturTanggal();
 
     /* ----- kehadiran & penilaian: satu ketukan ----- */
     var sKehadiran = segmen('kehadiran-' + nomorDlg, 'Kehadiran murid saat dikunjungi',
@@ -275,7 +289,7 @@
       });
       if (draf) {
         if (draf.tanggal) tgl.value = draf.tanggal;
-        if (draf.jenis) { jenis.value = draf.jenis; segarkan(true); }
+        if (draf.jenis) { jenis.value = draf.jenis; segarkan(true); aturTanggal(); }
         if (draf.murid) cek.forEach(function (c) { if (!c.disabled) c.checked = draf.murid.indexOf(c.value) !== -1; });
         labelSemua();
         if (draf.kehadiran) sKehadiran.pasang(draf.kehadiran);

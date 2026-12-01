@@ -66,6 +66,30 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     cek('detail murid PDF: tanpa galat JavaScript', galat.length === 0 && r2.galat.length === 0, galat.concat(r2.galat).join(' || '));
   }
 
+  /* ============ detail murid: tanggal mengikuti jadwal jenis kunjungan ============ */
+  {
+    const db = buatDb();
+    Object.assign(db.pkl_periode[0], { jadwal_monitoring_mulai: '2026-12-07', jadwal_monitoring_selesai: '2027-04-30', jadwal_penarikan_mulai: '2027-05-10', jadwal_penarikan_selesai: '2027-05-23' });
+    const guru = db.profil.find((p) => p.id === 'g1');
+    const { w, d, galat } = await bukaHalaman({
+      file: 'PKL/pembimbing/siswa/index.html', url: 'https://situs.uji/PKL/pembimbing/siswa/?id=s1', pengguna: guru, db,
+      skrip: ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-kepala.js'].concat(H.PDF_LIB, ['assets/js/pkl-siswa.js'])
+    });
+    await tunggu(() => d.getElementById('isi-halaman').hidden === false, 4000);
+    const pilih = (v) => { const r = d.querySelector('input[name="jenis"][value="' + v + '"]'); r.checked = true; r.dispatchEvent(new w.Event('change', { bubbles: true })); };
+    const tgl = d.getElementById('f-tanggal');
+    const sebelum = db.kunjungan.filter((k) => k.siswa_id === 's1').length;
+    pilih('monitoring');
+    cek('jadwal monitoring: batas tanggal formulir mengikuti jadwal dan keterangan tampil', tgl.min === '2026-12-07' && tgl.max === '2026-12-20' && d.getElementById('f-tanggal-jadwal').hidden === false && /07\/12\/2026 sampai 30\/04\/2027/.test(d.getElementById('f-tanggal-jadwal').textContent), tgl.min + ' ' + tgl.max);
+    tgl.value = '2026-12-01';
+    d.getElementById('form-kunjungan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    cek('jadwal monitoring: tanggal sebelum jadwal ditolak di formulir', await tunggu(() => /baru dibuka 07\/12\/2026/.test(d.getElementById('e-tanggal').textContent), 2000), d.getElementById('e-tanggal').textContent);
+    cek('jadwal monitoring: tidak ada kunjungan baru yang tersimpan', db.kunjungan.filter((k) => k.siswa_id === 's1').length === sebelum);
+    pilih('penarikan');
+    cek('jadwal penarikan: batas tanggal pindah ke jadwal penarikan', tgl.min === '2027-05-10' && /10\/05\/2027 sampai 23\/05\/2027/.test(d.getElementById('f-tanggal-jadwal').textContent), tgl.min);
+    cek('detail murid jadwal: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
+  }
+
   /* ============ halaman publik DUDI ============ */
   {
     const db = buatDb();
