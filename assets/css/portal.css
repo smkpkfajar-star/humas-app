@@ -2282,3 +2282,16 @@ body.panel-aktif .tab-garis, body.panel-aktif .tabs-garis, body.panel-aktif .tab
 body.panel-aktif .ringkas--besar li, body.panel-aktif tr.tabel__telat, body.panel-aktif tr.tabel__telat > td { border-radius: 0 !important; }
 body.panel-aktif .tab-garis { border-bottom-width: 2px; }
 body.panel-aktif .tabs-garis { border-bottom: 1px solid var(--border); }
+
+/* Sel centang pada daftar checklist pembimbing: tanda + teks pendek (tidak hanya warna). */
+.cek { display: inline-flex; align-items: center; gap: 6px; font-size: .875rem; }
+.cek__tanda { display: inline-grid; place-items: center; width: 20px; height: 20px; font-size: .8125rem; font-weight: 700; line-height: 1; }
+.cek--ya { color: #15803D; }
+.cek--ya .cek__tanda { background: #DCFCE7; }
+.cek--sebagian { color: #8A5A00; }
+.cek--sebagian .cek__tanda { background: #FEF3C7; }
+.cek--tidak { color: #8A8A8A; }
+.cek--tidak .cek__tanda { background: #F5F5F5; }
+.cek__teks { color: var(--text-2); white-space: nowrap; }
+.cek--ya .cek__teks { color: var(--text); }
+body.panel-aktif .cek__tanda { border-radius: 4px !important; }

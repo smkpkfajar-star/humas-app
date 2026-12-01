@@ -38,6 +38,7 @@
     ekspor: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
     riwayat: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2',
     siswa: 'M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5',
+    lengkapi: 'M12 20h9M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z',
     kelas: 'M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
     tabel: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M3 15h18M9 3v18'
   };
@@ -63,9 +64,12 @@
     ];
   }
 
-  /** Menu pembimbing: satu layar Rute hari ini; wali kelas mendapat grup sendiri "Kelas saya" (bagian di halaman yang sama). */
+  /** Menu pembimbing: dua daftar centang (bimbingan, data); wali kelas mendapat grup sendiri "Kelas saya". */
   function menuPembimbing(kelasWalas) {
-    var menu = [{ judul: 'Pembimbing', item: [{ id: 'beranda', label: 'Rute hari ini', ikon: 'rumah', href: '/PKL/pembimbing/' }] }];
+    var menu = [{ judul: 'Bimbingan', item: [
+      { id: 'bimbingan', label: 'Checklist bimbingan', ikon: 'kunjungan', href: '/PKL/pembimbing/#bimbingan' },
+      { id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: '/PKL/pembimbing/#data' }
+    ] }];
     if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Kelas saya', ikon: 'kelas', href: '/PKL/pembimbing/#kelas' }] });
     return menu;
   }
@@ -79,7 +83,8 @@
     }
     if (path.indexOf('/PKL/pembimbing') === 0) {
       if (peran === 'admin') return '';
-      return String(lok.hash || '') === '#kelas' ? 'kelas' : 'beranda';
+      var h = String(lok.hash || '').replace('#', '');
+      return h === 'data' || h === 'kelas' ? h : 'bimbingan';
     }
     return '';
   }

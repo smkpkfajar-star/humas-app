@@ -1,0 +1,58 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const M = require('../assets/js/pkl-monitor.js');
+const K = require('../assets/js/pkl-kontrol.js');
+const C = require('../assets/js/pkl-checklist.js');
+
+const HARI = '2026-12-31';
+const kj = (jenis, tanggal) => ({ id: jenis + tanggal, jenis, tanggal });
+const lengkap = { status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah' };
+const tempatLengkap = { id: 't', nama: 'CV Maju', alamat: 'Jl. A', kontak: '0812', pendamping: 'Pak B' };
+const item = (murid, tempat, kunjungan) => ({ murid: Object.assign({ id: 'm', nama: 'Andi', kelas: 'XII RPL 1' }, murid), tempat, kunjungan });
+
+test('centangBimbingan: penerjunan, monitoring sebagian/lengkap, penarikan, terlambat', () => {
+  M.aturPeriode({ mulai: '2026-11-23', selesai: '2027-05-23', maks: 10, jadwal: {} });
+  const kosong = C.centangBimbingan(item({}, tempatLengkap, []), HARI);
+  assert.equal(kosong.penerjunan.ya, false);
+  assert.equal(kosong.lengkap, false);
+  assert.equal(kosong.terakhir, '');
+  const sebagian = C.centangBimbingan(item({}, tempatLengkap, [kj('penerjunan', '2026-11-23'), kj('monitoring', '2026-11-25')]), HARI);
+  assert.equal(sebagian.penerjunan.ya, true);
+  assert.equal(sebagian.penerjunan.tgl, '2026-11-23');
+  assert.deepEqual([sebagian.monitoring.n, sebagian.monitoring.maks, sebagian.monitoring.sebagian, sebagian.monitoring.ya], [1, 8, true, false]);
+  assert.equal(sebagian.terlambat, true, '36 hari sejak terakhir');
+  const semua = [kj('penerjunan', '2026-11-23'), kj('penarikan', '2026-12-30')];
+  for (let i = 1; i <= 8; i++) semua.push(kj('monitoring', '2026-12-' + String(i + 1).padStart(2, '0')));
+  const penuh = C.centangBimbingan(item({}, tempatLengkap, semua), HARI);
+  assert.equal(penuh.lengkap, true);
+  assert.equal(penuh.terlambat, false);
+});
+
+test('centangData: status, jurnal, MoU, BA, dan data tempat', () => {
+  const ok = C.centangData(item(lengkap, tempatLengkap, []));
+  assert.equal(ok.lengkap, true);
+  assert.deepEqual(ok.belum, []);
+  const kurang = C.centangData(item({ status_pkl: '', buku_jurnal: 'Belum', mou: 'Belum', ba: 'Sudah' }, { id: 't', nama: 'X', alamat: '', kontak: '081', pendamping: '' }, []));
+  assert.equal(kurang.lengkap, false);
+  assert.deepEqual(kurang.belum, ['Status PKL', 'Jurnal', 'MoU', 'Data tempat']);
+  assert.equal(kurang.status.ya, false);
+  assert.equal(kurang.ba.ya, true);
+  assert.deepEqual(kurang.tempat.kurang, ['alamat', 'pendamping']);
+  const tanpaTempat = C.centangData(item(lengkap, null, []));
+  assert.equal(tanpaTempat.tempat.ya, false);
+});
+
+test('saring dan hitungTab: tab Semua / Belum lengkap / Lengkap dan pencarian', () => {
+  const baris = [
+    { item: item({ nama: 'Andi' }, tempatLengkap, []), c: { lengkap: true } },
+    { item: item({ nama: 'Citra', kelas: 'XII DKV 1' }, { nama: 'PT Sinar' }, []), c: { lengkap: false } },
+    { item: item({ nama: 'Dewi' }, tempatLengkap, []), c: { lengkap: false } }
+  ];
+  assert.deepEqual(C.hitungTab(baris), { semua: 3, belum: 2, lengkap: 1 });
+  assert.deepEqual(C.saring(baris, 'belum', '').map((b) => b.item.murid.nama), ['Citra', 'Dewi']);
+  assert.deepEqual(C.saring(baris, 'lengkap', '').map((b) => b.item.murid.nama), ['Andi']);
+  assert.deepEqual(C.saring(baris, 'semua', 'dkv').map((b) => b.item.murid.nama), ['Citra']);
+  assert.deepEqual(C.saring(baris, 'semua', 'sinar').map((b) => b.item.murid.nama), ['Citra']);
+  assert.equal(C.saring(baris, 'belum', 'andi').length, 0);
+});

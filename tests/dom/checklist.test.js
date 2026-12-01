@@ -1,0 +1,60 @@
+const H = require('./harness.js');
+const { cek, tunggu, tunda, buatDb, bukaHalaman, klik, ketik, hasil } = H;
+
+const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-rute.js', 'assets/js/pkl-langkah.js', 'assets/js/pkl-checklist.js'];
+
+(async () => {
+  const db = buatDb();
+  const guru = db.profil.find((p) => p.id === 'g1');
+  const { w, d, galat } = await bukaHalaman({ file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: guru, db, skrip: SKRIP });
+  w.HTMLElement.prototype.scrollIntoView = () => {};
+  const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false && d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
+  cek('checklist: halaman selesai memuat dan tabel terisi', siap, galat.join(' || '));
+  cek('checklist: judul dan ringkasan angka tampil', /Checklist bimbingan/.test(d.getElementById('h-judul').textContent) && d.querySelectorAll('#strip .strip__sel').length === 3);
+  cek('checklist: kolom Murid beku dan kolom Aksi ada', !!d.querySelector('#tabel th.tabel__aksi-kolom') && d.querySelectorAll('#tabel tbody td.tabel__aksi-kolom').length > 0);
+  cek('checklist: ada sel centang dengan tanda dan teks', d.querySelectorAll('#tabel .cek').length > 0 && !!d.querySelector('#tabel .cek__tanda'));
+  const tabs = [...d.querySelectorAll('#tabs [data-tab]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
+  cek('checklist: tab Semua / Belum lengkap / Lengkap dengan hitungan', tabs.length === 3 && /Semua \d+/.test(tabs[0]) && /Belum lengkap \d+/.test(tabs[1]) && /Lengkap \d+/.test(tabs[2]), tabs.join('|'));
+  const semua = d.querySelectorAll('#tabel tbody tr').length;
+  klik(w, d.querySelector('#tabs [data-tab="lengkap"]'));
+  cek('checklist: tab Lengkap menyaring baris', d.querySelectorAll('#tabel tbody tr').length <= semua && d.querySelector('#tabs [data-tab="lengkap"]').getAttribute('aria-selected') === 'true');
+  klik(w, d.querySelector('#tabs [data-tab="semua"]'));
+
+  /* cari murid */
+  ketik(w, d.getElementById('cari'), 'zzzz-tidak-ada');
+  cek('checklist: pencarian tanpa hasil menampilkan pesan', d.getElementById('kosong-saring').hidden === false && d.getElementById('tabel-bungkus').hidden === true);
+  ketik(w, d.getElementById('cari'), '');
+
+  /* catat kunjungan langkah demi langkah dari baris murid */
+  const sebelum = db.kunjungan.length;
+  klik(w, d.querySelector('#tabel tbody td.tabel__aksi-kolom button'));
+  const dlg = d.querySelector('dialog.dlg--langkah[open]');
+  cek('checklist: tombol Catat membuka kunjungan langkah demi langkah', !!dlg);
+  for (let i = 0; i < 8 && dlg && dlg.isConnected; i++) {
+    const opsi = dlg.querySelector('.langkah-opsi__tombol');
+    const lanjut = [...dlg.querySelectorAll('.langkah__kaki button')].find((b) => !b.hidden && /Lanjut|Simpan/.test(b.textContent));
+    if (/Simpan kunjungan/.test(lanjut ? lanjut.textContent : '')) break;
+    if (opsi) opsi.click(); else if (lanjut) lanjut.click();
+    await tunda(20);
+  }
+  if (dlg) dlg.querySelector('.langkah__kaki .tombol--utama').click();
+  cek('checklist: kunjungan tersimpan dan tabel diperbarui', await tunggu(() => db.kunjungan.length > sebelum, 2500), galat.join(' || '));
+  await tunggu(() => !d.querySelector('dialog.dlg--langkah[open]'), 2000);
+
+  /* bagian Lengkapi data */
+  w.location.hash = '#data';
+  w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+  await tunda(60);
+  cek('data: judul berganti dan kolom data (status, jurnal, MoU, BA, tempat) tampil', /Lengkapi data/.test(d.getElementById('h-judul').textContent) && [...d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|').includes('Jurnal'), d.getElementById('h-judul').textContent);
+  const btnLengkapi = [...d.querySelectorAll('#tabel tbody td.tabel__aksi-kolom button')].find((b) => /Lengkapi/.test(b.textContent));
+  klik(w, btnLengkapi);
+  const dl = d.querySelector('dialog.dlg[open]');
+  cek('data: dialog Lengkapi berisi isian murid dan tempat', !!dl && !!dl.querySelector('#lk-m-status_pkl') && !!dl.querySelector('#lk-t-alamat'));
+  ketik(w, dl.querySelector('#lk-t-alamat'), 'Jl. Uji 1');
+  dl.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  cek('data: perubahan tersimpan ke tempat PKL', await tunggu(() => db.tempat_pkl.some((t) => t.alamat === 'Jl. Uji 1'), 2500), galat.join(' || '));
+  cek('checklist: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
+  console.log(hasil.join('\n'));
+  console.log('Lolos: ' + hasil.filter((x) => x.startsWith('LOLOS')).length + ' / ' + hasil.length);
+  process.exit(hasil.some((x) => x.startsWith('GAGAL')) ? 1 : 0);
+})().catch((e) => { console.log(hasil.join('\n')); console.log('GALAT HARNESS:', e && e.stack); process.exit(1); });

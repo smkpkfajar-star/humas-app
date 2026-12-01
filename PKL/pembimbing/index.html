@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Rute Hari Ini — Layanan PKL</title>
-    <meta name="description" content="Rute kunjungan PKL hari ini untuk pembimbing dan wali kelas SMK Tamansiswa Jetis.">
+    <title>Panel Pembimbing — Layanan PKL</title>
+    <meta name="description" content="Checklist bimbingan PKL untuk pembimbing SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
@@ -44,43 +44,54 @@
         <p class="form-error" id="galat" role="alert" hidden></p>
         <p class="kabar" id="kabar" role="status" hidden></p>
 
-        <header class="beranda__kepala banner" id="kepala">
+        <header class="banner">
             <div class="banner__teks">
-                <p class="beranda__tanggal" id="tanggal-hari"></p>
-                <h1 id="h-sapa" class="section-title">Rute hari ini</h1>
-                <p class="admin-sub" id="ringkas-teks">&nbsp;</p>
+                <h1 id="h-judul" class="section-title">Checklist bimbingan</h1>
+                <p class="admin-sub" id="ket">&nbsp;</p>
             </div>
         </header>
 
         <div class="memuat" id="memuat">
-            <div class="memuat__kartu-daftar" aria-hidden="true">
-                <div class="skel-kartu"><div class="skel-kartu__atas"><div class="skel-kartu__judul"><span class="skel skel--teks skel--w60"></span><span class="skel skel--teks skel--w40"></span></div><span class="skel skel--chip"></span></div><span class="skel skel--tombol"></span></div>
-                <div class="skel-kartu"><div class="skel-kartu__atas"><div class="skel-kartu__judul"><span class="skel skel--teks skel--w60"></span><span class="skel skel--teks skel--w40"></span></div><span class="skel skel--chip"></span></div><span class="skel skel--tombol"></span></div>
-            </div>
+            <div class="skel-kartu" aria-hidden="true"><span class="skel skel--teks skel--w60"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span></div>
             <span class="sr-only" role="status">Memuat data</span>
         </div>
 
         <div id="isi-halaman" hidden>
-            <div class="notice" id="kosong" role="status" hidden>
-                <div>
-                    <strong>Belum ada murid bimbingan</strong>
-                    <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
-                </div>
-            </div>
+            <dl class="strip" id="strip" hidden></dl>
 
-            <section id="bagian-rute" aria-labelledby="judul-rute" hidden>
-                <h2 class="beranda__judul" id="judul-rute">Kunjungi hari ini</h2>
-                <ol class="rute" id="rute"></ol>
-                <p class="notice notice--info" id="rute-kosong" role="status" hidden>Tidak ada tempat yang perlu dikunjungi hari ini.</p>
+            <section id="bagian-tabel" aria-label="Checklist murid">
+                <div class="tabs-garis" id="tabs" role="tablist" aria-label="Saring checklist">
+                    <button type="button" class="tab-garis" role="tab" data-tab="semua" aria-selected="true">Semua <span class="tab-garis__n">0</span></button>
+                    <button type="button" class="tab-garis" role="tab" data-tab="belum" aria-selected="false" tabindex="-1">Belum lengkap <span class="tab-garis__n">0</span></button>
+                    <button type="button" class="tab-garis" role="tab" data-tab="lengkap" aria-selected="false" tabindex="-1">Lengkap <span class="tab-garis__n">0</span></button>
+                </div>
+                <div class="saring saring--tabel">
+                    <div class="field field--cari">
+                        <label class="field__label" for="cari">Cari murid</label>
+                        <div class="field__control">
+                            <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, atau tempat PKL">
+                        </div>
+                    </div>
+                </div>
+                <p class="section-note" id="jumlah" role="status"></p>
+                <div class="notice" id="kosong-awal" role="status" hidden>
+                    <div>
+                        <strong>Belum ada murid bimbingan</strong>
+                        <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
+                    </div>
+                </div>
+                <div class="notice" id="kosong-saring" role="status" hidden>
+                    <div>
+                        <strong>Tidak ada murid yang cocok</strong>
+                        <p>Ganti tab atau ubah kata pencarian.</p>
+                    </div>
+                </div>
+                <div class="tabel-bungkus" id="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel checklist murid">
+                    <table class="tabel" id="tabel"></table>
+                </div>
             </section>
 
-            <details class="rute-tunggu" id="tunggu" hidden>
-                <summary id="tunggu-judul"></summary>
-                <ul class="rute-tunggu__daftar" id="tunggu-daftar"></ul>
-            </details>
-
-            <section id="kelas" class="walas-kelas" aria-labelledby="judul-kelas" hidden>
-                <h2 class="beranda__judul" id="judul-kelas">Kelas saya</h2>
+            <section id="kelas" class="walas-kelas" aria-label="Kelas saya" hidden>
                 <div id="kelas-isi"></div>
             </section>
         </div>
@@ -110,7 +121,7 @@
     <script src="/assets/js/pkl-walas.js"></script>
     <script src="/assets/js/pkl-rute.js"></script>
     <script src="/assets/js/pkl-langkah.js"></script>
-    <script src="/assets/js/pkl-halaman-rute.js"></script>
+    <script src="/assets/js/pkl-checklist.js"></script>
 </body>
 
 </html>

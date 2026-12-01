@@ -36,7 +36,8 @@
     var terpilih = {};
     var foto = null, buktiPath = '', urlPratinjau = '';
     var eligible = g.items.map(function (it) { return !M.alasanTidakBisa(it.kunjungan, jenis, undefined, hariIni); });
-    g.items.forEach(function (it, i) { if (eligible[i]) terpilih[it.murid.id] = true; });
+    var awal = o.awalMurid && o.awalMurid.length ? o.awalMurid : null;
+    g.items.forEach(function (it, i) { if (eligible[i] && (!awal || awal.indexOf(it.murid.id) !== -1)) terpilih[it.murid.id] = true; });
     var banyak = g.items.length > 1;
     var langkah = (banyak ? ['murid'] : []).concat(['hadir', 'sikap', 'sesuai', 'catatan', 'foto']);
     var posisi = 0;
