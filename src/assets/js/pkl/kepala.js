@@ -335,7 +335,7 @@
    * supaya jelas terlihat bahwa akun ini juga wali kelas. Dipanggil sekali; abaikan bila bukan wali kelas.
    */
   api.tandaiWalas = function (kelas) {
-    if (peranSaya !== 'pembimbing' || !kelas || !kelas.length || !ref.nav || ref.walas) return;
+    if (peranSaya !== 'guru' || !kelas || !kelas.length || !ref.nav || ref.walas) return;
     ref.walas = true;
     menuPembimbing(kelas).slice(1).forEach(function (grup) {
       ref.nav.appendChild(el('p', 'rel__grup rel__grup--walas', grup.judul));

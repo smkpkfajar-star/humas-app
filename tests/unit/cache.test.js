@@ -42,16 +42,16 @@ test('cache terkunci per akun: akun lain tidak membaca data akun ini', () => {
   assert.equal(C.baca('', 'progres', null, 1), null);
   assert.equal(C.baca(null, 'progres', null, 1), null);
   assert.equal(C.tulis('', 'progres', [1], 0), null);
-  assert.ok(C.kunci('u1', 'progres').startsWith('pkl-cache:u1:'));
+  assert.ok(C.kunci('u1', 'progres').startsWith('pkl-cache:v2:u1:'));
 });
 
 test('tersimpan di sessionStorage dan terbaca lagi setelah memori halaman kosong (pindah halaman)', () => {
   const g = gudangPalsu(); pasang(g); C.hapusSemua();
   C.tulis('u1', 'tabel', [{ id: 's1' }], 5);
-  assert.deepEqual(g._kunci(), ['pkl-cache:u1:tabel']);
+  assert.deepEqual(g._kunci(), ['pkl-cache:v2:u1:tabel']);
   C.hapusSemua(); /* mengosongkan memori sekaligus penyimpanan */
   assert.equal(g._kunci().length, 0);
-  g.setItem('pkl-cache:u1:tabel', JSON.stringify({ waktu: 5, data: [{ id: 's1' }] }));   /* seperti halaman lain yang menulisnya */
+  g.setItem('pkl-cache:v2:u1:tabel', JSON.stringify({ waktu: 5, data: [{ id: 's1' }] }));   /* seperti halaman lain yang menulisnya */
   assert.deepEqual(C.baca('u1', 'tabel', null, 6).data, [{ id: 's1' }]);
 });
 
@@ -68,14 +68,14 @@ test('hapus satu jenis tidak mengganggu jenis lain; hapusSemua membersihkan semu
 
 test('rekaman rusak atau tanggal di masa depan diabaikan', () => {
   const g = gudangPalsu({
-    'pkl-cache:u1:progres': '{bukan json',
-    'pkl-cache:u1:tabel': JSON.stringify({ waktu: 'kemarin', data: [] }),
-    'pkl-cache:u1:walas': JSON.stringify({ waktu: 10 * 60 * MENIT, data: ['A'] })
+    'pkl-cache:v2:u1:progres': '{bukan json',
+    'pkl-cache:v2:u1:tabel': JSON.stringify({ waktu: 'kemarin', data: [] }),
+    'pkl-cache:v2:u1:walas': JSON.stringify({ waktu: 10 * 60 * MENIT, data: ['A'] })
   });
   pasang(g); C.hapusSemua();
-  g.setItem('pkl-cache:u1:progres', '{bukan json');
-  g.setItem('pkl-cache:u1:tabel', JSON.stringify({ waktu: 'kemarin', data: [] }));
-  g.setItem('pkl-cache:u1:walas', JSON.stringify({ waktu: 10 * 60 * MENIT, data: ['A'] }));
+  g.setItem('pkl-cache:v2:u1:progres', '{bukan json');
+  g.setItem('pkl-cache:v2:u1:tabel', JSON.stringify({ waktu: 'kemarin', data: [] }));
+  g.setItem('pkl-cache:v2:u1:walas', JSON.stringify({ waktu: 10 * 60 * MENIT, data: ['A'] }));
   assert.equal(C.baca('u1', 'progres', null, 1000), null);
   assert.equal(C.baca('u1', 'tabel', null, 1000), null);
   assert.equal(C.baca('u1', 'walas', null, 1000), null, 'dicatat jauh di masa depan: jam salah, jangan dipercaya');
@@ -91,4 +91,11 @@ test('penyimpanan diblokir atau penuh: tetap bekerja lewat memori halaman, tanpa
   pasang(undefined);
   assert.doesNotThrow(() => C.tulis('u1', 'tabel', [8], 0));
   assert.deepEqual(C.baca('u1', 'tabel', null, 1).data, [8]);
+});
+
+test('entri cache versi lama (sebelum skema terpadu) diabaikan', () => {
+  pasang(gudangPalsu({ 'pkl-cache:u1:profil': JSON.stringify({ waktu: 0, data: { peran: 'pembimbing' } }) })); C.hapusSemua();
+  assert.equal(C.baca('u1', 'profil', null, 1), null);
+  assert.ok(C.kunci('u1', 'profil').startsWith('pkl-cache:'), 'tetap berawalan pkl-cache: agar ikut dihapus saat keluar');
+  assert.notEqual(C.kunci('u1', 'profil'), 'pkl-cache:u1:profil');
 });

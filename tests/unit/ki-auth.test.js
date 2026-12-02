@@ -32,10 +32,10 @@ function muat({ masuk, profil, konfig = { url: 'https://ki.supabase.co', anonKey
   return { A: root.KIAuth, root, catatan, sessionStorage, localStorage };
 }
 
-test('emailDariId: huruf kecil, spasi jadi "-", domain khusus KI (bukan PKL)', () => {
+test('emailDariId: huruf kecil, spasi jadi "-", domain tunggal skema terpadu', () => {
   const { A } = muat();
-  assert.equal(A.emailDariId(' 2324101 '), '2324101@ki.humas.local');
-  assert.equal(A.emailDariId('Budi Santoso'), 'budi-santoso@ki.humas.local');
+  assert.equal(A.emailDariId(' 2324101 '), '2324101@humas.local');
+  assert.equal(A.emailDariId('Budi Santoso'), 'budi-santoso@humas.local');
   assert.throws(() => A.emailDariId('  '), /wajib/);
 });
 
@@ -44,13 +44,13 @@ test('belum dikonfigurasi: masuk ditolak dengan pesan jelas, tanpa memanggil ser
   await assert.rejects(A.masuk({ id: 'x', sandi: 'y', peran: 'siswa' }, false), /belum dikonfigurasi/);
 });
 
-test('memakai proyek bersama, tabel ki_profil, dan kunci sesi sendiri (bukan sb-*)', async () => {
+test('memakai proyek bersama, tabel akun, dan kunci sesi sendiri (bukan sb-*)', async () => {
   const { A, catatan } = muat({ profil: { data: { id: 'u1', nama: 'Budi', peran: 'siswa' }, error: null } });
   await A.masuk({ id: '123', sandi: 's', peran: 'siswa' }, false);
   assert.equal(catatan.url, 'https://ki.supabase.co');
   assert.equal(catatan.opsi.auth.storageKey, 'ki-auth-token');
-  assert.equal(catatan.email, '123@ki.humas.local');
-  assert.equal(catatan.tabel, 'ki_profil'); /* bukan `profil` milik PKL */
+  assert.equal(catatan.email, '123@humas.local');
+  assert.equal(catatan.tabel, 'akun');
 });
 
 test('masuk berhasil: mengembalikan peran & nama dari profil', async () => {

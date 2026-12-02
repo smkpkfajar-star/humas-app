@@ -554,7 +554,7 @@
   /* ---------- Pantau kelas (wali kelas) ---------- */
   var kelasTerpasang = false;
   function muatKelas() {
-    if (profilSaya.peran !== 'pembimbing') return Promise.resolve();
+    if (profilSaya.peran !== 'guru') return Promise.resolve();
     return root.PKLData.progresPkl().then(function (baris) {
       baris_progres = baris;
       var kelas = W.kelasWalas(baris);
@@ -723,7 +723,7 @@
     $('f-reset').addEventListener('click', function () { ['f-kelas', 'f-tempat', 'f-status', 'cari'].forEach(function (id) { $(id).value = ''; }); gambarTabel(); });
     root.addEventListener('hashchange', function () { if (daftar) tampilBagian(); });
     root.addEventListener('online', kirimAntrean);
-    root.PKLAuth.wajibPeran(['pembimbing', 'admin']).then(function (profil) {
+    root.PKLAuth.wajibPeran(['guru', 'admin']).then(function (profil) {
       profilSaya = profil;
       root.PKLKepala.pasang(profil);
       muat();

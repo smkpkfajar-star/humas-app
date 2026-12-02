@@ -4,10 +4,10 @@ const assert = require('node:assert/strict');
 const A = require('../../src/assets/js/pkl/auth.js');
 
 test('emailDariId memangkas dan memakai huruf kecil', () => {
-  assert.equal(A.emailDariId(' 2324101 '), '2324101@pkl.humas.local');
+  assert.equal(A.emailDariId(' 2324101 '), '2324101@humas.local');
 });
 test('emailDariId mengganti spasi dalam dengan strip', () => {
-  assert.equal(A.emailDariId('NIP Ab'), 'nip-ab@pkl.humas.local');
+  assert.equal(A.emailDariId('NIP Ab'), 'nip-ab@humas.local');
 });
 test('emailDariId menolak ID kosong', () => {
   assert.throws(() => A.emailDariId('  '), /Nama pengguna wajib diisi/);
@@ -22,13 +22,14 @@ test('tujuanAman menolak situs lain, //, javascript:, dan folder lain', () => {
 });
 test('tujuanPeran memetakan peran ke halaman', () => {
   assert.equal(A.tujuanPeran('siswa'), '/PKL/laporan_PKL/');
-  assert.equal(A.tujuanPeran('pembimbing'), '/PKL/pembimbing/');
+  assert.equal(A.tujuanPeran('guru'), '/PKL/pembimbing/');
   assert.equal(A.tujuanPeran('admin'), '/PKL/admin/');
 });
 
-test('bolehMasuk hanya untuk pembimbing dan admin', () => {
-  assert.equal(A.bolehMasuk('pembimbing'), true);
+test('bolehMasuk hanya untuk guru dan admin; nama peran lama ditolak', () => {
+  assert.equal(A.bolehMasuk('guru'), true);
   assert.equal(A.bolehMasuk('admin'), true);
+  assert.equal(A.bolehMasuk('pembimbing'), false);
   assert.equal(A.bolehMasuk('siswa'), false);
   assert.equal(A.bolehMasuk(''), false);
   assert.equal(A.bolehMasuk(undefined), false);
@@ -56,7 +57,7 @@ pasang('supabase', {
       signOut: async () => { pemanggilanSignOut++; return perilakuSignOut(); },
       getSession: async () => ({ data: { session: { user: { id: 'u1' } } } })
     },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'u1', peran: 'pembimbing' }, error: null }) }) }) })
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'u1', peran: 'guru' }, error: null }) }) }) })
   })
 });
 const SESI = { 'sb-abc-auth-token': '{"access_token":"x"}', 'sb-abc-auth-token-code-verifier': 'v', 'tema': 'gelap', 'sb-lain': 'bukan sesi' };
@@ -97,8 +98,8 @@ test('wajibPeran memuat ulang halaman bila dipulihkan dari cache (tombol Kembali
   let dengar = null, dimuatUlang = 0;
   pasang('addEventListener', (jenis, fn) => { if (jenis === 'pageshow') dengar = fn; });
   pasang('location', { pathname: '/PKL/pembimbing/', search: '', reload: () => { dimuatUlang++; }, replace: () => {} });
-  const profil = await A.wajibPeran('pembimbing');
-  assert.equal(profil.peran, 'pembimbing');
+  const profil = await A.wajibPeran('guru');
+  assert.equal(profil.peran, 'guru');
   assert.equal(typeof dengar, 'function');
   dengar({ persisted: false });
   assert.equal(dimuatUlang, 0);
