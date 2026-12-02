@@ -11,7 +11,7 @@ const aturan = { jenis: ['penerjunan', 'monitoring', 'penarikan'], kehadiran: ['
   tanggalMin: '2026-11-23', tanggalMaks: '2027-05-23', maksCatatan: 10, maksTindak: 5 };
 
 test('kunci memakai awalan dan id tempat', () => {
-  assert.equal(D.kunci('t1'), 'pkl-draf:t1');
+  assert.equal(D.kunci('t1'), 'pkl-draf:v2:t1');
 });
 test('simpan lalu muat mengembalikan isian yang sama', () => {
   const s = penyimpanBuatan();
@@ -67,4 +67,12 @@ test('antrean kirim: tambah, daftar, hapus, batas jumlah dan umur', () => {
   for (let i = 0; i < D.MAKS_ANTREAN; i++) assert.equal(D.antre({ ids: ['x'], nilai }, s, 1000), true);
   assert.equal(D.antre({ ids: ['x'], nilai }, s, 1000), false, 'antrean penuh');
   assert.equal(D.daftarAntrean(s, 1000 + D.UMUR_MAKS + 1).length, 0, 'yang lewat 7 hari dibuang');
+});
+
+test('antrean versi lama (id murid lama) tidak dibaca dan dibuang', () => {
+  const s = penyimpanBuatan();
+  s.setItem('pkl-antrean', JSON.stringify([{ id: '1', t: 1000, ids: ['siswa-lama'], nilai: {} }]));
+  assert.deepEqual(D.daftarAntrean(s, 2000), []);
+  assert.equal(s.getItem('pkl-antrean'), null);
+  assert.notEqual(D.kunci('t1'), 'pkl-draf:t1');
 });

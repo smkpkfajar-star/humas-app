@@ -25,7 +25,8 @@
   }
 
   function dasar(baris) {
-    var m = baris.murid || {}, k = baris.kelas || {};
+    var a = baris.keanggotaan_kelas || baris;
+    var m = a.murid || {}, k = a.kelas || {};
     return {
       murid_id: baris.murid_id || m.id, kelas_id: baris.kelas_id || k.id,
       nama: m.nama || '', nis: m.nis || null, kelas: k.nama || '', prodi: m.jurusan || k.jurusan || ''

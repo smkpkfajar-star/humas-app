@@ -19,10 +19,13 @@
     return e;
   }
 
+  /** Aturan kunjungan (kuota, jadwal, masa PKL) menurut kelas murid. */
+  function aturan(it) { return M.untukKelas(it && it.murid && it.murid.kelas_id); }
+
   /** Jenis yang dibutuhkan paling banyak murid dalam kelompok, mengikuti jadwal aktif hari ini. '' bila tidak ada. */
   function pilihJenis(items, hariIni) {
     var hitung = {};
-    items.forEach(function (it) { var j = M.jenisAwal(it.kunjungan, hariIni); if (j) hitung[j] = (hitung[j] || 0) + 1; });
+    items.forEach(function (it) { var j = aturan(it).jenisAwal(it.kunjungan, hariIni); if (j) hitung[j] = (hitung[j] || 0) + 1; });
     var urut = ['penerjunan', 'monitoring', 'penarikan'].filter(function (j) { return hitung[j]; });
     urut.sort(function (a, b) { return hitung[b] - hitung[a]; });
     return urut[0] || '';
@@ -37,7 +40,7 @@
     var nilai = { kehadiran: 'hadir', sikap: 3, kesesuaian: 3, catatan: '', tindak_lanjut: '' };
     var terpilih = {};
     var foto = null, buktiPath = '', urlPratinjau = '';
-    var eligible = g.items.map(function (it) { return !M.alasanTidakBisa(it.kunjungan, jenis, undefined, hariIni); });
+    var eligible = g.items.map(function (it) { return !aturan(it).alasanTidakBisa(it.kunjungan, jenis, undefined, hariIni); });
     var awal = o.awalMurid && o.awalMurid.length ? o.awalMurid : null;
     g.items.forEach(function (it, i) { if (eligible[i] && (!awal || awal.indexOf(it.murid.id) !== -1)) terpilih[it.murid.id] = true; });
     var banyak = g.items.length > 1;
@@ -95,7 +98,7 @@
       var n = 0;
       if (jenis === 'monitoring') {
         var pertama = g.items.filter(function (it, i) { return eligible[i] && terpilih[it.murid.id]; })[0] || g.items.filter(function (it, i) { return eligible[i]; })[0];
-        n = pertama ? M.kuota(pertama.kunjungan).monitoring + 1 : 0;
+        n = pertama ? aturan(pertama).kuota(pertama.kunjungan).monitoring + 1 : 0;
       }
       return jenis ? M.namaJadwal({ jenis: jenis, urutan: n }) : '';
     }
@@ -153,7 +156,7 @@
           barisM.appendChild(cb);
           var t = el('span');
           t.appendChild(el('strong', null, it.murid.nama));
-          var alasan = eligible[i] ? '' : M.alasanTidakBisa(it.kunjungan, jenis, undefined, hariIni);
+          var alasan = eligible[i] ? '' : aturan(it).alasanTidakBisa(it.kunjungan, jenis, undefined, hariIni);
           t.appendChild(el('small', null, (it.murid.kelas || '') + (alasan ? ' — ' + alasan : '')));
           barisM.appendChild(t);
           badan.appendChild(barisM);
@@ -234,7 +237,7 @@
       var v = M.validasiKunjungan(input, hariIni, { kunjungan: [] });
       g.items.forEach(function (it) {
         if (ids.indexOf(it.murid.id) === -1) return;
-        var r = M.validasiKunjungan(input, hariIni, { kunjungan: it.kunjungan });
+        var r = aturan(it).validasiKunjungan(input, hariIni, { kunjungan: it.kunjungan });
         if (r.galat.tanggal || r.galat.jenis) masalah.push(it.murid.nama + ': ' + (r.galat.jenis || r.galat.tanggal));
       });
       if (masalah.length) { tampilGalat(masalah.join(' · ')); return; }

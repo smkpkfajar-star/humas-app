@@ -23,7 +23,7 @@
 
   /** Centang kunjungan satu murid. item: { murid, tempat, kunjungan }. */
   function centangBimbingan(item, hariIni) {
-    var q = M.kuota(item.kunjungan || []);
+    var q = M.untukKelas((item.murid || {}).kelas_id).kuota(item.kunjungan || []);
     var tanggal = function (jenis) {
       var k = (item.kunjungan || []).filter(function (x) { return (x.jenis || 'monitoring') === jenis; }).sort(function (a, b) { return a.tanggal < b.tanggal ? 1 : -1; })[0];
       return k ? String(k.tanggal).slice(0, 10) : '';
@@ -589,13 +589,26 @@
     return li;
   }
 
+  /** kelas_id murid bimbingan yang paling banyak (untuk kartu jadwal di samping). */
+  function kelasTerbanyak(items) {
+    var n = {}, hasil = '';
+    (items || []).forEach(function (it) {
+      var k = it.murid && it.murid.kelas_id;
+      if (!k) return;
+      n[k] = (n[k] || 0) + 1;
+      if (!hasil || n[k] > n[hasil]) hasil = k;
+    });
+    return hasil;
+  }
+
   function gambarSamping() {
     var sm = $('samping');
     sm.textContent = '';
     var hari = hariIni();
 
     /* jadwal kunjungan yang diatur superadmin */
-    var ja = root.PKLMonitor.jadwalAktif(hari);
+    var monitor = root.PKLMonitor.untukKelas(kelasTerbanyak(daftar));
+    var ja = monitor.jadwalAktif(hari);
     var kj = kartuS('Jadwal kunjungan', tglPendek(hari));
     var ul = el('ul', 'sdaftar');
     if (ja.aktif.length) {
@@ -604,7 +617,7 @@
         ul.appendChild(barisS(root.PKLMonitor.namaJadwal(w), tglId(w.mulai) + ' – ' + tglId(w.selesai), sisa === 0 ? 'Hari terakhir' : sisa + ' hari lagi', sisa <= 3 ? 'waspada' : 'ok'));
       });
     } else if (!ja.ada) {
-      var p = root.PKLMonitor.ambilPeriode();
+      var p = monitor.ambilPeriode();
       ul.appendChild(barisS('Mengikuti masa PKL', tglId(p.mulai) + ' – ' + tglId(p.selesai), 'Terbuka', 'ok'));
     } else {
       ul.appendChild(barisS('Tidak ada jadwal aktif hari ini', 'Kunjungan baru dibuka sesuai jadwal dari superadmin', '', ''));
