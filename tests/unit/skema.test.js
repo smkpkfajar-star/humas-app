@@ -226,3 +226,22 @@ test('self-test: grant ke anon', () => {
   assert.ok(cekGrant('grant execute on function public.pkl_dudi_ambil(text) to public;').length > 0);
   assert.ok(cekGrant('alter default privileges in schema public grant execute on functions to anon;').length > 0);
 });
+
+// ---- Uji isi 02-program.sql ----
+test('02-program: program bawaan tingkat 11 dan 12, tanpa tingkat 10', () => {
+  const s = bersih(baca('02-program.sql'));
+  const m = s.match(/insert\s+into\s+public\.program_bawaan_tingkat[\s\S]*?;/i);
+  assert.ok(m, 'insert program_bawaan_tingkat tidak ada');
+  assert.match(m[0], /\(\s*11\b/);
+  assert.match(m[0], /\(\s*12\b/);
+  assert.doesNotMatch(m[0], /\(\s*10\b/);
+});
+
+test('02-program: jaga_program_kelas memeriksa maks_kunjungan 3 sampai 50', () => {
+  const s = bersih(baca('02-program.sql'));
+  const m = s.match(/create\s+or\s+replace\s+function\s+public\.jaga_program_kelas\s*\([\s\S]*?\$\$[\s\S]*?\$\$/i);
+  assert.ok(m, 'jaga_program_kelas tidak ada');
+  assert.match(m[0], /maks_kunjungan/);
+  assert.match(m[0], /\b3\b/);
+  assert.match(m[0], /\b50\b/);
+});
