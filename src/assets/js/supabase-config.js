@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Konfigurasi Supabase untuk layanan PKL (login pembimbing & pengiriman laporan)
+   Konfigurasi Supabase untuk layanan PKL (login pembimbing & pengiriman laporan) dan KI.
+   KI memakai proyek yang sama, tetapi tabel sendiri berawalan ki_ (lihat supabase/ki/schema.sql).
    --------------------------------------------------------------------------
    Isi dengan "Project URL" dan "anon public key" dari Supabase:
      Project Settings → API.

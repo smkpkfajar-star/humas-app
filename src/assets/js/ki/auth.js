@@ -1,11 +1,12 @@
 /* ==========================================================================
    Penyedia login untuk layanan KI (Supabase Auth) — window.KIAuth
-   Proyek Supabase-nya TERPISAH dari PKL (konfigurasi: ki/config.js).
+   Memakai proyek Supabase yang SAMA dengan PKL (supabase-config.js), tetapi tabel sendiri (ki_profil)
+   dan domain email sendiri (@ki.humas.local), sehingga akun/data KI tidak bercampur dengan PKL.
    Dipasang ke buatAuth() lewat `penyedia` (lihat assets/js/auth.js):
      buatAuth({ kode: 'KI', dasar: '/KI/', penyedia: KIAuth.penyedia })
    Bagian murni (emailDariId) juga bisa dimuat Node untuk uji (tests/unit/ki-auth.test.js).
    Penjaga halaman hanya kenyamanan; pengaman sebenarnya adalah RLS (supabase/ki/schema.sql).
-   Butuh (di browser): supabase-js, ki/config.js.
+   Butuh (di browser): supabase-js, supabase-config.js.
    ========================================================================== */
 (function (root, factory) {
   var api = factory(root);
@@ -51,14 +52,15 @@
   };
 
   function terkonfigurasi() {
-    var cfg = root.KI_SUPABASE;
+    var cfg = root.PKL_SUPABASE; /* nama global historis; berisi URL + anon key proyek bersama */
     return !!(cfg && cfg.url && cfg.anonKey && root.supabase);
   }
 
   function klien() {
     if (klienTunggal) return klienTunggal;
+    var cfg = root.PKL_SUPABASE;
     if (!terkonfigurasi()) throw new Error('Layanan masuk KI belum dikonfigurasi. Hubungi Humas.');
-    klienTunggal = root.supabase.createClient(root.KI_SUPABASE.url, root.KI_SUPABASE.anonKey, {
+    klienTunggal = root.supabase.createClient(cfg.url, cfg.anonKey, {
       auth: { storage: gudang, storageKey: KUNCI_SESI }
     });
     return klienTunggal;
@@ -86,7 +88,7 @@
         ? 'Akun atau kata sandi salah.'
         : 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');
     }
-    var p = await c.from('profil').select('id, nama, peran, nomor_induk').eq('id', r.data.user.id).maybeSingle();
+    var p = await c.from('ki_profil').select('id, nama, peran, nomor_induk').eq('id', r.data.user.id).maybeSingle();
     var profil = p.data;
     var galat = null;
     if (p.error || !profil) galat = 'Akun belum terdaftar di sistem KI. Hubungi Humas.';

@@ -23,7 +23,7 @@ menggabungkannya ke `dist/` yang disajikan Vercel. URL situs tidak berubah (`/as
 ├─ scripts/build.mjs     Gabungkan src/ + public/ ke dist/ (dist/ tidak di-commit)
 ├─ middleware.js         Penjaga server Vercel untuk halaman belum rilis (WAJIB di root)
 ├─ vercel.json           Pengaturan Vercel (WAJIB di root)
-├─ supabase/             schema.sql (PKL), ki/schema.sql (KI, proyek terpisah), migrasi/ (jalankan berurutan), impor/ (impor akun), tests/
+├─ supabase/             schema.sql (PKL), ki/schema.sql (tabel KI `ki_*`, proyek sama), migrasi/ (jalankan berurutan), impor/ (impor akun), tests/
 ├─ tests/                unit/ (node --test, logika murni) dan dom/ (jsdom, lihat package.json)
 └─ docs/                 Rencana & rancangan
 ```
@@ -56,24 +56,22 @@ Setelah mengubah berkas di `src/` atau `public/`, jalankan build lagi.
 2. Hapus `'/ki/'` dari `BELUM_RILIS` di `src/assets/js/rilis.js`.
 3. Ubah `status: 'segera'` menjadi `status: 'aktif'` di daftar `APPS` pada `src/index.html`.
 
-## Login layanan KI (Supabase terpisah dari PKL)
+## Login layanan KI (proyek Supabase sama dengan PKL, tabel terpisah)
 
-KI memakai **proyek Supabase sendiri**; tidak ada tabel, akun, atau kunci yang dibagi dengan PKL.
-Halaman masuk dipisah per peran: `/KI/masuk/` (siswa) dan `/KI/masuk/guru/` (guru); keduanya memakai `src/assets/js/ki/auth.js` (penyedia login yang dipasang ke `buatAuth` di `auth.js`).
-Selama `ki/config.js` kosong, login ditolak dengan pesan "belum dikonfigurasi" (tidak ada mode demo diam-diam).
+KI memakai **proyek Supabase yang sama** dengan PKL (`supabase-config.js`), tetapi **tabel sendiri** berawalan `ki_`
+(`ki_profil`) dan domain email sendiri (`@ki.humas.local`). Akun KI tidak punya baris di `profil` (PKL), jadi tidak bisa
+masuk atau membaca data PKL; akun PKL tidak punya baris di `ki_profil`, jadi tidak bisa masuk ke KI.
+Halaman masuk dipisah per peran: `/KI/masuk/` (siswa) dan `/KI/masuk/guru/` (guru); keduanya memakai
+`src/assets/js/ki/auth.js` (penyedia login yang dipasang ke `buatAuth` di `auth.js`).
 
 **Pengaturan sekali**
-1. Buat proyek Supabase baru (khusus KI); Authentication -> Providers -> Email: aktif,
-   **Allow new users to sign up = OFF**, **Confirm email = OFF**.
-2. SQL Editor -> jalankan `supabase/ki/schema.sql` (tabel `profil` + RLS).
-3. Isi `src/assets/js/ki/config.js` dengan Project URL dan anon public key proyek KI (jangan `service_role`).
-4. Buat akun di Authentication -> Users dengan email `<NIS atau NIP>@ki.humas.local` (huruf kecil, spasi jadi `-`)
-   dan kata sandi, lalu daftarkan profilnya (contoh insert ada di bawah `schema.sql`). Peran: `siswa`, `guru`, `admin`.
+1. SQL Editor (proyek yang sama dengan PKL) -> jalankan `supabase/ki/schema.sql` (tabel `ki_profil` + RLS). Tidak menyentuh tabel PKL.
+2. Buat akun lewat impor massal (di bawah). Peran: `siswa`, `guru`, `admin`.
 
 **Membuat akun siswa/guru (massal)**
 1. `python supabase/ki/impor_akun_ki.py --templat` -> isi `supabase/ki/templat-akun-ki.csv` (kolom: peran, id = NIS/NIP, nama, kelas, sandi; sandi kosong = dibuatkan acak).
 2. `python supabase/ki/impor_akun_ki.py data.csv` (atau `.xlsx`) -> hasil di `supabase/ki/hasil/` (tidak ikut git).
-3. Tempel `impor-akun-ki.sql` di SQL Editor proyek KI, **Run**. Aman diulang (akun yang sudah ada dilewati).
+3. Tempel `impor-akun-ki.sql` di SQL Editor, **Run**. Aman diulang (akun yang sudah ada dilewati).
 4. Bagikan `daftar-sandi.csv` ke pemilik akun, lalu hapus kedua berkas hasil.
 
 **Uji**: `node --test tests/unit/ki-auth.test.js`; `python -m unittest discover -s supabase/ki`.

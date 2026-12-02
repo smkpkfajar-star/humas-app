@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Impor massal akun login KI (siswa, guru, admin) dari Excel/CSV menjadi satu berkas SQL.
 
-PROYEK SUPABASE KI (terpisah dari PKL). Skrip ini tidak terhubung ke database dan tidak
-memerlukan service_role key: ia hanya membuat SQL yang Anda jalankan sendiri di SQL Editor.
+Proyek Supabase sama dengan PKL, tabel terpisah (public.ki_profil; email @ki.humas.local). Skrip ini
+tidak terhubung ke database dan tidak memerlukan service_role key: ia hanya membuat SQL yang Anda
+jalankan sendiri di SQL Editor.
 
 Pemakaian:
     python supabase/ki/impor_akun_ki.py --templat          # buat templat-akun-ki.csv
@@ -12,7 +13,7 @@ Kolom: peran (siswa/guru/admin; kosong = siswa), id (NIS / NIP / nama pengguna),
        sandi (opsional; kosong = dibuatkan acak 10 karakter, minimal 8 bila diisi).
 
 Hasil (di supabase/ki/hasil/, TIDAK ikut git):
-    impor-akun-ki.sql  -> tempel & Run di Supabase (proyek KI) -> SQL Editor, setelah schema.sql
+    impor-akun-ki.sql  -> tempel & Run di Supabase -> SQL Editor, setelah supabase/ki/schema.sql
     daftar-sandi.csv   -> ID masuk + kata sandi untuk dibagikan ke pemilik akun
 
 Hapus kedua berkas hasil setelah dipakai: keduanya memuat kata sandi.
@@ -132,7 +133,7 @@ def buat_sql(akun):
         a['peran'], a['id'], a['id'] + DOMAIN, a['nama'], a['kelas'], a['sandi'])) for a in akun)
     return """-- ==========================================================================
 -- IMPOR AKUN KI (dibuat otomatis oleh supabase/ki/impor_akun_ki.py)
--- Jalankan di Supabase (PROYEK KI) -> SQL Editor, SETELAH supabase/ki/schema.sql.
+-- Jalankan di Supabase -> SQL Editor, SETELAH supabase/ki/schema.sql (membuat tabel ki_profil).
 -- Aman diulang: akun yang sudah ada dilewati (tidak ditimpa). Berkas ini memuat kata sandi:
 -- hapus setelah dipakai.
 -- ==========================================================================
@@ -168,7 +169,7 @@ begin
     insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
     values (gen_random_uuid(), v_id, v_id::text,
             jsonb_build_object('sub', v_id::text, 'email', a.email), 'email', now(), now(), now());
-    insert into public.profil (id, nama, peran, nomor_induk, kelas)
+    insert into public.ki_profil (id, nama, peran, nomor_induk, kelas)
     values (v_id, a.nama, a.peran, a.id, nullif(a.kelas, ''));
     baru := baru + 1;
   end loop;

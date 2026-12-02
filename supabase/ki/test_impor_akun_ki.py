@@ -36,7 +36,7 @@ class Uji(unittest.TestCase):
         sql = I.buat_sql(akun)
         self.assertIn("'2324101@ki.humas.local'", sql)
         self.assertIn("'D''Arc'", sql)
-        self.assertIn("insert into public.profil (id, nama, peran, nomor_induk, kelas)", sql)
+        self.assertIn("insert into public.ki_profil (id, nama, peran, nomor_induk, kelas)", sql)
         self.assertNotIn('pkl.humas.local', sql)
 
     def test_csv_dibaca_dan_alias_kolom(self):

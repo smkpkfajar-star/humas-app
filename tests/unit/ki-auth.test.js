@@ -21,10 +21,10 @@ function muat({ masuk, profil, konfig = { url: 'https://ki.supabase.co', anonKey
       signInWithPassword: async (a) => { catatan.email = a.email; return masuk || { data: { user: { id: 'u1' } }, error: null }; },
       signOut: async () => { catatan.signOut++; return { error: null }; }
     },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => profil || { data: null, error: null } }) }) })
+    from: (tabel) => { catatan.tabel = tabel; return { select: () => ({ eq: () => ({ maybeSingle: async () => profil || { data: null, error: null } }) }) }; }
   };
   const root = {
-    sessionStorage, localStorage, KI_SUPABASE: konfig,
+    sessionStorage, localStorage, PKL_SUPABASE: konfig,
     supabase: { createClient: (u, k, o) => { catatan.url = u; catatan.opsi = o; return klien; } }
   };
   root.window = root;
@@ -44,12 +44,13 @@ test('belum dikonfigurasi: masuk ditolak dengan pesan jelas, tanpa memanggil ser
   await assert.rejects(A.masuk({ id: 'x', sandi: 'y', peran: 'siswa' }, false), /belum dikonfigurasi/);
 });
 
-test('klien memakai proyek KI dan kunci sesi sendiri (bukan sb-*)', async () => {
+test('memakai proyek bersama, tabel ki_profil, dan kunci sesi sendiri (bukan sb-*)', async () => {
   const { A, catatan } = muat({ profil: { data: { id: 'u1', nama: 'Budi', peran: 'siswa' }, error: null } });
   await A.masuk({ id: '123', sandi: 's', peran: 'siswa' }, false);
   assert.equal(catatan.url, 'https://ki.supabase.co');
   assert.equal(catatan.opsi.auth.storageKey, 'ki-auth-token');
   assert.equal(catatan.email, '123@ki.humas.local');
+  assert.equal(catatan.tabel, 'ki_profil'); /* bukan `profil` milik PKL */
 });
 
 test('masuk berhasil: mengembalikan peran & nama dari profil', async () => {
