@@ -63,7 +63,7 @@ Penamaan Indonesia, `snake_case`, skema `public`. Tabel khusus layanan berawalan
   `wali_id` menggantikan `walas_kelas`.
 - `akun` (id = `auth.users.id`, nama, peran ∈ {admin, guru, siswa}, nomor_induk unik). Menggantikan `profil` dan `ki_profil`.
   Peran "pembimbing" dihapus: pembimbing = guru yang ditugaskan pada penempatan PKL; wali kelas = `kelas.wali_id`.
-- `murid` (id, nis unik, nama, jurusan, akun_id nullable unik → `akun`). Murid boleh tanpa akun (data PKL sekarang tanpa akun);
+- `murid` (id, nis boleh kosong dan unik bila terisi karena data lembar PKL lama tidak memuat NIS, nama, jurusan, akun_id nullable unik → `akun`). Murid boleh tanpa akun (data PKL sekarang tanpa akun);
   murid yang punya akun (mis. untuk KI) ditautkan lewat `akun_id`.
 - `keanggotaan_kelas` (murid_id, kelas_id, tahun_ajaran_id). Kunci asing gabungan (kelas_id, tahun_ajaran_id) ke `kelas`
   dan unik (murid_id, tahun_ajaran_id): satu murid satu kelas per tahun.
@@ -86,7 +86,7 @@ Penamaan Indonesia, `snake_case`, skema `public`. Tabel khusus layanan berawalan
 - `pkl_kunjungan` (id, penempatan_id, guru_id, tanggal, jenis ∈ {penerjunan, monitoring, penarikan}, kehadiran, sikap 1–4,
   kesesuaian 1–4, catatan, tindak_lanjut, bukti, dibuat_pada, diubah_pada). Aturan lama dipertahankan: tanggal tidak di masa depan
   (waktu Jakarta), siswa dan pembimbing tidak dapat diganti, tanpa hapus oleh guru, kuota dari `program_kelas.pengaturan`.
-- `pkl_jadwal_monitoring`, `pkl_kejadian` (dari `log_kejadian`).
+- `pkl_jadwal` (bukan `pkl_jadwal_monitoring`: nama lama bentrok saat berdampingan), `pkl_kejadian` (dari `log_kejadian`).
 - `pkl_laporan`, `pkl_catatan` (dari `laporan`, `catatan`; fitur laporan siswa yang tetap disembunyikan, ditautkan ke `murid`).
 
 ### Umum
