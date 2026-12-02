@@ -26,9 +26,16 @@ const INVENTARIS = {
   }
 };
 
-// Nama lama (skema lama) yang tidak boleh dibuat ulang di skema terpadu.
-const DILARANG = ['profil', 'ki_profil', 'siswa', 'tempat_pkl', 'log_kejadian', 'laporan', 'catatan', 'pkl_periode',
-  'jadwal_monitoring', 'pkl_jadwal_monitoring', 'kunjungan', 'pkl_kunjungan_lama'];
+// Nama lama (skema lama) yang tidak boleh dibuat di skema terpadu (daftar rencana, apa adanya).
+const DILARANG = {
+  tabel: ['profil', 'siswa', 'kunjungan', 'tempat_pkl', 'tempat_tautan', 'log_kejadian', 'laporan', 'catatan', 'bimbingan',
+    'walas_kelas', 'pkl_periode', 'pkl_jadwal_monitoring', 'audit_log', 'ki_profil'],
+  fungsi: ['peran_saya', 'membimbing', 'membimbing_folder', 'memiliki_siswa', 'jaga_peran', 'jaga_laporan', 'jaga_siswa',
+    'jaga_kunjungan', 'jaga_kejadian', 'jaga_walas', 'jaga_kuota_kunjungan', 'siswa_kontrol', 'tempat_kontrol', 'tabel_kontrol',
+    'norm_kelas', 'progres_pkl', 'catat_audit', 'admin_buat_akun', 'admin_ganti_sandi', 'admin_hapus_akun', 'boleh_kelola_tempat',
+    'tautan_dudi_buat', 'tautan_dudi_cabut', 'dudi_ambil', 'dudi_isi'],
+  bucket: ['bukti-kunjungan']
+};
 
 const PUBLIK = ['pkl_dudi_ambil', 'pkl_dudi_isi'];
 
@@ -45,100 +52,177 @@ function semua() {
   return daftar.map((f) => ({ f, s: bersih(baca(f)) }));
 }
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const T = '(?:if\\s+not\\s+exists\\s+)?';
+const Q = '(?:public\\.)?"?';
 
 for (const [f, inv] of Object.entries(INVENTARIS)) {
   test(`inventaris ${f}`, () => {
     assert.ok(fs.existsSync(path.join(DIR, f)), `${f} belum ada`);
     const s = bersih(baca(f));
     for (const t of inv.tabel) {
-      assert.match(s, new RegExp(`create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?(?:public\\.)?${esc(t)}\\b`, 'i'), `tabel ${t}`);
+      assert.match(s, new RegExp(`create\\s+table\\s+${T}${Q}${esc(t)}"?\\b`, 'i'), `tabel ${t}`);
     }
     for (const fn of inv.fungsi) {
-      assert.match(s, new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+(?:public\\.)?${esc(fn)}\\s*\\(`, 'i'), `fungsi ${fn}`);
+      assert.match(s, new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+${Q}${esc(fn)}"?\\s*\\(`, 'i'), `fungsi ${fn}`);
     }
   });
 }
 
-test('setiap tabel punya RLS dan revoke dari anon', () => {
-  for (const { f, s } of semua()) {
-    const re = /create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z_0-9]+)/gi;
-    let m;
-    while ((m = re.exec(s))) {
-      const t = m[1];
-      assert.match(s, new RegExp(`alter\\s+table\\s+public\\.${t}\\s+enable\\s+row\\s+level\\s+security`, 'i'), `${f}: RLS ${t}`);
-      assert.match(s, new RegExp(`revoke\\s+all\\s+on\\s+public\\.${t}\\s+from\\s+anon`, 'i'), `${f}: revoke anon ${t}`);
-    }
+// ---- Aturan lint: tiap fungsi menerima SQL (tanpa komentar) dan mengembalikan daftar pelanggaran. ----
+
+function cekRls(s) {
+  const out = [];
+  const re = /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?"?([a-z_0-9]+)"?/gi;
+  let m;
+  while ((m = re.exec(s))) {
+    const t = m[1];
+    if (!new RegExp(`alter\\s+table\\s+(?:only\\s+)?${Q}${t}"?\\s+enable\\s+row\\s+level\\s+security`, 'i').test(s)) out.push(`RLS ${t}`);
+    if (!new RegExp(`revoke\\s+all(?:\\s+privileges)?\\s+on\\s+(?:table\\s+)?${Q}${t}"?\\s+from\\s+[^;]*\\banon\\b`, 'i').test(s)) out.push(`revoke anon ${t}`);
   }
+  return out;
+}
+
+function cekDilarang(s) {
+  const out = [];
+  for (const n of DILARANG.tabel) {
+    const e = esc(n);
+    if (new RegExp(`create\\s+table\\s+${T}${Q}${e}"?(?![a-z_0-9])`, 'i').test(s)) out.push(`tabel ${n}`);
+    if (new RegExp(`create\\s+policy\\s+[^;]*?\\bon\\s+${Q}${e}"?(?![a-z_0-9])`, 'i').test(s)) out.push(`policy pada ${n}`);
+  }
+  for (const n of DILARANG.fungsi) {
+    if (new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+${Q}${esc(n)}"?\\s*\\(`, 'i').test(s)) out.push(`fungsi ${n}`);
+  }
+  for (const n of DILARANG.bucket) {
+    if (new RegExp(`insert\\s+into\\s+storage\\.buckets[^;]*['"]${esc(n)}['"]`, 'i').test(s)) out.push(`bucket ${n}`);
+  }
+  return out;
+}
+
+function cekDrop(s) {
+  const out = [];
+  let m;
+  const rp = /create\s+policy\s+("[^"]+"|[a-z_0-9]+)\s+on\s+((?:public\.)?[a-z_0-9]+)/gi;
+  while ((m = rp.exec(s))) {
+    const d = new RegExp(`drop\\s+policy\\s+if\\s+exists\\s+${esc(m[1])}\\s+on\\s+${esc(m[2])}\\s*;`, 'i');
+    if (!d.test(s.slice(0, m.index))) out.push(`policy ${m[1]} on ${m[2]}`);
+  }
+  const rt = /create\s+trigger\s+("[^"]+"|[a-z_0-9]+)\s+[^;]*?\bon\s+((?:public\.)?[a-z_0-9]+)/gi;
+  while ((m = rt.exec(s))) {
+    const d = new RegExp(`drop\\s+trigger\\s+if\\s+exists\\s+${esc(m[1])}\\s+on\\s+${esc(m[2])}\\s*;`, 'i');
+    if (!d.test(s.slice(0, m.index))) out.push(`trigger ${m[1]} on ${m[2]}`);
+  }
+  return out;
+}
+
+function cekIdempoten(s) {
+  const out = [];
+  if (/create\s+table\s+(?!if\s+not\s+exists)/i.test(s)) out.push('create table tanpa if not exists');
+  if (/create\s+function\b/i.test(s)) out.push('create function tanpa or replace');
+  return out;
+}
+
+/** Seluruh pernyataan: dari "create or replace function" sampai ";" setelah badan $tag$...$tag$. */
+function cekSecurityDefiner(s) {
+  const out = [];
+  const re = /create\s+or\s+replace\s+function\b[\s\S]*?(\$[a-z_0-9]*\$)[\s\S]*?\1[^;]*;/gi;
+  let m;
+  while ((m = re.exec(s))) {
+    if (/security\s+definer/i.test(m[0]) && !/set\s+search_path/i.test(m[0])) out.push(m[0].slice(0, 60).replace(/\s+/g, ' '));
+  }
+  return out;
+}
+
+function cekRahasia(s) {
+  const out = [];
+  if (/service_role/i.test(s)) out.push('service_role');
+  if (/password\s*[:=]\s*'[^']{4,}'/i.test(s)) out.push('literal password');
+  if (/crypt\(\s*'[^']+'/i.test(s)) out.push('crypt literal');
+  return out;
+}
+
+function cekGrant(s) {
+  const out = [];
+  let m;
+  const re = /grant\s+execute\s+on\s+function\s+(?:public\.)?([a-z_0-9]+)[^;]*?\bto\s+([^;]+);/gi;
+  while ((m = re.exec(s))) {
+    if (/\banon\b/i.test(m[2]) && !PUBLIK.includes(m[1])) out.push(`${m[1]} untuk anon`);
+  }
+  if (/grant\b[^;]*\bto\b[^;]*\bpublic\b/i.test(s)) out.push('grant ... to public');
+  if (/grant\b[^;]*\ball\s+functions\s+in\s+schema/i.test(s)) out.push('grant all functions in schema');
+  if (/default\s+privileges/i.test(s)) out.push('alter default privileges');
+  return out;
+}
+
+const ATURAN = {
+  'setiap tabel punya RLS dan revoke dari anon': cekRls,
+  'tidak membuat nama dari DILARANG': cekDilarang,
+  'create policy/trigger didahului drop if exists, sama nama dan tabel': cekDrop,
+  'create table memakai if not exists dan create function memakai or replace': cekIdempoten,
+  'fungsi security definer memuat set search_path': cekSecurityDefiner,
+  'tanpa service_role dan tanpa literal kata sandi': cekRahasia,
+  'hanya fungsi publik yang di-grant execute ke anon (tanpa public/all functions/default privileges)': cekGrant
+};
+
+for (const [nama, cek] of Object.entries(ATURAN)) {
+  test(nama, () => {
+    for (const { f, s } of semua()) assert.deepEqual(cek(s), [], f);
+  });
+}
+
+// ---- Uji mandiri aturan lint pada SQL mini (harus lolos walau berkas SQL belum ada). ----
+test('self-test: RLS dan revoke', () => {
+  const ok = 'create table if not exists public.x (id int);\nalter table public.x enable row level security;\nrevoke all on table public.x from anon;';
+  assert.deepEqual(cekRls(ok), []);
+  assert.deepEqual(cekRls('create table if not exists x (id int);\nalter table x enable row level security;\nrevoke all on x from anon;'), []);
+  assert.deepEqual(cekRls('create table if not exists x (id int);'), ['RLS x', 'revoke anon x']);
+  assert.deepEqual(cekRls('create table if not exists public.y (id int);\nalter table public.y enable row level security;'), ['revoke anon y']);
 });
 
-test('tidak membuat nama dari DILARANG', () => {
-  for (const { f, s } of semua()) {
-    for (const n of DILARANG) {
-      const e = esc(n);
-      const pola = [
-        `create\\s+(?:or\\s+replace\\s+)?(?:table|function|trigger)\\s+(?:if\\s+not\\s+exists\\s+)?(?:public\\.)?"?${e}"?(?![a-z_0-9])`,
-        `create\\s+policy\\s+[^;]*?\\bon\\s+(?:public\\.)?"?${e}"?(?![a-z_0-9])`,
-        `insert\\s+into\\s+storage\\.buckets[^;]*'${e}'`
-      ];
-      for (const p of pola) assert.doesNotMatch(s, new RegExp(p, 'i'), `${f}: membuat ${n}`);
-    }
-  }
+test('self-test: DILARANG', () => {
+  assert.deepEqual(cekDilarang('create or replace function public.peran_saya() returns int'), ['fungsi peran_saya']);
+  assert.deepEqual(cekDilarang('create function app_peran() returns int'), []);
+  assert.deepEqual(cekDilarang("insert into storage.buckets (id, name) values ('bukti-kunjungan', 'bukti-kunjungan');"), ['bucket bukti-kunjungan']);
+  assert.deepEqual(cekDilarang('create table if not exists public.profil (id int);'), ['tabel profil']);
+  assert.deepEqual(cekDilarang('create table if not exists public.pkl_catatan (id int);'), []);
+  assert.deepEqual(cekDilarang('create policy "p" on public.siswa for select using (true);'), ['policy pada siswa']);
 });
 
-test('create policy didahului drop policy if exists, sama nama dan tabel', () => {
-  for (const { f, s } of semua()) {
-    const re = /create\s+policy\s+("[^"]+"|[a-z_0-9]+)\s+on\s+((?:public\.)?[a-z_0-9]+)/gi;
-    let m;
-    while ((m = re.exec(s))) {
-      const drop = new RegExp(`drop\\s+policy\\s+if\\s+exists\\s+${esc(m[1])}\\s+on\\s+${esc(m[2])}\\s*;`, 'i');
-      assert.match(s.slice(0, m.index), drop, `${f}: policy ${m[1]} on ${m[2]}`);
-    }
-  }
+test('self-test: drop sebelum create dan idempoten', () => {
+  assert.deepEqual(cekDrop('drop policy if exists p on public.x;\ncreate policy p on public.x for select using (true);'), []);
+  assert.equal(cekDrop('create policy p on public.x for select using (true);').length, 1);
+  assert.equal(cekDrop('create trigger t before insert on public.x for each row execute function f();').length, 1);
+  assert.deepEqual(cekDrop('drop trigger if exists t on public.x;\ncreate trigger t before insert on public.x for each row execute function f();'), []);
+  assert.deepEqual(cekIdempoten('create table if not exists x (id int);\ncreate or replace function f() returns int as $$ select 1 $$ language sql;'), []);
+  assert.equal(cekIdempoten('create table x (id int);').length, 1);
+  assert.equal(cekIdempoten('create function f() returns int as $$ select 1 $$ language sql;').length, 1);
 });
 
-test('create trigger didahului drop trigger if exists', () => {
-  for (const { f, s } of semua()) {
-    const re = /create\s+trigger\s+("[^"]+"|[a-z_0-9]+)\s+[^;]*?\bon\s+((?:public\.)?[a-z_0-9]+)/gi;
-    let m;
-    while ((m = re.exec(s))) {
-      const drop = new RegExp(`drop\\s+trigger\\s+if\\s+exists\\s+${esc(m[1])}\\s+on\\s+${esc(m[2])}\\s*;`, 'i');
-      assert.match(s.slice(0, m.index), drop, `${f}: trigger ${m[1]} on ${m[2]}`);
-    }
-  }
+test('self-test: security definer (di depan atau di belakang badan)', () => {
+  const depan = 'create or replace function f() returns int language sql security definer set search_path = public as $$ select 1 $$;';
+  const belakang = 'create or replace function f() returns int as $$ begin return 1; end $$ language plpgsql security definer set search_path = public;';
+  const salah = 'create or replace function f() returns int as $$ begin return 1; end $$ language plpgsql security definer;';
+  const salahDepan = 'create or replace function f() returns int security definer as $x$ select 1 $x$ language sql;';
+  const biasa = 'create or replace function f() returns int as $$ select 1 $$ language sql;';
+  assert.deepEqual(cekSecurityDefiner(depan), []);
+  assert.deepEqual(cekSecurityDefiner(belakang), []);
+  assert.equal(cekSecurityDefiner(salah).length, 1);
+  assert.equal(cekSecurityDefiner(salahDepan).length, 1);
+  assert.deepEqual(cekSecurityDefiner(biasa), []);
 });
 
-test('create table memakai if not exists dan create function memakai or replace', () => {
-  for (const { f, s } of semua()) {
-    assert.doesNotMatch(s, /create\s+table\s+(?!if\s+not\s+exists)/i, `${f}: create table tanpa if not exists`);
-    assert.doesNotMatch(s, /create\s+function\b/i, `${f}: create function tanpa or replace`);
-  }
+test('self-test: rahasia dan literal sandi', () => {
+  assert.deepEqual(cekRahasia('select 1;'), []);
+  assert.deepEqual(cekRahasia("select crypt(p, gen_salt('bf'));"), []);
+  assert.ok(cekRahasia("select crypt('rahasia123', gen_salt('bf'));").length > 0);
+  assert.ok(cekRahasia("update x set password = 'abcdef';").length > 0);
+  assert.ok(cekRahasia('select service_role;').length > 0);
 });
 
-test('fungsi security definer memuat set search_path', () => {
-  for (const { f, s } of semua()) {
-    const re = /create\s+or\s+replace\s+function\b([\s\S]*?)(\$[a-z_]*\$)([\s\S]*?)\2/gi;
-    let m;
-    while ((m = re.exec(s))) {
-      const kepala = m[1];
-      if (/security\s+definer/i.test(kepala)) assert.match(kepala, /set\s+search_path/i, `${f}: ${kepala.slice(0, 60).trim()}`);
-    }
-  }
-});
-
-test('tanpa service_role dan tanpa literal kata sandi', () => {
-  for (const { f, s } of semua()) {
-    assert.doesNotMatch(s, /service_role/i, `${f}: service_role`);
-    assert.doesNotMatch(s, /password\s*[:=]\s*'[^']{4,}'/i, `${f}: literal password`);
-    assert.doesNotMatch(s, /crypt\(\s*'[^']+'/i, `${f}: crypt literal`);
-  }
-});
-
-test('hanya fungsi publik yang di-grant execute ke anon', () => {
-  for (const { f, s } of semua()) {
-    const re = /grant\s+execute\s+on\s+function\s+(?:public\.)?([a-z_0-9]+)[^;]*?\bto\s+([^;]+);/gi;
-    let m;
-    while ((m = re.exec(s))) {
-      if (/\banon\b/i.test(m[2])) assert.ok(PUBLIK.includes(m[1]), `${f}: ${m[1]} tidak boleh untuk anon`);
-    }
-  }
+test('self-test: grant ke anon', () => {
+  assert.deepEqual(cekGrant('grant execute on function public.pkl_dudi_ambil(text) to anon, authenticated;'), []);
+  assert.deepEqual(cekGrant('grant execute on function public.app_peran() to authenticated;'), []);
+  assert.deepEqual(cekGrant('grant execute on function public.app_peran() to anon;'), ['app_peran untuk anon']);
+  assert.ok(cekGrant('grant execute on all functions in schema public to anon;').length > 0);
+  assert.ok(cekGrant('grant execute on function public.pkl_dudi_ambil(text) to public;').length > 0);
+  assert.ok(cekGrant('alter default privileges in schema public grant execute on functions to anon;').length > 0);
 });

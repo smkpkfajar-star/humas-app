@@ -91,7 +91,7 @@ Penamaan Indonesia, `snake_case`, skema `public`. Tabel khusus layanan berawalan
 
 ### Umum
 
-- `audit_log` tetap satu tabel, pemicu `catat_audit` dipasang pada tabel baru.
+- `jejak_audit` tetap satu tabel, pemicu `app_catat_jejak` dipasang pada tabel baru (keduanya menggantikan nama lama `audit_log` dan `catat_audit` selama pemasangan berdampingan).
 - Fungsi bantu: `peran_saya()`, `wali_kelas(kelas_id)`, `membimbing(penempatan_id)`.
 
 ### Akses (RLS)
@@ -126,7 +126,7 @@ Urutan 1 → 2 → 3 → 4; 2 baru dikerjakan setelah 1 terpasang dan lolos uji.
 
 1. Cadangan penuh (ekspor tabel + `pg_dump` bila tersedia) sebelum apa pun dihapus.
 2. Skema baru dipasang dulu **berdampingan** dan lolos uji SQL. Tabel inti baru (`akun`, `murid`, `kelas`, ...) tidak bentrok dengan nama lama; objek yang namanya sama
-   dengan yang lama (`audit_log`, `peran_saya`, `catat_audit`, ...) diberi nama sementara yang berbeda selama masa berdampingan, supaya halaman PKL lama tidak terganggu.
+   dengan yang lama (`audit_log` menjadi `jejak_audit`, `catat_audit` menjadi `app_catat_jejak`, `peran_saya` menjadi `app_peran`, ...) diberi nama sementara yang berbeda selama masa berdampingan, supaya halaman PKL lama tidak terganggu.
 3. Skema lama dihapus lewat berkas terpisah (`99-hapus-skema-lama.sql`) hanya setelah konfirmasi eksplisit pemilik.
 4. Halaman PKL lama berhenti bekerja begitu tabel lama dihapus; karena itu bagian 2 harus siap sebelum langkah 3 dijalankan, dan peralihan dilakukan di luar jam pemakaian.
 
