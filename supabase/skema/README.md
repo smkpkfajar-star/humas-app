@@ -97,3 +97,8 @@ Untuk Lembar Kontrol PKL (Excel) yang sekarang, bukan empat lembar di atas:
 - Murid tanpa guru pembimbing diimpor tanpa penempatan dan dilaporkan.
 - Hasil di `impor/hasil/` (tidak ikut git). Jalankan SQL-nya, baca tabel hasil, atur masa PKL di
   menu **Pengaturan PKL**, lalu hapus berkas hasil.
+
+## Data diri siswa KI (`05-ki.sql`)
+
+Jalankan `05-ki.sql` setelah `01`-`04`, lalu `tests/uji-ki.sql` (hasil benar: `UJI-KI SELESAI: 0 FAIL`).
+Data hanya terbaca oleh siswa pemiliknya, wali kelas tahun ajaran aktif, dan admin.

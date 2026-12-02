@@ -24,6 +24,10 @@ const INVENTARIS = {
     fungsi: ['app_catat_jejak', 'app_akun_buat', 'app_akun_ganti_sandi', 'app_akun_hapus', 'pkl_progres', 'pkl_tabel_kontrol',
       'pkl_boleh_kelola_tempat', 'pkl_tautan_buat', 'pkl_tautan_cabut', 'pkl_dudi_ambil', 'pkl_dudi_isi',
       'pkl_murid_simpan', 'pkl_murid_hapus', 'pkl_pindah_pembimbing', 'pkl_pengaturan_simpan']
+  },
+  '05-ki.sql': {
+    tabel: ['ki_data_diri'],
+    fungsi: ['ki_jaga_data_diri', 'ki_peserta_aktif', 'ki_wali_aktif', 'ki_daftar_peserta']
   }
 };
 
@@ -620,4 +624,25 @@ test('swa-uji: CASE di syarat if tanpa kurung terdeteksi', () => {
 test('tidak ada syarat if plpgsql yang memuat CASE tanpa kurung (galat 42601 di Postgres)', () => {
   const daftar = [...berkas().map((f) => f), 'tests/uji-rls.sql', '99-hapus-skema-lama.sql'];
   for (const f of daftar) assert.deepEqual(ifBerCaseTanpaKurung(baca(f)), [], f);
+});
+
+// ---- Data diri siswa KI (05-ki.sql) ----
+test('05: data diri tidak disalin ke riwayat, daftar peserta menyaring admin atau wali', () => {
+  const s = bersih(baca('05-ki.sql'));
+  assert.doesNotMatch(s, /app_catat_jejak|jejak_ki/);
+  const f = s.match(/create or replace function public\.ki_daftar_peserta\([\s\S]*?\$\$[\s\S]*?\$\$/i);
+  assert.ok(f, 'ki_daftar_peserta');
+  assert.match(f[0], /app_peran\(\)\s*=\s*'admin'/i);
+  assert.match(f[0], /app_peran\(\)\s*=\s*'guru'\s+and\s+k\.wali_id\s*=\s*auth\.uid\(\)/i);
+  assert.match(s, /revoke all on table public\.ki_data_diri from anon;/i);
+  assert.doesNotMatch(s, /create policy ki_data_wali\w*\s+on public\.ki_data_diri\s+for (all|insert|update|delete)/i);
+});
+
+test('uji-ki: transaksi dibatalkan, ringkasan UJI-KI, tanpa commit, tanpa CASE di syarat if', () => {
+  const mentah = baca('tests/uji-ki.sql');
+  const s = bersih(mentah).trim();
+  assert.match(s, /^begin\s*;/i);
+  assert.match(s, /do\s+\$\$[\s\S]*?raise\s+exception\s+'UJI-KI[\s\S]*?\$\$\s*;\s*rollback\s*;$/i);
+  assert.doesNotMatch(mentah, /\bcommit\s*;/i);
+  assert.deepEqual(ifBerCaseTanpaKurung(mentah), []);
 });
