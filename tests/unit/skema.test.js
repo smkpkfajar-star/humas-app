@@ -572,3 +572,35 @@ test('uji-rls: memuat pembimbing bukan wali membaca murid dan fungsi admin PKL',
     assert.ok(s.includes(k), k);
   }
 });
+
+// PL/pgSQL memotong syarat `if` pada THEN pertama di luar kurung: CASE di syarat harus dikurung.
+function ifBerCaseTanpaKurung(sql) {
+  const s = bersih(sql).replace(/'(?:[^']|'')*'/g, "''");
+  const temuan = [];
+  const re = /(?<!\bend\s+)\b(?:els)?if\b(?!\s+(?:not\s+)?exists)/gi;
+  let m;
+  while ((m = re.exec(s))) {
+    const token = /\(|\)|;|\bthen\b|\bcase\b/gi;
+    token.lastIndex = m.index + m[0].length;
+    let dalam = 0, t;
+    while ((t = token.exec(s))) {
+      const k = t[0].toLowerCase();
+      if (k === '(') dalam++;
+      else if (k === ')') dalam--;
+      else if (dalam === 0 && (k === 'then' || k === ';')) break;
+      else if (dalam === 0 && k === 'case') { temuan.push(s.slice(0, m.index).split('\n').length); break; }
+    }
+  }
+  return temuan;
+}
+
+test('swa-uji: CASE di syarat if tanpa kurung terdeteksi', () => {
+  assert.equal(ifBerCaseTanpaKurung('if case when a then true else false end then x; end if;').length, 1);
+  assert.equal(ifBerCaseTanpaKurung('if (case when a then true else false end) then x; end if;').length, 0);
+  assert.equal(ifBerCaseTanpaKurung('drop table if exists t; x := case when a then 1 end;').length, 0);
+});
+
+test('tidak ada syarat if plpgsql yang memuat CASE tanpa kurung (galat 42601 di Postgres)', () => {
+  const daftar = [...berkas().map((f) => f), 'tests/uji-rls.sql', '99-hapus-skema-lama.sql'];
+  for (const f of daftar) assert.deepEqual(ifBerCaseTanpaKurung(baca(f)), [], f);
+});

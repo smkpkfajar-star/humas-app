@@ -140,10 +140,11 @@ begin
   if v_jenis = 'pkl' then
     v_teks := new.pengaturan ->> 'maks_kunjungan';
     -- Urutan evaluasi OR tidak dijamin; pakai CASE agar cast hanya pada teks angka.
-    if case
-         when v_teks is null or v_teks !~ '^[0-9]{1,4}$' then true
-         else v_teks::int not between 3 and 50
-       end then
+    -- CASE wajib dalam kurung: PL/pgSQL memotong syarat if pada THEN pertama di luar kurung.
+    if (case
+          when v_teks is null or v_teks !~ '^[0-9]{1,4}$' then true
+          else v_teks::int not between 3 and 50
+        end) then
       raise exception 'Maks. kunjungan PKL harus 3 sampai 50' using errcode = '23514';
     end if;
 
