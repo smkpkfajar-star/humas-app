@@ -17,7 +17,7 @@ menggabungkannya ke `dist/` yang disajikan Vercel. URL situs tidak berubah (`/as
 │  │  └─ js/             rilis.js, auth.js, masuk.js, animasi.js, supabase-config.js
 │  │     └─ pkl/         Modul layanan PKL (auth, data, admin, monitor, laporan, ...)
 │  ├─ PKL/               Layanan PKL (aktif); laporan_PKL/ = Generator Laporan PKL (mandiri)
-│  ├─ KI/                Layanan Kunjungan Industri (belum rilis)
+│  ├─ KI/                Layanan Kunjungan Industri (aktif; wajib masuk)
 │  └─ Tracer/            Layanan Tracer Study (belum rilis)
 ├─ public/assets/        Aset statis: img/, siswa/, ilustrasi/ (SVG), vendor/ (jspdf); README.md = katalog aset
 ├─ scripts/build.mjs     Gabungkan src/ + public/ ke dist/ (dist/ tidak di-commit)

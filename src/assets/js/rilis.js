@@ -23,7 +23,7 @@
 (function () {
   'use strict';
 
-  var BELUM_RILIS = ['/ki/', '/tracer/'];
+  var BELUM_RILIS = ['/tracer/'];
   var COOKIE = 'humas_dev';
   var PANJANG_MIN = 16;
 

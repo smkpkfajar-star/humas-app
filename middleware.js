@@ -2,7 +2,7 @@
    Penjaga server untuk halaman yang BELUM RILIS (Vercel Routing Middleware)
    --------------------------------------------------------------------------
    Berjalan di server Vercel SEBELUM halaman dikirim. Tanpa kunci pengembang
-   yang benar, /KI/ dan /Tracer/ dijawab dengan halaman 404 (status 404),
+   yang benar, /Tracer/ dijawab dengan halaman 404 (status 404),
    jadi isi halamannya tidak pernah sampai ke browser.
 
    Kunci pengembang disimpan di Vercel, BUKAN di kode:
@@ -21,7 +21,7 @@
    ========================================================================== */
 
 export const config = {
-  matcher: ['/KI', '/KI/:path*', '/Tracer', '/Tracer/:path*']
+  matcher: ['/Tracer', '/Tracer/:path*']
 };
 
 /* Perbandingan waktu-tetap agar kunci tidak bisa ditebak lewat lama respons. */
