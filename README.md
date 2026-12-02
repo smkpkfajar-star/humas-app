@@ -70,7 +70,13 @@ Selama `ki/config.js` kosong, login ditolak dengan pesan "belum dikonfigurasi" (
 4. Buat akun di Authentication -> Users dengan email `<NIS atau NIP>@ki.humas.local` (huruf kecil, spasi jadi `-`)
    dan kata sandi, lalu daftarkan profilnya (contoh insert ada di bawah `schema.sql`). Peran: `siswa`, `guru`, `admin`.
 
-**Uji**: `node --test tests/unit/ki-auth.test.js`.
+**Membuat akun siswa/guru (massal)**
+1. `python supabase/ki/impor_akun_ki.py --templat` -> isi `supabase/ki/templat-akun-ki.csv` (kolom: peran, id = NIS/NIP, nama, kelas, sandi; sandi kosong = dibuatkan acak).
+2. `python supabase/ki/impor_akun_ki.py data.csv` (atau `.xlsx`) -> hasil di `supabase/ki/hasil/` (tidak ikut git).
+3. Tempel `impor-akun-ki.sql` di SQL Editor proyek KI, **Run**. Aman diulang (akun yang sudah ada dilewati).
+4. Bagikan `daftar-sandi.csv` ke pemilik akun, lalu hapus kedua berkas hasil.
+
+**Uji**: `node --test tests/unit/ki-auth.test.js`; `python -m unittest discover -s supabase/ki`.
 
 ## Monitoring siswa PKL oleh pembimbing (Supabase)
 

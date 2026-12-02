@@ -4,7 +4,8 @@
 --
 -- Pengaturan Authentication (proyek KI): Providers -> Email aktif,
 --   "Allow new users to sign up" = OFF, "Confirm email" = OFF.
--- Akun TIDAK dibuat dari situs. Buat lewat dashboard: Authentication -> Users -> Add user,
+-- Akun TIDAK dibuat dari situs. Cara massal: python supabase/ki/impor_akun_ki.py (lihat README). Atau satu-satu
+-- lewat dashboard: Authentication -> Users -> Add user,
 -- dengan email  <nis-atau-nip>@ki.humas.local  (huruf kecil, spasi jadi "-") dan kata sandi,
 -- lalu daftarkan profilnya (contoh di bagian bawah).
 
@@ -13,8 +14,12 @@ create table if not exists public.profil (
   nama        text not null,
   peran       text not null check (peran in ('siswa', 'guru', 'admin')),
   nomor_induk text,
+  kelas       text,
   dibuat      timestamptz not null default now()
 );
+
+-- Untuk proyek yang sudah terlanjur memakai versi lama tabel ini:
+alter table public.profil add column if not exists kelas text;
 
 alter table public.profil enable row level security;
 
