@@ -1,0 +1,127 @@
+/* ==========================================================================
+   Data diri siswa peserta KI — window.KIData
+   Aturan isian, penyaringan, rekap, unduhan, dan akses database (RLS menjadi
+   pengaman sebenarnya). Isi data diri tidak disimpan di cache browser atau URL.
+   Juga bisa dimuat Node untuk uji (tests/unit/ki-data-diri.test.js).
+   ========================================================================== */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.KIData = api;
+})(typeof window !== 'undefined' ? window : globalThis, function () {
+  'use strict';
+
+  var UKURAN = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+  var KOLOM = [
+    { k: 'no_wa', label: 'Nomor WA', jenis: 'nomor' },
+    { k: 'ukuran_kaos', label: 'Ukuran kaos', jenis: 'ukuran' },
+    { k: 'riwayat_penyakit', label: 'Riwayat penyakit', jenis: 'teks', maks: 500, kesehatan: true },
+    { k: 'alergi_makanan', label: 'Alergi makanan', jenis: 'teks', maks: 500, kesehatan: true },
+    { k: 'obat_khusus', label: 'Obat khusus', jenis: 'teks', maks: 500, kesehatan: true },
+    { k: 'nama_ortu', label: 'Nama orang tua/wali', jenis: 'teks', maks: 120 },
+    { k: 'wa_ortu', label: 'Nomor WA orang tua/wali', jenis: 'nomor' }
+  ];
+  var POLA_NOMOR = /^\+?\d{9,15}$/;
+
+  function isi(v) { return String(v == null ? '' : v).trim(); }
+
+  function rapikanNomor(s) { return isi(s).replace(/[\s.\-()]/g, ''); }
+
+  /** -> { ok, galat: {kolom: pesan}, nilai: {kolom: nilai rapi} } */
+  function validasi(isian) {
+    var galat = {}, nilai = {};
+    KOLOM.forEach(function (f) {
+      var v = f.jenis === 'nomor' ? rapikanNomor((isian || {})[f.k]) : isi((isian || {})[f.k]);
+      nilai[f.k] = v;
+      if (!v) galat[f.k] = f.label + ' wajib diisi.';
+      else if (f.jenis === 'nomor' && !POLA_NOMOR.test(v)) galat[f.k] = f.label + ' harus 9 sampai 15 angka, boleh diawali +.';
+      else if (f.jenis === 'ukuran' && UKURAN.indexOf(v) === -1) galat[f.k] = 'Pilih ukuran kaos.';
+      else if (f.maks && v.length > f.maks) galat[f.k] = f.label + ' maksimal ' + f.maks + ' huruf.';
+    });
+    return { ok: Object.keys(galat).length === 0, galat: galat, nilai: nilai };
+  }
+
+  function lengkap(baris) {
+    return !!baris && KOLOM.every(function (f) { return !!isi(baris[f.k]); });
+  }
+
+  /** o: { kata, kelas, status: '' | 'lengkap' | 'belum' } */
+  function saring(daftar, o) {
+    var x = o || {}, kata = isi(x.kata).toLowerCase();
+    return (daftar || []).filter(function (b) {
+      if (x.kelas && b.kelas !== x.kelas) return false;
+      if (x.status === 'lengkap' && !b.lengkap) return false;
+      if (x.status === 'belum' && b.lengkap) return false;
+      return !kata || [b.nama, b.nis, b.kelas].some(function (v) { return isi(v).toLowerCase().indexOf(kata) !== -1; });
+    });
+  }
+
+  /** Jumlah kaos per ukuran dari siswa yang datanya lengkap. -> [[ukuran, jumlah]] */
+  function rekapKaos(daftar) {
+    return UKURAN.map(function (u) {
+      return [u, (daftar || []).filter(function (b) { return b.lengkap && b.ukuran_kaos === u; }).length];
+    });
+  }
+
+  /** Nomor dikelompokkan per 4 agar Excel tidak membacanya sebagai angka (nol di depan hilang). */
+  function nomorTampil(v) {
+    var n = rapikanNomor(v);
+    if (!n) return '';
+    var plus = n.charAt(0) === '+' ? '+' : '';
+    return plus + n.slice(plus.length).replace(/(\d{4})(?=\d)/g, '$1 ');
+  }
+
+  function selCsv(v) {
+    var t = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
+
+  function csv(daftar) {
+    var judul = ['Kelas', 'NIS', 'Nama', 'Status'].concat(KOLOM.map(function (f) { return f.label; }));
+    var baris = (daftar || []).map(function (b) {
+      return [b.kelas, b.nis, b.nama, b.lengkap ? 'Lengkap' : 'Belum lengkap'].concat(KOLOM.map(function (f) {
+        return f.jenis === 'nomor' ? nomorTampil(b[f.k]) : b[f.k];
+      }));
+    });
+    return [judul].concat(baris).map(function (r) { return r.map(selCsv).join(','); }).join('\r\n');
+  }
+
+  /* ---------- database ---------- */
+  function hasil(r) { if (r.error) throw r.error; return r.data; }
+
+  /** Data murid milik akun yang sedang masuk. -> { murid, peserta, data } */
+  async function muatSaya(klien) {
+    var s = await klien.auth.getSession();
+    var uid = s && s.data && s.data.session && s.data.session.user && s.data.session.user.id;
+    if (!uid) throw new Error('Sesi berakhir, silakan masuk lagi.');
+    var murid = hasil(await klien.from('murid').select('id, nama, nis').eq('akun_id', uid).maybeSingle());
+    if (!murid) return { murid: null, peserta: false, data: null };
+    var peserta = !!hasil(await klien.rpc('ki_peserta_aktif', { p_murid: murid.id }));
+    if (!peserta) return { murid: murid, peserta: false, data: null };
+    var data = hasil(await klien.from('ki_data_diri').select('*').eq('murid_id', murid.id).maybeSingle());
+    return { murid: murid, peserta: true, data: data || null };
+  }
+
+  async function simpan(klien, muridId, nilai) {
+    var baris = Object.assign({}, nilai, { murid_id: muridId });
+    hasil(await klien.from('ki_data_diri').upsert(baris, { onConflict: 'murid_id' }));
+  }
+
+  async function daftarPeserta(klien) { return hasil(await klien.rpc('ki_daftar_peserta')) || []; }
+
+  function pesanGalat(e) {
+    var m = String((e && e.message) || ''), kode = e && e.code;
+    if (kode === 'PGRST202' || kode === 'PGRST205' || kode === '42P01' || /schema cache/i.test(m)) return 'Fitur belum dipasang di database. Hubungi Humas.';
+    if (kode === '42501') return 'Anda tidak berhak mengubah data ini.';
+    if (kode === '23514') return 'Isian tidak memenuhi aturan. Periksa kembali.';
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.';
+    if (/Sesi berakhir|belum dikonfigurasi/i.test(m)) return m;
+    return 'Data belum bisa diproses. Coba lagi.';
+  }
+
+  return {
+    UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
+    saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat
+  };
+});

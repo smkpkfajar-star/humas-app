@@ -1,0 +1,117 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const K = require('../../src/assets/js/ki/data-diri.js');
+
+const sah = { no_wa: '081234567890', ukuran_kaos: 'L', riwayat_penyakit: 'tidak ada', alergi_makanan: 'udang',
+  obat_khusus: 'tidak ada', nama_ortu: 'Bu Ani', wa_ortu: '+62 812 3456 7890' };
+
+test('rapikanNomor membuang spasi, titik, strip, kurung', () => {
+  assert.equal(K.rapikanNomor('0812-3456 7890'), '081234567890');
+  assert.equal(K.rapikanNomor(' (+62) 812.3456.7890 '), '+6281234567890');
+  assert.equal(K.rapikanNomor(null), '');
+});
+
+test('validasi: isian sah dirapikan', () => {
+  const h = K.validasi(sah);
+  assert.deepEqual(h.galat, {});
+  assert.equal(h.ok, true);
+  assert.equal(h.nilai.wa_ortu, '+6281234567890');
+});
+
+test('validasi: tiap kolom salah ditandai sendiri', () => {
+  const h = K.validasi(Object.assign({}, sah, { no_wa: '08123456', ukuran_kaos: 'XS', riwayat_penyakit: '   ', alergi_makanan: 'x'.repeat(501), obat_khusus: '', nama_ortu: 'n'.repeat(121), wa_ortu: '0812abc4567' }));
+  assert.equal(h.ok, false);
+  assert.deepEqual(Object.keys(h.galat).sort(), ['alergi_makanan', 'nama_ortu', 'no_wa', 'obat_khusus', 'riwayat_penyakit', 'ukuran_kaos', 'wa_ortu']);
+});
+
+test('lengkap: semua tujuh isian terisi', () => {
+  assert.equal(K.lengkap(sah), true);
+  assert.equal(K.lengkap(Object.assign({}, sah, { obat_khusus: '' })), false);
+  assert.equal(K.lengkap(null), false);
+});
+
+const daftar = [
+  Object.assign({ murid_id: '1', nama: 'Ani', nis: '11', kelas: 'XI RPL 1', lengkap: true }, sah),
+  Object.assign({ murid_id: '2', nama: '=1+1', nis: '12', kelas: 'XI RPL 2', lengkap: true }, sah, { ukuran_kaos: 'S', riwayat_penyakit: 'asma, "berat"', wa_ortu: '+6281234567890' }),
+  { murid_id: '3', nama: 'Cici', nis: '13', kelas: 'XI RPL 1', lengkap: false }
+];
+
+test('saring: kata, kelas, dan status', () => {
+  assert.deepEqual(K.saring(daftar, { kata: 'ani' }).map((b) => b.murid_id), ['1']);
+  assert.deepEqual(K.saring(daftar, { kelas: 'XI RPL 1' }).map((b) => b.murid_id), ['1', '3']);
+  assert.deepEqual(K.saring(daftar, { status: 'belum' }).map((b) => b.murid_id), ['3']);
+  assert.deepEqual(K.saring(daftar, { status: 'lengkap' }).map((b) => b.murid_id), ['1', '2']);
+  assert.equal(K.saring(daftar, {}).length, 3);
+});
+
+test('rekapKaos: urut ukuran, hanya yang lengkap', () => {
+  assert.deepEqual(K.rekapKaos(daftar), [['S', 1], ['M', 0], ['L', 1], ['XL', 0], ['XXL', 0], ['XXXL', 0]]);
+});
+
+test('csv: rumus dinetralkan, kutip digandakan, nomor tetap teks', () => {
+  const teks = K.csv(daftar);
+  const baris = teks.split('\r\n');
+  assert.equal(baris.length, 4);
+  assert.match(baris[0], /"Kelas","NIS","Nama"/);
+  assert.ok(teks.includes('"\'=1+1"'), 'nama berawalan = diberi apostrof');
+  assert.ok(teks.includes('"asma, ""berat"""'));
+  assert.ok(teks.includes('"0812 3456 7890"'), 'nol di depan tidak hilang di Excel');
+  assert.ok(teks.includes('"\'+6281 2345 6789 0"'), 'nomor +62 tidak dibaca sebagai rumus');
+  assert.match(baris[3], /"Belum lengkap"/);
+});
+
+function klien(jawab) {
+  const kueri = [];
+  const buat = (q) => {
+    const b = {};
+    for (const m of ['select', 'eq']) b[m] = (...a) => { q.saring.push([m, ...a]); return b; };
+    b.upsert = (isi, opsi) => { q.aksi = 'upsert'; q.isi = isi; q.opsi = opsi; return b; };
+    b.maybeSingle = () => b;
+    b.then = (ok, no) => Promise.resolve(jawab(q)).then(ok, no);
+    return b;
+  };
+  const baru = (tabel) => { const q = { tabel, saring: [], aksi: 'select' }; kueri.push(q); return q; };
+  return {
+    kueri,
+    from: (t) => buat(baru(t)),
+    rpc: (n, a) => { const q = baru('rpc:' + n); q.isi = a; return buat(q); },
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) }
+  };
+}
+
+test('muatSaya: murid milik akun, status peserta, lalu data dirinya', async () => {
+  const k = klien((q) => ({ data: q.tabel === 'murid' ? { id: 'm1', nama: 'Ani' } : q.tabel === 'ki_data_diri' ? sah : true, error: null }));
+  const h = await K.muatSaya(k);
+  assert.deepEqual(k.kueri.map((q) => q.tabel), ['murid', 'rpc:ki_peserta_aktif', 'ki_data_diri']);
+  assert.deepEqual(k.kueri[0].saring.find((s) => s[0] === 'eq'), ['eq', 'akun_id', 'u1']);
+  assert.deepEqual([h.murid.id, h.peserta, h.data.ukuran_kaos], ['m1', true, 'L']);
+});
+
+test('muatSaya: akun tanpa data murid -> bukan peserta, tanpa kueri lanjutan', async () => {
+  const k = klien(() => ({ data: null, error: null }));
+  const h = await K.muatSaya(k);
+  assert.deepEqual([h.murid, h.peserta, h.data], [null, false, null]);
+  assert.equal(k.kueri.length, 1);
+});
+
+test('simpan: upsert ki_data_diri per murid; galat diteruskan', async () => {
+  const k = klien(() => ({ data: null, error: null }));
+  await K.simpan(k, 'm1', K.validasi(sah).nilai);
+  assert.deepEqual([k.kueri[0].tabel, k.kueri[0].aksi, k.kueri[0].isi.murid_id, k.kueri[0].opsi.onConflict], ['ki_data_diri', 'upsert', 'm1', 'murid_id']);
+  await assert.rejects(K.simpan(klien(() => ({ data: null, error: { code: '42501' } })), 'm1', {}), (e) => e.code === '42501');
+});
+
+test('daftarPeserta memakai fungsi ki_daftar_peserta', async () => {
+  const k = klien(() => ({ data: daftar, error: null }));
+  assert.equal((await K.daftarPeserta(k)).length, 3);
+  assert.equal(k.kueri[0].tabel, 'rpc:ki_daftar_peserta');
+});
+
+test('pesanGalat: database belum dipasang, tidak berhak, dan lainnya', () => {
+  for (const kode of ['PGRST202', 'PGRST205', '42P01']) assert.match(K.pesanGalat({ code: kode }), /belum dipasang di database/);
+  assert.match(K.pesanGalat({ code: '42501' }), /tidak berhak/);
+  assert.match(K.pesanGalat({ code: '23514' }), /tidak memenuhi aturan/);
+  assert.match(K.pesanGalat({ message: 'Failed to fetch' }), /koneksi/);
+  assert.match(K.pesanGalat(new Error('x')), /Coba lagi/);
+});

@@ -98,8 +98,19 @@
     return { peran: profil.peran, id: data.id, nama: profil.nama || data.id };
   }
 
+  /** Akun yang sedang masuk: { id, nama, peran } atau null. */
+  async function profil() {
+    var c = klien();
+    var s = await c.auth.getSession();
+    var sesi = s && s.data && s.data.session;
+    if (!sesi) return null;
+    var r = await c.from('akun').select('id, nama, peran').eq('id', sesi.user.id).maybeSingle();
+    if (r.error) throw r.error;
+    return r.data;
+  }
+
   return {
-    emailDariId: emailDariId, adaSesi: adaSesi, masuk: masuk, keluar: keluar,
+    emailDariId: emailDariId, adaSesi: adaSesi, masuk: masuk, keluar: keluar, klien: klien, profil: profil,
     penyedia: { masuk: masuk, keluar: keluar, adaSesi: adaSesi }
   };
 });

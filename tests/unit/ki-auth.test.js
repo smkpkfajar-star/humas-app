@@ -95,3 +95,12 @@ test('gudang sesi: "ingat saya" -> localStorage, tanpa itu -> sessionStorage; ad
     assert.equal(m.A.adaSesi(), false);
   }
 });
+
+test('profil: akun yang sedang masuk; tanpa sesi -> null; klien tersedia untuk halaman', async () => {
+  const m = muat({ profil: { data: { id: 'u1', nama: 'Ani', peran: 'siswa' }, error: null } });
+  const k = m.A.klien();
+  k.auth.getSession = async () => ({ data: { session: { user: { id: 'u1' } } } });
+  assert.equal((await m.A.profil()).peran, 'siswa');
+  k.auth.getSession = async () => ({ data: { session: null } });
+  assert.equal(await m.A.profil(), null);
+});
