@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # PKL/laporan_PKL
-SRC = ROOT.parent.parent / "assets" / "siswa"           # assets/siswa di akar repo
+SRC = ROOT.parents[2] / "public" / "assets" / "siswa"    # public/assets/siswa di akar repo
 DST = ROOT / "js" / "data" / "karakter-svg.js"
 
 SVG_NS = "http://www.w3.org/2000/svg"

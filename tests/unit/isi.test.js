@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const I = require('../../assets/js/pkl/isi.js');
+const I = require('../../src/assets/js/pkl/isi.js');
 
 test('susun melewati nilai kosong, kunci internal, dan kolom gambar', () => {
   const r = I.susun({ siswa_nama: 'Budi', siswa_nis: '  ', _auto: { a: 1 }, dudi_struktur_img: 'k1', list_dokumentasi: [{ a: 1 }] });

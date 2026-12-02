@@ -1,9 +1,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../../assets/js/pkl/monitor.js');
-const K = require('../../assets/js/pkl/kontrol.js');
-const C = require('../../assets/js/pkl/checklist.js');
+const M = require('../../src/assets/js/pkl/monitor.js');
+const K = require('../../src/assets/js/pkl/kontrol.js');
+const C = require('../../src/assets/js/pkl/checklist.js');
 
 const HARI = '2026-12-31';
 const kj = (jenis, tanggal) => ({ id: jenis + tanggal, jenis, tanggal });

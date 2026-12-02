@@ -11,3 +11,6 @@ node_modules/
 
 # berisi kata sandi, jangan di-commit
 supabase/reset-sandi-semua.sql
+
+# Hasil build (node scripts/build.mjs)
+dist/

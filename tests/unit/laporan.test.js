@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const L = require('../../assets/js/pkl/laporan.js');
+const L = require('../../src/assets/js/pkl/laporan.js');
 
 const d = {
   profil: [
@@ -73,7 +73,7 @@ test('rekap per pembimbing: hitungan, baris TOTAL, dan kelengkapan berkas', () =
 });
 
 test('rekap per kelas dan per tempat memakai angka yang sama dengan layar (rekapKelompok)', () => {
-  const A = require('../../assets/js/pkl/admin.js');
+  const A = require('../../src/assets/js/pkl/admin.js');
   for (const [id, kunci] of [['rekap-kelas', 'kelas'], ['rekap-tempat', 'tempat']]) {
     const layar = A.rekapKelompok(d, kunci).baris.map((b) => b.slice(0, 6));
     const [progres] = tabelDari(sus(id));

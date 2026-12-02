@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const K = require('../../assets/js/pkl/kontrol.js');
+const K = require('../../src/assets/js/pkl/kontrol.js');
 
 const HARI = '2026-11-25';          // sesudah penerjunan (2026-11-23)
 const SEBELUM = '2026-11-20';
@@ -218,7 +218,7 @@ test('validasiSel menolak kolom milik panitia atau kolom tak dikenal', () => {
 });
 
 test('pesanWa dan tautanWaPesan: pesan memuat pendamping, tempat, murid; tautan hanya untuk nomor WA', () => {
-  const K2 = require('../../assets/js/pkl/kontrol.js');
+  const K2 = require('../../src/assets/js/pkl/kontrol.js');
   const p = K2.pesanWa('kabari', { pendamping: 'Pak Budi', tempat: 'CV Maju', murid: ['Andi', 'Citra', 'Dewi'], pembimbing: 'Bu Sumirah', tanggal: '10/12/2026', sapaan: 'pagi' });
   assert.match(p, /Selamat pagi, Pak Budi/);
   assert.match(p, /Andi, Citra dan Dewi di CV Maju pada 10\/12\/2026/);

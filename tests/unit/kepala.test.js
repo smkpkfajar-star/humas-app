@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const K = require('../../assets/js/pkl/kepala.js');
+const K = require('../../src/assets/js/pkl/kepala.js');
 
 const semuaId = (menu) => menu.flatMap((g) => g.item.map((i) => i.id));
 

@@ -7,7 +7,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     const db = buatDb();
     const tempatDb = db.tempat_pkl[1];
     let diisi = null;
-    const html = 'PKL/dudi/index.html';
+    const html = 'src/PKL/dudi/index.html';
     const kunjungi = async (token) => {
       const klienDudi = {
         rpc: async (fn, args) => {
@@ -16,9 +16,9 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
           return { error: null };
         }
       };
-      const r = await bukaHalaman({ file: html, url: 'https://situs.uji/PKL/dudi/?t=' + token, pengguna: { id: 'x', peran: 'admin' }, db, skrip: ['assets/js/pkl/kontrol.js'] });
+      const r = await bukaHalaman({ file: html, url: 'https://situs.uji/PKL/dudi/?t=' + token, pengguna: { id: 'x', peran: 'admin' }, db, skrip: ['src/assets/js/pkl/kontrol.js'] });
       r.w.supabase = { createClient: () => klienDudi };
-      r.w.eval(require('fs').readFileSync(H.ROOT + '/assets/js/pkl/dudi.js', 'utf8'));
+      r.w.eval(require('fs').readFileSync(H.ROOT + '/src/assets/js/pkl/dudi.js', 'utf8'));
       return r;
     };
     let r = await kunjungi('TOKEN_SAH_TOKEN_SAH_1234');

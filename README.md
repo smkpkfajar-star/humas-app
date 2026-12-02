@@ -4,42 +4,36 @@ Kumpulan layanan Humas dalam satu situs statis (tanpa build), dideploy di Vercel
 
 ## Struktur folder
 
+Gaya framework (tanpa framework): kode di `src/`, aset statis di `public/`, dan `scripts/build.mjs`
+menggabungkannya ke `dist/` yang disajikan Vercel. URL situs tidak berubah (`/assets/...`, `/PKL/...`).
+
 ```
 /
-├─ index.html            Home: daftar kegiatan & aplikasi (daftar APPS di dalamnya)
-├─ 404.html              Halaman "tidak ditemukan" (dipakai Vercel & penjaga rilis)
-├─ middleware.js         Penjaga server Vercel untuk halaman yang belum rilis (WAJIB di root)
+├─ src/                  Kode & halaman situs
+│  ├─ index.html         Home: daftar kegiatan & aplikasi (daftar APPS di dalamnya)
+│  ├─ 404.html           Halaman "tidak ditemukan" (dipakai Vercel & penjaga rilis)
+│  ├─ assets/
+│  │  ├─ css/            portal.css (gaya dasar + tema warna), animasi.css
+│  │  └─ js/             rilis.js, auth.js, masuk.js, animasi.js, supabase-config.js
+│  │     └─ pkl/         Modul layanan PKL (auth, data, admin, monitor, laporan, ...)
+│  ├─ PKL/               Layanan PKL (aktif); laporan_PKL/ = Generator Laporan PKL (mandiri)
+│  ├─ KI/                Layanan Kunjungan Industri (belum rilis)
+│  └─ Tracer/            Layanan Tracer Study (belum rilis)
+├─ public/assets/        Aset statis: img/, siswa/, ilustrasi/ (SVG), vendor/ (jspdf); README.md = katalog aset
+├─ scripts/build.mjs     Gabungkan src/ + public/ ke dist/ (dist/ tidak di-commit)
+├─ middleware.js         Penjaga server Vercel untuk halaman belum rilis (WAJIB di root)
 ├─ vercel.json           Pengaturan Vercel (WAJIB di root)
-│
-├─ assets/               Semua yang dipakai bersama oleh banyak halaman
-│  ├─ css/
-│  │  ├─ portal.css      Gaya dasar semua halaman portal + tema warna (tema-biru, tema-oranye, …)
-│  │  └─ animasi.css     Gerak karakter SVG
-│  ├─ js/
-│  │  ├─ rilis.js        Penjaga halaman belum rilis + mode pengembang (pasang paling atas di <head>)
-│  │  ├─ auth.js         Sesi login (MODE DEMO; sambungkan backend di bagian TODO BACKEND)
-│  │  ├─ masuk.js        Perilaku formulir halaman masuk + pop up berhasil
-│  │  ├─ animasi.js      Menyisipkan & menggerakkan karakter: <img data-anim="…">
-│  │  ├─ supabase-config.js  URL + anon key Supabase (publik)
-│  │  └─ pkl/            Modul layanan PKL (auth, data, admin, monitor, laporan, …)
-│  ├─ img/               Logo sekolah
-│  ├─ siswa/             Karakter SVG (DKV)
-│  ├─ ilustrasi/         Ilustrasi SVG (DKV)
-│  └─ README.md          Katalog aset DKV
-│
-├─ PKL/                  Layanan PKL (aktif)
-│  └─ laporan_PKL/       Aplikasi Generator Laporan PKL (mandiri, punya css/js/assets sendiri)
-├─ supabase/             schema.sql, migrasi/ (migrasi-*.sql, jalankan berurutan), impor/ (skrip impor akun), tests/
+├─ supabase/             schema.sql, migrasi/ (jalankan berurutan), impor/ (impor akun), tests/
 ├─ tests/                unit/ (node --test, logika murni) dan dom/ (jsdom, lihat package.json)
-├─ KI/                   Layanan Kunjungan Industri (belum rilis)
-│  └─ masuk/             Halaman masuk KI
-└─ Tracer/               Tracer Study Alumni (belum rilis)
-   └─ masuk/             Halaman masuk Tracer
+└─ docs/                 Rencana & rancangan
 ```
+
+**Lihat lokal**: `node scripts/build.mjs`, lalu sajikan `dist/` (mis. `npx serve dist`).
+Setelah mengubah berkas di `src/` atau `public/`, jalankan build lagi.
 
 ## Membuat halaman layanan baru
 
-1. Buat folder, misal `/Alumni/index.html`. Salin kerangka dari `KI/index.html`.
+1. Buat folder, misal `src/Alumni/index.html`. Salin kerangka dari `src/KI/index.html`.
 2. Pakai file bersama dengan alamat absolut:
    ```html
    <script src="/assets/js/rilis.js"></script>          <!-- paling atas di <head> -->
@@ -49,18 +43,18 @@ Kumpulan layanan Humas dalam satu situs statis (tanpa build), dideploy di Vercel
    <script src="/assets/js/animasi.js"></script>        <!-- sebelum </body> -->
    ```
 3. Warna tema: tambahkan kelas di `<body>`, misal `class="tema-ungu"`.
-4. Tampilkan di Home: tambahkan satu objek di daftar `APPS` dalam `index.html`.
+4. Tampilkan di Home: tambahkan satu objek di daftar `APPS` dalam `src/index.html`.
 
 ## Halaman belum rilis
 
-- Tertutup untuk umum (404) oleh `middleware.js` (server) dan `assets/js/rilis.js` (cadangan).
+- Tertutup untuk umum (404) oleh `middleware.js` (server) dan `src/assets/js/rilis.js` (cadangan).
 - Di komputer sendiri (`localhost`) selalu terbuka untuk develop.
 - Di situs online: buka `/?dev=<kunci>` (kunci = environment variable `HUMAS_DEV_TOKEN` di Vercel). Matikan dengan `/?dev=0`.
 
 **Saat merilis layanan** (contoh KI):
 1. Hapus `'/KI'` dan `'/KI/:path*'` dari `matcher` di `middleware.js`.
-2. Hapus `'/ki/'` dari `BELUM_RILIS` di `assets/js/rilis.js`.
-3. Ubah `status: 'segera'` menjadi `status: 'aktif'` di daftar `APPS` pada `index.html`.
+2. Hapus `'/ki/'` dari `BELUM_RILIS` di `src/assets/js/rilis.js`.
+3. Ubah `status: 'segera'` menjadi `status: 'aktif'` di daftar `APPS` pada `src/index.html`.
 
 ## Monitoring siswa PKL oleh pembimbing (Supabase)
 
@@ -74,7 +68,7 @@ lanjut). Keamanan ada di RLS database, bukan di halaman.
 1. Buat proyek; Authentication -> Providers -> Email: aktif, **Allow new users to sign up = OFF**,
    **Confirm email = OFF**.
 2. SQL Editor -> jalankan berurutan: `supabase/schema.sql`, lalu `supabase/migrasi/migrasi-monitoring.sql`.
-3. Isi `assets/js/supabase-config.js` dengan Project URL dan anon public key (publik). Jangan pernah
+3. Isi `src/assets/js/supabase-config.js` dengan Project URL dan anon public key (publik). Jangan pernah
    memakai `service_role key`.
 4. Akun dan siswa dibuat lewat impor Excel (bagian di bawah), bukan manual.
 

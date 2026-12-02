@@ -10,9 +10,9 @@ function buatJendela() {
   const w = dom.window;
   w.TextEncoder = w.TextEncoder || TextEncoder;
   w.HTMLCanvasElement.prototype.getContext = function () { return null; }; /* jsdom tanpa paket canvas */
-  for (const f of ['assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'assets/js/pkl/saring.js']) w.eval(fs.readFileSync(path.join(ROOT, f), 'utf8') + '\n//# sourceURL=' + f);
-  w.PKLAdmin = require(ROOT + '/assets/js/pkl/admin.js');
-  w.eval(fs.readFileSync(path.join(ROOT, 'assets/js/pkl/laporan.js'), 'utf8') + '\n//# sourceURL=pkl/laporan.js');
+  for (const f of ['public/assets/vendor/jspdf/jspdf.umd.min.js', 'public/assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'src/assets/js/pkl/saring.js']) w.eval(fs.readFileSync(path.join(ROOT, f), 'utf8') + '\n//# sourceURL=' + f);
+  w.PKLAdmin = require(ROOT + '/src/assets/js/pkl/admin.js');
+  w.eval(fs.readFileSync(path.join(ROOT, 'src/assets/js/pkl/laporan.js'), 'utf8') + '\n//# sourceURL=pkl/laporan.js');
   return w;
 }
 
@@ -168,13 +168,13 @@ const lebarHalaman = (doc, i) => { const mb = doc.getPageInfo(i).pageContext.med
   cek('muat pustaka gagal: pesan jelas dan memuat alamat dari /assets/vendor (bukan CDN)', /Pustaka PDF gagal dimuat/.test(pesan) && /\/assets\/vendor\/jspdf\/jspdf\.umd\.min\.js$/.test(w2._dimuat[0]) && !/cdn|jsdelivr|cloudflare/i.test(w2._dimuat.join(',')), pesan + ' ' + (w2._dimuat || []).join(','));
   /* urutan pemuatan skrip tidak boleh menentukan: modul laporan dimuat SEBELUM PKLAdmin */
   const w3 = new JSDOM('<!doctype html><html><head></head><body></body></html>', { runScripts: 'outside-only', url: 'https://situs.uji/PKL/admin/' }).window;
-  w3.eval(fs.readFileSync(path.join(ROOT, 'assets/js/pkl/saring.js'), 'utf8'));
-  w3.eval(fs.readFileSync(path.join(ROOT, 'assets/js/pkl/laporan.js'), 'utf8'));
+  w3.eval(fs.readFileSync(path.join(ROOT, 'src/assets/js/pkl/saring.js'), 'utf8'));
+  w3.eval(fs.readFileSync(path.join(ROOT, 'src/assets/js/pkl/laporan.js'), 'utf8'));
   const sebelumAdmin = (() => { try { w3.PKLLaporan.susun('ringkasan', buatData(2), opsi); return 'tanpa galat?'; } catch (e) { return e.message; } })();
   cek('PKLAdmin belum ada saat dipakai: pesan galat jelas, bukan TypeError acak', /Modul admin belum termuat/.test(sebelumAdmin), sebelumAdmin);
-  w3.PKLAdmin = require(ROOT + '/assets/js/pkl/admin.js');
+  w3.PKLAdmin = require(ROOT + '/src/assets/js/pkl/admin.js');
   cek('PKLAdmin dimuat belakangan: laporan tetap bisa disusun (dicari saat dipakai)', (() => { try { return w3.PKLLaporan.susun('ringkasan', buatData(2), opsi).judul === 'Ringkasan Eksekutif PKL'; } catch (e) { return false; } })());
-  const lib = ['jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js', 'LICENSE-jspdf.txt', 'LICENSE-jspdf-autotable.txt'].every((f) => fs.existsSync(path.join(ROOT, 'assets/vendor/jspdf', f)));
+  const lib = ['jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js', 'LICENSE-jspdf.txt', 'LICENSE-jspdf-autotable.txt'].every((f) => fs.existsSync(path.join(ROOT, 'public/assets/vendor/jspdf', f)));
   cek('pustaka dan lisensinya ada di repo (tanpa ketergantungan CDN)', lib);
 
   console.log(hasil.join('\n'));

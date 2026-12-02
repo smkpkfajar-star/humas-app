@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../../assets/js/pkl/monitor.js');
-const R = require('../../assets/js/pkl/rute.js');
+const M = require('../../src/assets/js/pkl/monitor.js');
+const R = require('../../src/assets/js/pkl/rute.js');
 
 const BAWAAN = { mulai: '2026-11-23', selesai: '2027-05-23', maks: 10, jadwal: {} };
 const HARI = '2026-12-31';

@@ -4,15 +4,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const A = require('../../assets/js/pkl/admin.js');
-const S = require('../../assets/js/pkl/saring.js');
+const A = require('../../src/assets/js/pkl/admin.js');
+const S = require('../../src/assets/js/pkl/saring.js');
 
 const baca = (p) => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');
 const VARIAN = ['ringkasan', 'tabel', 'form', 'kartu'];
 
 /** Menjalankan skrip kecil di dalam #memuat halaman admin dengan hash tertentu; mengembalikan {varian, judul}. */
 function jalankanSkripAdmin(hash) {
-  const html = baca('PKL/admin/index.html');
+  const html = baca('src/PKL/admin/index.html');
   const m = html.match(/<script>(\(function\(\)\{var p=\{[\s\S]*?)<\/script>/);
   assert.ok(m, 'skrip varian shimmer admin tidak ditemukan');
   const memuat = { atribut: {}, setAttribute(k, v) { this.atribut[k] = v; } };
@@ -49,12 +49,12 @@ test('shimmer admin: hash tak dikenal (termasuk nama bawaan objek) jatuh ke ring
 });
 
 test('shimmer admin: setiap varian punya blok pasangannya di markup', () => {
-  const html = baca('PKL/admin/index.html');
+  const html = baca('src/PKL/admin/index.html');
   for (const v of VARIAN) assert.ok(html.includes('class="memuat__varian" data-untuk="' + v + '"'), v);
 });
 
 test('shimmer DUDI berbentuk kartu seperti isinya (bukan batang polos)', () => {
-  for (const berkas of ['PKL/dudi/index.html']) {
+  for (const berkas of ['src/PKL/dudi/index.html']) {
     const memuat = baca(berkas).match(/<div class="memuat" id="memuat">([\s\S]*?)<span class="sr-only" role="status">/)[1];
     assert.match(memuat, /memuat__form/, berkas);
     assert.match(memuat, /skel--judul/, berkas);
@@ -63,7 +63,7 @@ test('shimmer DUDI berbentuk kartu seperti isinya (bukan batang polos)', () => {
 });
 
 test('petunjuk bershimmer dihentikan saat gagal memuat (admin)', () => {
-  assert.match(baca('assets/js/pkl/admin.js'), /\$\('admin-sub'\)\.textContent = ''/);
+  assert.match(baca('src/assets/js/pkl/admin.js'), /\$\('admin-sub'\)\.textContent = ''/);
 });
 
 test('hitungAktif: jumlah syarat saring yang terisi untuk tombol "Atur ulang (n)"', () => {

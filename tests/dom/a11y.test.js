@@ -29,8 +29,8 @@ function periksa(d, nama) {
   /* admin */
   {
     const db = buatDb();
-    const { w, d } = await bukaHalaman({ file: 'PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: db.profil.find((p) => p.id === 'a1'), db,
-      skrip: ['assets/js/pkl/kontrol.js', 'assets/js/pkl/monitor.js', 'assets/js/pkl/halaman.js', 'assets/js/pkl/tautan-dudi.js', 'assets/js/pkl/kepala.js', 'assets/js/pkl/grafik.js', 'assets/js/pkl/admin.js'] });
+    const { w, d } = await bukaHalaman({ file: 'src/PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: db.profil.find((p) => p.id === 'a1'), db,
+      skrip: ['src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/halaman.js', 'src/assets/js/pkl/tautan-dudi.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/admin.js'] });
     await tunggu(() => d.getElementById('memuat').hidden === true, 4000);
     for (const h of ['ringkasan', 'siswa', 'plot', 'pengaturan', 'bantuan', 'pengingat', 'rekap', 'dudi', 'riwayat']) {
       w.location.hash = '#' + h; w.dispatchEvent(new w.HashChangeEvent('hashchange')); await tunda(60);

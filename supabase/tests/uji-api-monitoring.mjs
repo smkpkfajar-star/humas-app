@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const akar = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const cfg = readFileSync(join(akar, 'assets/js/supabase-config.js'), 'utf8');
+const cfg = readFileSync(join(akar, 'src/assets/js/supabase-config.js'), 'utf8');
 const U = cfg.match(/url: '([^']+)'/)[1];
 const K = cfg.match(/anonKey: '([^']+)'/)[1];
 const PW = 'DummyPKL-2026!';

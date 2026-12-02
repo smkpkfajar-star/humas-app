@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const H = require('../../assets/js/pkl/halaman.js');
+const H = require('../../src/assets/js/pkl/halaman.js');
 
 test('hitung: halaman pertama, tengah, dan terakhir', () => {
   const a = H.hitung(120, 1, 25);

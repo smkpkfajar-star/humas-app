@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const A = require('../../assets/js/pkl/admin.js');
+const A = require('../../src/assets/js/pkl/admin.js');
 
 test('selCsv menggandakan kutip dan menetralkan awalan rumus', () => {
   assert.equal(A.selCsv('a"b'), '"a""b"');

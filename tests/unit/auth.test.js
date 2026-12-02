@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const A = require('../../assets/js/pkl/auth.js');
+const A = require('../../src/assets/js/pkl/auth.js');
 
 test('emailDariId memangkas dan memakai huruf kecil', () => {
   assert.equal(A.emailDariId(' 2324101 '), '2324101@pkl.humas.local');

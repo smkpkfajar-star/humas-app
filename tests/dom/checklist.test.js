@@ -1,12 +1,12 @@
 const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, klik, ketik, hasil } = H;
 
-const SKRIP = ['assets/js/pkl/data.js', 'assets/js/pkl/monitor.js', 'assets/js/pkl/kontrol.js', 'assets/js/pkl/draf.js', 'assets/js/pkl/kepala.js', 'assets/js/pkl/saring.js', 'assets/js/pkl/walas.js', 'assets/js/pkl/rute.js', 'assets/js/pkl/grafik.js', 'assets/js/pkl/langkah.js', 'assets/js/pkl/checklist.js'];
+const SKRIP = ['src/assets/js/pkl/data.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/draf.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/saring.js', 'src/assets/js/pkl/walas.js', 'src/assets/js/pkl/rute.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/langkah.js', 'src/assets/js/pkl/checklist.js'];
 
 (async () => {
   const db = buatDb();
   const guru = db.profil.find((p) => p.id === 'g1');
-  const { w, d, galat } = await bukaHalaman({ file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: guru, db, skrip: SKRIP });
+  const { w, d, galat } = await bukaHalaman({ file: 'src/PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: guru, db, skrip: SKRIP });
   w.HTMLElement.prototype.scrollIntoView = () => {};
   const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false && d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
   cek('checklist: halaman selesai memuat dan tabel terisi', siap, galat.join(' || '));
@@ -80,7 +80,7 @@ const SKRIP = ['assets/js/pkl/data.js', 'assets/js/pkl/monitor.js', 'assets/js/p
     const db2 = buatDb();
     db2.walas_kelas.push({ kelas: 'XII DKV 1', wali_id: 'g1' });
     const g1 = db2.profil.find((p) => p.id === 'g1');
-    const r = await bukaHalaman({ file: 'PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: g1, db: db2, skrip: SKRIP });
+    const r = await bukaHalaman({ file: 'src/PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: g1, db: db2, skrip: SKRIP });
     await tunggu(() => r.d.getElementById('isi-halaman').hidden === false, 4000);
     await tunggu(() => !!r.d.querySelector('#rel .rel__item--walas'), 3000);
     cek('wali kelas: menu Pantau kelas muncul', !!r.d.querySelector('#rel .rel__item--walas') && /Pantau kelas/.test(r.d.querySelector('#rel .rel__item--walas').textContent), r.d.getElementById('rel').textContent.slice(0, 120));

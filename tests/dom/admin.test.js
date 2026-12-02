@@ -5,8 +5,8 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const db = buatDb();
   const admin = db.profil.find((p) => p.id === 'a1');
   const { w, d, galat } = await bukaHalaman({
-    file: 'PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: admin, db,
-    skrip: ['assets/js/pkl/kontrol.js', 'assets/js/pkl/monitor.js', 'assets/js/pkl/halaman.js', 'assets/js/pkl/tautan-dudi.js', 'assets/js/pkl/kepala.js', 'assets/js/pkl/saring.js', 'assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'assets/js/pkl/laporan.js', 'assets/js/pkl/grafik.js', 'assets/js/pkl/admin.js']
+    file: 'src/PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: admin, db,
+    skrip: ['src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/halaman.js', 'src/assets/js/pkl/tautan-dudi.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/saring.js', 'public/assets/vendor/jspdf/jspdf.umd.min.js', 'public/assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'src/assets/js/pkl/laporan.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/admin.js']
   });
   const siap = await tunggu(() => d.getElementById('memuat').hidden === true && d.getElementById('panel').hidden === false, 4000);
   cek('panel admin selesai memuat', siap);

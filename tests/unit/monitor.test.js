@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../../assets/js/pkl/monitor.js');
+const M = require('../../src/assets/js/pkl/monitor.js');
 
 const baik = { tanggal: '2026-08-01', kehadiran: 'hadir', sikap: 4, kesesuaian: 4, tindak_lanjut: '' };
 

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const W = require('../../assets/js/pkl/walas.js');
+const W = require('../../src/assets/js/pkl/walas.js');
 
 const m = (id, kelas, hubungan, o) => Object.assign({ id, nama: id, kelas, hubungan, penerjunan_tgl: null, monitoring_jumlah: 0, penarikan_tgl: null }, o || {});
 const daftar = [

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const D = require('../../assets/js/pkl/draf.js');
+const D = require('../../src/assets/js/pkl/draf.js');
 
 function penyimpanBuatan() {
   const isi = new Map();
