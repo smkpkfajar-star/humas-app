@@ -1,6 +1,6 @@
 # Rancangan: Data Diri siswa untuk Kunjungan Industri
 
-Tanggal: 2026-12-02. Status: menunggu persetujuan pemilik.
+Tanggal: 2026-12-02. Status: disetujui pemilik (hanya wali kelas dan admin yang melihat).
 
 ## Maksud dan alasan
 
