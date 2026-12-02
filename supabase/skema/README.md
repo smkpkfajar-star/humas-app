@@ -102,3 +102,11 @@ Untuk Lembar Kontrol PKL (Excel) yang sekarang, bukan empat lembar di atas:
 
 Jalankan `05-ki.sql` setelah `01`-`04`, lalu `tests/uji-ki.sql` (hasil benar: `UJI-KI SELESAI: 0 FAIL`).
 Data hanya terbaca oleh siswa pemiliknya, wali kelas tahun ajaran aktif, dan admin.
+
+### Mengimpor kelas XI (peserta KI)
+
+    python supabase/skema/impor/buat_templat_ki.py "C:\lokasi\kelas-xi.xlsx"
+    python supabase/skema/impor/impor_skema.py "C:\lokasi\kelas-xi.xlsx" --keluar supabase/skema/impor/hasil/ki
+
+`nomor_induk`, `nis`, dan `akun` diisi NIS; `tingkat` 11; `sandi` dan `wali` dikosongkan. `--keluar`
+jangan dihilangkan agar daftar sandi impor sebelumnya tidak tertimpa.
