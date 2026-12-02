@@ -83,3 +83,17 @@ dibuat tanpa wali, akun murid tidak ditautkan). **Akun `dilewati-sudah-ada` suda
 sandinya di `daftar-sandi.csv` TIDAK berlaku (sandi lama tetap); jangan bagikan sandi itu.**
 
 Uji: `cd supabase/skema/impor && python -m unittest discover -s .`
+
+## Impor Lembar Kontrol PKL (`impor/impor_lembar_skema.py`)
+
+Untuk Lembar Kontrol PKL (Excel) yang sekarang, bukan empat lembar di atas:
+
+    python supabase/skema/impor/impor_lembar_skema.py lembar.xlsx --tahun 2026/2027 \
+        --panitia "Nama Panitia=nama.pengguna" [--info-tempat master.xlsx]
+
+- Membuat akun guru dan panitia (admin), kelas XII, tempat, murid, penempatan beserta kolom
+  kontrol, dan log kejadian. Pemasangan pertama wajib memakai `--panitia`.
+- Aman diulang; kolom kontrol hanya mengisi yang masih kosong, isian di aplikasi tidak ditimpa.
+- Murid tanpa guru pembimbing diimpor tanpa penempatan dan dilaporkan.
+- Hasil di `impor/hasil/` (tidak ikut git). Jalankan SQL-nya, baca tabel hasil, atur masa PKL di
+  menu **Pengaturan PKL**, lalu hapus berkas hasil.
