@@ -17,7 +17,7 @@ const INVENTARIS = {
   },
   '03-pkl.sql': {
     tabel: ['pkl_tempat', 'pkl_tempat_tautan', 'pkl_penempatan', 'pkl_kunjungan', 'pkl_jadwal', 'pkl_kejadian', 'pkl_laporan', 'pkl_catatan'],
-    fungsi: ['pkl_jaga_penempatan', 'pkl_jaga_kunjungan', 'pkl_jaga_kuota', 'pkl_jaga_kejadian']
+    fungsi: ['pkl_jaga_penempatan', 'pkl_jaga_kunjungan', 'pkl_jaga_kuota', 'pkl_jaga_kejadian', 'pkl_jaga_laporan']
   },
   '04-fungsi.sql': {
     tabel: ['jejak_audit'],
@@ -267,4 +267,21 @@ test('03-pkl: bucket pkl-bukti ada, bukti-kunjungan tidak', () => {
   const mentah = baca('03-pkl.sql');
   assert.ok(mentah.includes("'pkl-bukti'"));
   assert.ok(!mentah.includes("'bukti-kunjungan'"));
+});
+
+test('03-pkl: pkl_jaga_laporan dan pemicunya pada pkl_laporan', () => {
+  const mentah = baca('03-pkl.sql');
+  const s = bersih(mentah);
+  assert.match(s, /create\s+or\s+replace\s+function\s+public\.pkl_jaga_laporan\s*\(/i);
+  assert.match(s, /create\s+trigger\s+pkl_jaga_laporan\s+[^;]*?on\s+public\.pkl_laporan[^;]*?execute\s+function\s+public\.pkl_jaga_laporan\s*\(/i);
+  assert.ok(mentah.includes('Pembimbing tidak boleh mengubah isi laporan'));
+});
+
+test('03-pkl: FK komposit pkl_penempatan ke keanggotaan_kelas memakai on delete restrict', () => {
+  const s = bersih(baca('03-pkl.sql'));
+  const m = s.match(/foreign\s+key\s*\(\s*murid_id\s*,\s*kelas_id\s*\)\s*references\s+public\.keanggotaan_kelas[^;]*?\)\s*([^,;]*?)(?:\n|;)/i);
+  assert.ok(m, 'FK komposit tidak ditemukan');
+  assert.match(m[0], /on\s+delete\s+restrict/i);
+  assert.doesNotMatch(m[0], /on\s+delete\s+cascade/i);
+  assert.match(m[0], /on\s+update\s+cascade/i);
 });

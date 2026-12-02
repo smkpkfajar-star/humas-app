@@ -76,7 +76,7 @@ create table if not exists public.pkl_penempatan (
   check (mulai is null or selesai is null or selesai >= mulai),
   constraint pkl_penempatan_teks_ck check (
     coalesce(char_length(kendala), 0) <= 2000 and coalesce(char_length(tindak_lanjut), 0) <= 2000),
-  foreign key (murid_id, kelas_id) references public.keanggotaan_kelas(murid_id, kelas_id) on delete cascade
+  foreign key (murid_id, kelas_id) references public.keanggotaan_kelas(murid_id, kelas_id) on delete restrict on update cascade
 );
 
 create table if not exists public.pkl_kunjungan (
@@ -429,6 +429,29 @@ begin
 end;
 $$;
 
+-- Laporan: guru tidak boleh mengubah isi/berkas/pemilik; waktu kirim dan ubah dicatat otomatis.
+create or replace function public.pkl_jaga_laporan()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null and public.app_peran() is distinct from 'admin' then
+    if new.murid_id is distinct from old.murid_id
+       or (public.app_peran() = 'guru'
+           and (new.isi is distinct from old.isi or new.file_path is distinct from old.file_path)) then
+      raise exception 'Pembimbing tidak boleh mengubah isi laporan' using errcode = '42501';
+    end if;
+  end if;
+  if new.status = 'dikirim' and old.status is distinct from 'dikirim' then
+    new.dikirim_pada := now();
+  end if;
+  new.diperbarui_pada := now();
+  return new;
+end;
+$$;
+
 revoke all on function public.pkl_penempatan_terbaca(uuid) from public, anon;
 revoke all on function public.pkl_penempatan_dibimbing(uuid) from public, anon;
 revoke all on function public.pkl_murid_dibimbing(uuid) from public, anon;
@@ -465,6 +488,14 @@ drop trigger if exists pkl_jaga_kejadian on public.pkl_kejadian;
 create trigger pkl_jaga_kejadian
   before insert or update on public.pkl_kejadian
   for each row execute function public.pkl_jaga_kejadian();
+
+revoke all on function public.pkl_jaga_laporan() from public, anon;
+grant execute on function public.pkl_jaga_laporan() to authenticated;
+
+drop trigger if exists pkl_jaga_laporan on public.pkl_laporan;
+create trigger pkl_jaga_laporan
+  before update on public.pkl_laporan
+  for each row execute function public.pkl_jaga_laporan();
 
 drop trigger if exists pkl_jaga_tempat on public.pkl_tempat;
 create trigger pkl_jaga_tempat
