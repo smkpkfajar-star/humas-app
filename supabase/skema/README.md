@@ -45,8 +45,13 @@ Skrip tidak terhubung ke database dan tidak butuh `service_role`.
 - Lembar yang tidak ada dianggap kosong, tetapi rujukan tetap diperiksa (wali/guru/akun harus ada
   di lembar Akun dengan peran yang benar; kelas harus ada di lembar Kelas). `tahun_ajaran` di Murid
   atau Penempatan hanya perlu bila nama kelas yang sama ada di beberapa tahun ajaran.
-- Tahun ajaran dibuat dari lembar Kelas dengan masa 1 Juli sampai 30 Juni; yang pertama di berkas
-  dijadikan aktif hanya bila belum ada tahun ajaran aktif.
+- Penempatan hanya bisa merujuk murid yang tercantum di lembar Murid (dicari lewat NIS, lalu lewat
+  nama di kelas yang sama), dan murid itu harus anggota kelas yang disebut.
+- Penempatan di kelas yang tingkatnya bukan 12 lolos validasi dengan **peringatan** di konsol: SQL
+  akan melewatinya kecuali kelas itu menjalankan program PKL.
+- Tahun ajaran dibuat dari lembar Kelas dengan masa bawaan **1 Juli sampai 30 Juni**; yang pertama di
+  berkas dijadikan aktif hanya bila belum ada tahun ajaran aktif. Masa itu juga menjadi masa PKL/KI
+  kelas (lewat `terapkan_program_bawaan` saat kelas dibuat); ubah di `program_kelas` bila perlu.
 - Contoh: `python supabase/skema/impor/impor_skema.py --templat` menulis `impor/templat/*.csv`.
 
 ```
@@ -59,5 +64,12 @@ Bila lolos, hasilnya di `impor/hasil/` (tidak ikut git): `impor-skema.sql` dan `
 Jalankan `impor-skema.sql` di SQL Editor **setelah** `01 → 04`; aman diulang (data yang sudah ada
 dilewati, sandi akun lama tidak berubah). **Hapus kedua berkas hasil setelah dipakai**: keduanya
 memuat kata sandi.
+
+**Baca grid hasil setelah Run.** Pernyataan terakhir berkas adalah `select` laporan impor (Studio
+tidak menampilkan `raise notice`): baris pertama ringkasan total, lalu jumlah per langkah/status,
+lalu rincian setiap baris yang tidak dibuat. Status: `dibuat`, `dilewati-sudah-ada`,
+`dilewati-gagal` (beserta alasannya, mis. kelas tidak menjalankan PKL), `peringatan` (mis. kelas
+dibuat tanpa wali, akun murid tidak ditautkan). **Akun `dilewati-sudah-ada` sudah ada di database:
+sandinya di `daftar-sandi.csv` TIDAK berlaku (sandi lama tetap); jangan bagikan sandi itu.**
 
 Uji: `cd supabase/skema/impor && python -m unittest discover -s .`

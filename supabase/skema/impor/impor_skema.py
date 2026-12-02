@@ -20,6 +20,10 @@ Hasil (bawaan di supabase/skema/impor/hasil/, TIDAK ikut git):
     impor-skema.sql   -> tempel & Run di Supabase -> SQL Editor
     daftar-sandi.csv  -> nomor induk + kata sandi untuk dibagikan ke pemilik akun
 
+Pernyataan terakhir SQL adalah `select` laporan impor yang tampil di grid hasil SQL Editor: baca
+seluruhnya. Akun berstatus 'dilewati-sudah-ada' sudah ada di database; sandinya di daftar-sandi.csv
+TIDAK berlaku (sandi lama tetap).
+
 Hapus kedua berkas hasil setelah dipakai: keduanya memuat kata sandi.
 """
 import argparse
@@ -331,7 +335,8 @@ def validasi(lembar):
                 try:
                     tgl[kol] = _tanggal(b[kol])
                 except ValueError:
-                    salah.append('%s "%s" bukan tanggal (pakai YYYY-MM-DD atau DD/MM/YYYY)' % (kol, b[kol]))
+                    salah.append('%s "%s" bukan tanggal (pakai YYYY-MM-DD atau DD/MM/YYYY; di Excel, sel '
+                                 'berisi angka seri harus diformat sebagai tanggal)' % (kol, b[kol]))
         if tgl['mulai'] and tgl['selesai'] and tgl['selesai'] < tgl['mulai']:
             salah.append('selesai (%s) lebih awal dari mulai (%s)' % (tgl['selesai'], tgl['mulai']))
         if salah:
@@ -368,10 +373,25 @@ def validasi(lembar):
         if len(galat) == awal and m is not None and guru is not None:
             penempatan.append({'nis': m['nis'], 'nama': m['nama'], 'kelas': k['nama'],
                                'tahun_ajaran': k['tahun_ajaran'], 'guru': guru, 'tempat': b['tempat'],
-                               'mulai': tgl['mulai'], 'selesai': tgl['selesai']})
+                               'mulai': tgl['mulai'], 'selesai': tgl['selesai'], '_baris': n})
 
     data = {'tahun_ajaran': tahun, 'akun': akun, 'kelas': kelas, 'murid': murid, 'penempatan': penempatan}
     return data, galat
+
+
+def peringatan(data):
+    """Peringatan yang tidak menghalangi impor (dipanggil setelah validasi lolos).
+
+    Saat ini: Penempatan di kelas yang tingkatnya bukan 12 akan dilewati SQL kecuali kelas itu
+    menjalankan program PKL (program_kelas pkl aktif)."""
+    tingkat = {(k['tahun_ajaran'], k['nama']): k['tingkat'] for k in data['kelas']}
+    hasil = []
+    for p in data['penempatan']:
+        t = tingkat.get((p['tahun_ajaran'], p['kelas']))
+        if t != 12:
+            hasil.append('Penempatan baris %d: kelas %s (%s) tingkat %s, bukan 12; penempatan ini akan dilewati '
+                         'kecuali kelas itu menjalankan PKL' % (p.get('_baris', 0), p['kelas'], p['tahun_ajaran'], t))
+    return hasil
 
 
 def murid_semua(per_nis, per_nama_kelas):
@@ -403,6 +423,11 @@ KEPALA_SQL = """-- =============================================================
 -- 02-program.sql, 03-pkl.sql, dan 04-fungsi.sql.
 -- Aman diulang: data yang sudah ada dilewati (tidak ditimpa). Email akun: <nomor_induk>@humas.local.
 -- Berkas ini MEMUAT KATA SANDI: hapus setelah dipakai.
+--
+-- !! BACA TABEL HASIL DI AKHIR (grid hasil SQL Editor): itulah laporan impor. Baris
+-- !! 'dilewati-sudah-ada' pada langkah akun berarti akun itu SUDAH ADA dan sandinya di
+-- !! daftar-sandi.csv TIDAK BERLAKU (sandi lama tetap). Baris 'dilewati-gagal' dan
+-- !! 'peringatan' menjelaskan data yang tidak dimasukkan / tidak lengkap.
 -- ==========================================================================
 """
 
@@ -411,25 +436,27 @@ BLOK_SQL = r"""
 do $$
 declare
   r record;
-  baru int := 0;
-  lewat int := 0;
 begin
   for r in select * from _t_tahun order by urutan loop
     if exists (select 1 from public.tahun_ajaran t where t.nama = r.nama) then
-      lewat := lewat + 1;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (1, 'tahun_ajaran', 'dilewati-sudah-ada', format('tahun ajaran %s sudah ada', r.nama));
       continue;
     end if;
     insert into public.tahun_ajaran (nama, mulai, selesai, aktif) values (r.nama, r.mulai, r.selesai, false);
-    baru := baru + 1;
+    insert into _laporan (no_langkah, langkah, status, detail)
+    values (1, 'tahun_ajaran', 'dibuat', format('tahun ajaran %s (%s s.d. %s)', r.nama, r.mulai, r.selesai));
   end loop;
   if not exists (select 1 from public.tahun_ajaran t where t.aktif) then
     update public.tahun_ajaran t set aktif = true
      where t.nama = (select x.nama from _t_tahun x order by x.urutan limit 1);
     if found then
-      raise notice 'tahun ajaran aktif: %', (select x.nama from _t_tahun x order by x.urutan limit 1);
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (1, 'tahun_ajaran', 'peringatan',
+              format('tahun ajaran %s dijadikan AKTIF (sebelumnya tidak ada yang aktif)',
+                     (select x.nama from _t_tahun x order by x.urutan limit 1)));
     end if;
   end if;
-  raise notice 'tahun_ajaran: % baru, % dilewati (sudah ada)', baru, lewat;
 end $$;
 
 -- 2. Akun (sama dengan app_akun_buat; dilewati bila email atau nomor induk sudah ada)
@@ -437,14 +464,14 @@ do $$
 declare
   r record;
   v_id uuid;
-  baru int := 0;
-  lewat int := 0;
 begin
   for r in select * from _t_akun order by urutan loop
     if exists (select 1 from auth.users u where u.email = r.email)
        or exists (select 1 from public.akun a where a.nomor_induk = r.nomor_induk) then
-      lewat := lewat + 1;
-      raise notice 'akun dilewati (sudah ada): %', r.nomor_induk;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (2, 'akun', 'dilewati-sudah-ada',
+              format('akun %s (%s) sudah ada; sandinya di daftar-sandi.csv TIDAK berlaku (sandi lama tetap)',
+                     r.nomor_induk, r.nama));
       continue;
     end if;
     v_id := gen_random_uuid();
@@ -461,9 +488,9 @@ begin
     values (gen_random_uuid(), v_id, v_id::text,
             jsonb_build_object('sub', v_id::text, 'email', r.email), 'email', now(), now(), now());
     insert into public.akun (id, nama, peran, nomor_induk) values (v_id, r.nama, r.peran, r.nomor_induk);
-    baru := baru + 1;
+    insert into _laporan (no_langkah, langkah, status, detail)
+    values (2, 'akun', 'dibuat', format('akun %s (%s, %s)', r.nomor_induk, r.nama, r.peran));
   end loop;
-  raise notice 'akun: % baru, % dilewati (sudah ada)', baru, lewat;
 end $$;
 
 -- 3. Kelas (pemicu kelas_program_bawaan mengisi program bawaan tingkatnya)
@@ -472,27 +499,35 @@ declare
   r record;
   v_ta uuid;
   v_wali uuid;
-  baru int := 0;
-  lewat int := 0;
 begin
   for r in select * from _t_kelas order by urutan loop
     select t.id into v_ta from public.tahun_ajaran t where t.nama = r.tahun_ajaran;
+    if v_ta is null then
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (3, 'kelas', 'dilewati-gagal', format('kelas %s: tahun ajaran %s tidak ditemukan', r.nama, r.tahun_ajaran));
+      continue;
+    end if;
     if exists (select 1 from public.kelas k where k.tahun_ajaran_id = v_ta and k.nama = r.nama) then
-      lewat := lewat + 1;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (3, 'kelas', 'dilewati-sudah-ada',
+              format('kelas %s (%s) sudah ada; wali tidak diubah', r.nama, r.tahun_ajaran));
       continue;
     end if;
     v_wali := null;
     if r.wali is not null then
       select a.id into v_wali from public.akun a where a.nomor_induk = r.wali and a.peran = 'guru';
       if v_wali is null then
-        raise notice 'kelas % (%): wali % bukan akun guru; kelas dibuat tanpa wali', r.nama, r.tahun_ajaran, r.wali;
+        insert into _laporan (no_langkah, langkah, status, detail)
+        values (3, 'kelas', 'peringatan',
+                format('kelas %s (%s): wali %s bukan akun guru di database; kelas dibuat TANPA wali',
+                       r.nama, r.tahun_ajaran, r.wali));
       end if;
     end if;
     insert into public.kelas (tahun_ajaran_id, tingkat, jurusan, nama, wali_id)
     values (v_ta, r.tingkat, r.jurusan, r.nama, v_wali);
-    baru := baru + 1;
+    insert into _laporan (no_langkah, langkah, status, detail)
+    values (3, 'kelas', 'dibuat', format('kelas %s (%s)', r.nama, r.tahun_ajaran));
   end loop;
-  raise notice 'kelas: % baru, % dilewati (sudah ada)', baru, lewat;
 end $$;
 
 -- 4. Murid (dicocokkan lewat NIS bila terisi, bila tidak lewat nama di kelas yang sama)
@@ -503,15 +538,15 @@ declare
   v_kelas uuid;
   v_murid uuid;
   v_akun uuid;
-  baru int := 0;
-  lewat int := 0;
 begin
   for r in select * from _t_murid order by urutan loop
     select k.id, k.tahun_ajaran_id into v_kelas, v_ta
       from public.kelas k join public.tahun_ajaran t on t.id = k.tahun_ajaran_id
      where t.nama = r.tahun_ajaran and k.nama = r.kelas;
     if v_kelas is null then
-      raise notice 'murid % dilewati: kelas % (%) tidak ditemukan', r.nama, r.kelas, r.tahun_ajaran;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (4, 'murid', 'dilewati-gagal',
+              format('murid %s: kelas %s (%s) tidak ditemukan', r.nama, r.kelas, r.tahun_ajaran));
       continue;
     end if;
     v_murid := null;
@@ -527,25 +562,35 @@ begin
     if r.akun is not null then
       select a.id into v_akun from public.akun a where a.nomor_induk = r.akun and a.peran = 'siswa';
       if v_akun is null then
-        raise notice 'murid %: akun % bukan akun siswa; tidak ditautkan', r.nama, r.akun;
+        insert into _laporan (no_langkah, langkah, status, detail)
+        values (4, 'murid', 'peringatan',
+                format('murid %s: akun %s bukan akun siswa di database; akun TIDAK ditautkan', r.nama, r.akun));
       elsif exists (select 1 from public.murid m where m.akun_id = v_akun and m.id is distinct from v_murid) then
-        raise notice 'murid %: akun % sudah dipakai murid lain; tidak ditautkan', r.nama, r.akun;
+        insert into _laporan (no_langkah, langkah, status, detail)
+        values (4, 'murid', 'peringatan',
+                format('murid %s: akun %s sudah dipakai murid lain; akun TIDAK ditautkan', r.nama, r.akun));
         v_akun := null;
       end if;
     end if;
     if v_murid is null then
       insert into public.murid (nis, nama, jurusan, akun_id) values (r.nis, r.nama, r.jurusan, v_akun)
       returning id into v_murid;
-      baru := baru + 1;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (4, 'murid', 'dibuat', format('murid %s (NIS %s)', r.nama, coalesce(r.nis, '-')));
     else
-      lewat := lewat + 1;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (4, 'murid', 'dilewati-sudah-ada', format('murid %s (NIS %s) sudah ada', r.nama, coalesce(r.nis, '-')));
       if v_akun is not null then
         update public.murid m set akun_id = v_akun where m.id = v_murid and m.akun_id is null;
+        if not found and not exists (select 1 from public.murid m where m.id = v_murid and m.akun_id = v_akun) then
+          insert into _laporan (no_langkah, langkah, status, detail)
+          values (4, 'murid', 'peringatan',
+                  format('murid %s sudah tertaut ke akun lain; akun %s TIDAK ditautkan', r.nama, r.akun));
+        end if;
       end if;
     end if;
     update _t_murid x set murid_id = v_murid, kelas_id = v_kelas, tahun_ajaran_id = v_ta where x.urutan = r.urutan;
   end loop;
-  raise notice 'murid: % baru, % dilewati (sudah ada)', baru, lewat;
 end $$;
 
 -- 5. Keanggotaan kelas (satu kelas per murid per tahun ajaran)
@@ -553,8 +598,6 @@ do $$
 declare
   r record;
   n int;
-  baru int := 0;
-  lewat int := 0;
 begin
   for r in select * from _t_murid where murid_id is not null order by urutan loop
     insert into public.keanggotaan_kelas (murid_id, kelas_id, tahun_ajaran_id)
@@ -562,43 +605,34 @@ begin
     on conflict do nothing;
     get diagnostics n = row_count;
     if n > 0 then
-      baru := baru + 1;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (5, 'keanggotaan_kelas', 'dibuat', format('%s -> %s', r.nama, r.kelas));
+    elsif exists (select 1 from public.keanggotaan_kelas kk where kk.murid_id = r.murid_id and kk.kelas_id = r.kelas_id) then
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (5, 'keanggotaan_kelas', 'dilewati-sudah-ada', format('%s sudah anggota %s', r.nama, r.kelas));
     else
-      lewat := lewat + 1;
-      if not exists (select 1 from public.keanggotaan_kelas kk where kk.murid_id = r.murid_id and kk.kelas_id = r.kelas_id) then
-        raise notice 'murid % sudah anggota kelas lain pada tahun ajaran %; keanggotaan % dilewati',
-          r.nama, r.tahun_ajaran, r.kelas;
-      end if;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (5, 'keanggotaan_kelas', 'dilewati-gagal',
+              format('%s sudah anggota kelas lain pada tahun ajaran %s; tidak dimasukkan ke %s',
+                     r.nama, r.tahun_ajaran, r.kelas));
     end if;
   end loop;
-  raise notice 'keanggotaan_kelas: % baru, % dilewati (sudah ada)', baru, lewat;
 end $$;
 
--- 6. Tempat PKL (dibuat bila namanya belum ada)
-do $$
-declare
-  n int;
-begin
-  insert into public.pkl_tempat (nama)
-  select distinct x.tempat from _t_penempatan x
-  on conflict (nama) do nothing;
-  get diagnostics n = row_count;
-  raise notice 'pkl_tempat: % baru', n;
-end $$;
-
--- 7. Penempatan PKL (dilewati bila murid sudah punya penempatan di kelas itu)
+-- 6. Tempat PKL dan penempatan PKL. Tempat dibuat (bila namanya belum ada) hanya untuk
+--    penempatan yang benar-benar dimasukkan; penempatan dilewati bila sudah ada.
 do $$
 declare
   r record;
+  n int;
   v_kelas uuid;
   v_murid uuid;
   v_guru uuid;
   v_tempat uuid;
-  baru int := 0;
-  lewat int := 0;
-  gagal int := 0;
+  v_alasan text;
 begin
   for r in select * from _t_penempatan order by urutan loop
+    v_alasan := null;
     select k.id into v_kelas
       from public.kelas k join public.tahun_ajaran t on t.id = k.tahun_ajaran_id
      where t.nama = r.tahun_ajaran and k.nama = r.kelas;
@@ -612,41 +646,75 @@ begin
        limit 1;
     end if;
     select a.id into v_guru from public.akun a where a.nomor_induk = r.guru and a.peran = 'guru';
-    select p.id into v_tempat from public.pkl_tempat p where p.nama = r.tempat;
-    if v_kelas is null or v_murid is null or v_guru is null or v_tempat is null then
-      gagal := gagal + 1;
-      raise notice 'penempatan % (%) dilewati: kelas, murid, guru, atau tempat tidak ditemukan', r.nama, r.kelas;
-      continue;
-    end if;
-    if not exists (select 1 from public.keanggotaan_kelas kk where kk.murid_id = v_murid and kk.kelas_id = v_kelas) then
-      gagal := gagal + 1;
-      raise notice 'penempatan % dilewati: murid bukan anggota kelas %', r.nama, r.kelas;
-      continue;
-    end if;
-    if not exists (
+    if v_kelas is null then
+      v_alasan := 'kelas tidak ditemukan';
+    elsif v_murid is null then
+      v_alasan := 'murid tidak ditemukan';
+    elsif v_guru is null then
+      v_alasan := format('guru %s bukan akun guru di database', r.guru);
+    elsif not exists (select 1 from public.keanggotaan_kelas kk where kk.murid_id = v_murid and kk.kelas_id = v_kelas) then
+      v_alasan := 'murid bukan anggota kelas ini';
+    elsif not exists (
       select 1 from public.program_kelas pk join public.program p on p.id = pk.program_id
        where p.kode = 'pkl' and pk.kelas_id = v_kelas and pk.aktif
     ) then
-      gagal := gagal + 1;
-      raise notice 'penempatan % dilewati: kelas % tidak menjalankan PKL', r.nama, r.kelas;
+      v_alasan := 'kelas ini tidak menjalankan PKL (tidak ada program pkl aktif)';
+    end if;
+    if v_alasan is not null then
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (7, 'pkl_penempatan', 'dilewati-gagal',
+              format('%s (%s, %s): %s', r.nama, r.kelas, r.tahun_ajaran, v_alasan));
       continue;
     end if;
     if exists (select 1 from public.pkl_penempatan x where x.murid_id = v_murid and x.kelas_id = v_kelas) then
-      lewat := lewat + 1;
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (7, 'pkl_penempatan', 'dilewati-sudah-ada',
+              format('%s (%s) sudah punya penempatan; tidak diubah', r.nama, r.kelas));
       continue;
     end if;
+    insert into public.pkl_tempat (nama) values (r.tempat) on conflict (nama) do nothing;
+    get diagnostics n = row_count;
+    if n > 0 then
+      insert into _laporan (no_langkah, langkah, status, detail)
+      values (6, 'pkl_tempat', 'dibuat', format('tempat %s', r.tempat));
+    end if;
+    select p.id into v_tempat from public.pkl_tempat p where p.nama = r.tempat;
     insert into public.pkl_penempatan (murid_id, kelas_id, guru_id, tempat_id, mulai, selesai)
     values (v_murid, v_kelas, v_guru, v_tempat, r.mulai, r.selesai);
-    baru := baru + 1;
+    insert into _laporan (no_langkah, langkah, status, detail)
+    values (7, 'pkl_penempatan', 'dibuat', format('%s (%s) di %s', r.nama, r.kelas, r.tempat));
   end loop;
-  raise notice 'pkl_penempatan: % baru, % dilewati (sudah ada), % gagal', baru, lewat, gagal;
 end $$;
+
+-- Laporan akhir: ringkasan per langkah/status, lalu rincian semua yang BUKAN 'dibuat'.
+create temp table _laporan_akhir as
+select 0 as bagian, 0 as no_langkah, 0 as urutan, 'impor'::text as langkah, 'selesai'::text as status,
+       format('%s dibuat, %s dilewati-sudah-ada, %s dilewati-gagal, %s peringatan; baca semua baris di bawah',
+              count(*) filter (where l.status = 'dibuat'),
+              count(*) filter (where l.status = 'dilewati-sudah-ada'),
+              count(*) filter (where l.status = 'dilewati-gagal'),
+              count(*) filter (where l.status = 'peringatan')) as keterangan
+  from _laporan l
+union all
+select 1, min(l.no_langkah), 0, l.langkah, l.status, count(*)::text || ' baris'
+  from _laporan l
+ group by l.langkah, l.status
+union all
+select 2, l.no_langkah, l.urutan, l.langkah, l.status, l.detail
+  from _laporan l
+ where l.status <> 'dibuat';
 
 drop table if exists _t_tahun;
 drop table if exists _t_akun;
 drop table if exists _t_kelas;
 drop table if exists _t_murid;
 drop table if exists _t_penempatan;
+drop table if exists _laporan;
+
+-- Hasil yang tampil di SQL Editor (pernyataan terakhir): BACA SEMUA BARISNYA.
+select l.langkah, l.status, l.keterangan
+  from _laporan_akhir l
+ order by l.bagian, l.no_langkah, l.status, l.urutan;
 """
 
 
@@ -669,6 +737,9 @@ drop table if exists _t_akun;
 drop table if exists _t_kelas;
 drop table if exists _t_murid;
 drop table if exists _t_penempatan;
+drop table if exists _laporan;
+drop table if exists _laporan_akhir;
+create temp table _laporan (urutan serial, no_langkah int, langkah text, status text, detail text);
 create temp table _t_tahun (urutan int, nama text, mulai date, selesai date);
 create temp table _t_akun (urutan int, nomor_induk text, email text, nama text, peran text, sandi text);
 create temp table _t_kelas (urutan int, tahun_ajaran text, nama text, tingkat smallint, jurusan text, wali text);
@@ -758,7 +829,14 @@ def main(argv=None):
         len(data[k]) for k in ('tahun_ajaran', 'akun', 'kelas', 'murid', 'penempatan')))
     print('SQL          :', p_sql)
     print('Daftar sandi :', p_sandi)
-    print('Akun yang sudah ada di database dilewati; sandinya tidak berubah.')
+    peringatan_ = peringatan(data)
+    if peringatan_:
+        print('%d peringatan (berkas tetap dibuat):' % len(peringatan_))
+        for p in peringatan_:
+            print('  -', p)
+    print('PENTING: setelah Run di SQL Editor, baca tabel hasil (laporan impor) sampai habis.')
+    print('  Akun berstatus "dilewati-sudah-ada" SUDAH ADA di database: sandinya di daftar-sandi.csv')
+    print('  TIDAK berlaku (sandi lama tetap). Jangan bagikan sandi akun-akun itu.')
     print('Hapus kedua berkas itu setelah SQL dijalankan dan sandi dibagikan.')
     return 0
 

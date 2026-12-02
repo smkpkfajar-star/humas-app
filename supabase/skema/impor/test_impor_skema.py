@@ -156,15 +156,44 @@ class Uji(unittest.TestCase):
         self.assertIn('from public.murid m where m.nis = r.nis', sql)
         self.assertIn('if exists (select 1 from public.pkl_penempatan', sql)
         self.assertIn('on conflict', sql)
-        # $$ berpasangan, satu blok do per entitas, tabel sementara dibuang
-        self.assertEqual(sql.count('do $$'), 7)
-        self.assertEqual(sql.count('end $$;'), 7)
+        # $$ berpasangan, satu blok do per langkah, tabel sementara dibuang
+        self.assertEqual(sql.count('do $$'), 6)
+        self.assertEqual(sql.count('end $$;'), 6)
         self.assertEqual(sql.count('$$') % 2, 0)
-        for t in ('_t_tahun', '_t_akun', '_t_kelas', '_t_murid', '_t_penempatan'):
+        for t in ('_t_tahun', '_t_akun', '_t_kelas', '_t_murid', '_t_penempatan', '_laporan'):
             self.assertIn('drop table if exists %s;' % t, sql.split('do $$')[-1])
         urutan = [sql.index('insert into public.%s' % t) for t in
                   ('tahun_ajaran', 'akun', 'kelas', 'murid', 'keanggotaan_kelas', 'pkl_tempat', 'pkl_penempatan')]
         self.assertEqual(urutan, sorted(urutan))
+
+    def test_sql_berakhir_dengan_select_laporan(self):
+        data, _ = I.validasi(lembar_dasar())
+        sql = I.buat_sql(data)
+        ekor = sql[sql.rindex('end $$;') + len('end $$;'):]
+        tanpa_komentar = '\n'.join(b for b in ekor.splitlines() if not b.strip().startswith('--'))
+        pernyataan = [s.strip() for s in tanpa_komentar.split(';') if s.strip()]
+        terakhir = pernyataan[-1]
+        self.assertTrue(terakhir.startswith('select'), terakhir)
+        self.assertIn('from _laporan_akhir', terakhir)
+        self.assertNotIn('drop table', sql[sql.rindex(terakhir):])
+        # tabel laporan diisi dari jalur lewat/gagal
+        for kata in ('create temp table _laporan', 'insert into _laporan', "'dibuat'", "'dilewati-sudah-ada'",
+                     "'dilewati-gagal'", 'TIDAK berlaku', 'tidak menjalankan PKL'):
+            self.assertIn(kata, sql)
+        self.assertIn('TIDAK BERLAKU', sql.split('\n\n')[0])  # catatan mencolok di kepala berkas
+
+    def test_peringatan_penempatan_bukan_tingkat_12(self):
+        data, galat = I.validasi(lembar_dasar())
+        self.assertEqual(galat, [])
+        self.assertEqual(I.peringatan(data), [])
+        lembar = lembar_dasar()
+        lembar['Penempatan'].append(tempat(nis_atau_nama='Tanpa NIS', kelas='XI RPL 1', guru='guru.satu',
+                                           tempat='PT B'))
+        data, galat = I.validasi(lembar)
+        self.assertEqual(galat, [])
+        p = I.peringatan(data)
+        self.assertEqual(len(p), 1, p)
+        self.assertTrue(p[0].startswith('Penempatan baris 3:') and 'XI RPL 1' in p[0], p)
 
     def test_kolom_insert_ada_di_skema(self):
         data, _ = I.validasi(lembar_dasar())
