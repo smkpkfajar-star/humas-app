@@ -285,3 +285,45 @@ test('03-pkl: FK komposit pkl_penempatan ke keanggotaan_kelas memakai on delete 
   assert.doesNotMatch(m[0], /on\s+delete\s+cascade/i);
   assert.match(m[0], /on\s+update\s+cascade/i);
 });
+
+// ---- Uji isi 04-fungsi.sql ----
+function fungsiSql(sql, nama) {
+  const m = sql.match(new RegExp(String.raw`create\s+or\s+replace\s+function\s+public\.${nama}\s*\([\s\S]*?(\$[a-z_0-9]*\$)[\s\S]*?\1[^;]*;`, 'i'));
+  assert.ok(m, `fungsi ${nama} tidak ditemukan`);
+  return m[0];
+}
+
+test('04-fungsi: "to anon" hanya untuk pkl_dudi_ambil dan pkl_dudi_isi', () => {
+  const s = bersih(baca('04-fungsi.sql'));
+  const pernyataan = s.split(';').filter((x) => /\bto\s+(?:[a-z_]+\s*,\s*)*anon\b/i.test(x));
+  const diizinkan = [];
+  for (const p of pernyataan) {
+    const m = p.match(/^\s*grant\s+execute\s+on\s+function\s+public\.([a-z_0-9]+)\s*\([^)]*\)\s+to\s+anon\s*,\s*authenticated\s*$/i);
+    assert.ok(m && PUBLIK.includes(m[1]), `to anon tidak diizinkan: ${p.trim().slice(0, 80)}`);
+    diizinkan.push(m[1]);
+  }
+  assert.deepEqual([...new Set(diizinkan)].sort(), [...PUBLIK].sort());
+});
+
+test('04-fungsi: app_akun_buat memakai @humas.local, bukan domain lama', () => {
+  const mentah = baca('04-fungsi.sql');
+  const f = fungsiSql(bersih(mentah), 'app_akun_buat');
+  assert.ok(f.includes('@humas.local'));
+  assert.ok(!mentah.includes('@pkl.humas.local'));
+  assert.ok(!mentah.includes('@ki.humas.local'));
+});
+
+test('04-fungsi: jejak_audit tidak punya kolom sandi', () => {
+  const s = bersih(baca('04-fungsi.sql'));
+  const m = s.match(/create\s+table\s+if\s+not\s+exists\s+public\.jejak_audit\s*\(([\s\S]*?)\n\s*\)\s*;/i);
+  assert.ok(m, 'create table jejak_audit tidak ditemukan');
+  const kolom = m[1].split('\n').map((x) => (x.match(/^\s*"?([a-z_0-9]+)"?\s/i) || [])[1]).filter(Boolean);
+  assert.ok(kolom.includes('aksi') && kolom.includes('perubahan'));
+  for (const k of kolom) assert.doesNotMatch(k, /sandi|password/i, `kolom ${k}`);
+});
+
+test('04-fungsi: app_catat_jejak membuang isi dan tidak menyentuh auth.users', () => {
+  const f = fungsiSql(bersih(baca('04-fungsi.sql')), 'app_catat_jejak');
+  assert.match(f, /-\s*'isi'/);
+  assert.doesNotMatch(f, /auth\.users|encrypted_password/i);
+});
