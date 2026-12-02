@@ -322,6 +322,34 @@ test('04-fungsi: jejak_audit tidak punya kolom sandi', () => {
   for (const k of kolom) assert.doesNotMatch(k, /sandi|password/i, `kolom ${k}`);
 });
 
+// ---- Uji isi tests/uji-rls.sql (uji perilaku RLS; dijalankan manusia di SQL Editor) ----
+const UJI_RLS = path.join(DIR, 'tests', 'uji-rls.sql');
+function bacaUji() {
+  assert.ok(fs.existsSync(UJI_RLS), 'supabase/skema/tests/uji-rls.sql belum ada');
+  return fs.readFileSync(UJI_RLS, 'utf8');
+}
+
+test('uji-rls: dimulai begin, diakhiri rollback, tanpa commit dan tanpa rahasia', () => {
+  const mentah = bacaUji();
+  assert.doesNotMatch(mentah, /\bcommit\s*;/i, 'tidak boleh memuat commit;');
+  const s = bersih(mentah).trim();
+  assert.match(s, /^begin\s*;/i, 'pernyataan pertama harus begin;');
+  assert.match(s, /;\s*rollback\s*;$/i, 'pernyataan terakhir harus rollback;');
+  assert.deepEqual(cekRahasia(bersih(mentah)), []);
+});
+
+test('uji-rls: skenario [1] sampai [12] masing-masing menandai pemanggilan cek(', () => {
+  const baris = bacaUji().split(/\r?\n/);
+  const ada = new Set();
+  baris.forEach((b, i) => {
+    const m = b.match(/--.*?\[(\d{1,2})\]/);
+    if (!m) return;
+    const kode = b.slice(0, b.indexOf('--'));
+    if (/cek\(/.test(kode) || /cek\(/.test(baris[i + 1] || '')) ada.add(Number(m[1]));
+  });
+  assert.deepEqual([...ada].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+});
+
 test('04-fungsi: app_catat_jejak membuang isi dan tidak menyentuh auth.users', () => {
   const f = fungsiSql(bersih(baca('04-fungsi.sql')), 'app_catat_jejak');
   assert.match(f, /-\s*'isi'/);
