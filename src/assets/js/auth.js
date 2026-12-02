@@ -9,12 +9,13 @@
      <script src="/assets/js/auth.js"></script>
      <script>var AUTH = buatAuth({ kode: 'KI', dasar: '/KI/' }); AUTH.wajibMasuk();</script>
 
-   Saat backend siap, cukup ganti isi `masuk()` dan `keluar()` (tanda TODO BACKEND).
+   Backend sungguhan dipasang per layanan lewat `penyedia` (tanpa penyedia = mode demo):
+     buatAuth({ kode: 'KI', dasar: '/KI/', penyedia: KIAuth.penyedia })
+   penyedia = { masuk(data, ingat) -> Promise<{peran,id,nama}>, keluar() -> Promise,
+                adaSesi() -> boolean (sinkron, opsional) }. Kata sandi tidak pernah disimpan di sini.
    ========================================================================== */
 (function () {
   'use strict';
-
-  var DEMO = true; // ubah ke false setelah masuk() memanggil backend sungguhan
 
   function baca(store, kunci) {
     try { return JSON.parse(window[store].getItem(kunci) || 'null'); } catch (e) { return null; }
@@ -34,6 +35,7 @@
     var kunci = 'sesi_' + cfg.kode.toLowerCase();
     var dasar = cfg.dasar;
     var halamanMasuk = dasar + 'masuk/';
+    var penyedia = cfg.penyedia || null;
 
     /* Hanya izinkan kembali ke halaman di dalam folder layanan ini (mencegah pengalihan ke situs lain). */
     function tujuanAman(url) {
@@ -43,12 +45,15 @@
     }
 
     return {
-      DEMO: DEMO,
+      DEMO: !penyedia,
       kode: cfg.kode,
 
       sesi: function () {
         if (window.BELUM_RILIS) return null; // halaman belum rilis: rilis.js yang mengalihkan
-        return baca('sessionStorage', kunci) || baca('localStorage', kunci); },
+        var s = baca('sessionStorage', kunci) || baca('localStorage', kunci);
+        /* sesi sungguhan: catatan di sini hanya cermin tampilan; sesi aslinya ada di penyedia */
+        if (s && penyedia && penyedia.adaSesi && !penyedia.adaSesi()) { hapus(kunci); return null; }
+        return s; },
 
       /**
        * @param {{peran:string, id:string, sandi:string}} data
@@ -56,6 +61,14 @@
        * @returns {Promise<object>} data sesi; ditolak dengan Error berpesan bila gagal
        */
       masuk: function (data, ingat) {
+        if (penyedia) {
+          return Promise.resolve(penyedia.masuk(data, ingat)).then(function (hasil) {
+            var sesi = { peran: hasil.peran, id: hasil.id, nama: hasil.nama || hasil.id, demo: false, waktu: Date.now() };
+            hapus(kunci);
+            if (!tulis(ingat ? 'localStorage' : 'sessionStorage', kunci, sesi)) tulis('sessionStorage', kunci, sesi);
+            return sesi;
+          });
+        }
         /* TODO BACKEND: ganti blok ini dengan permintaan ke server, misalnya
            return fetch('/api/' + cfg.kode.toLowerCase() + '/masuk', {
              method: 'POST', credentials: 'include',
@@ -74,9 +87,10 @@
       },
 
       keluar: function () {
-        /* TODO BACKEND: panggil juga endpoint keluar di server. */
         hapus(kunci);
-        location.replace(halamanMasuk);
+        var selesai = function () { location.replace(halamanMasuk); };
+        if (!penyedia) return selesai();
+        Promise.resolve().then(function () { return penyedia.keluar(); }).then(selesai, selesai);
       },
 
       /** Panggil di <head>: belum masuk → dialihkan ke halaman masuk sebelum halaman tampil. */

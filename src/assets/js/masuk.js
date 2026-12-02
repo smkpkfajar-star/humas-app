@@ -8,7 +8,7 @@
   'use strict';
 
   var cfg = window.MASUK;
-  var AUTH = buatAuth({ kode: cfg.kode, dasar: cfg.dasar });
+  var AUTH = buatAuth(cfg); /* cfg.penyedia (opsional) = backend sungguhan */
 
   var form = document.getElementById('form-masuk');
   var fId = document.getElementById('f-id');

@@ -19,7 +19,10 @@
     <link rel="stylesheet" href="/assets/css/animasi.css">
     <!-- Wajib login: belum masuk -> dialihkan ke /KI/masuk/ sebelum halaman tampil -->
     <script src="/assets/js/auth.js"></script>
-    <script>var AUTH = buatAuth({ kode: 'KI', dasar: '/KI/' }); AUTH.wajibMasuk();</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/ki/config.js"></script>
+    <script src="/assets/js/ki/auth.js"></script>
+    <script>var AUTH = buatAuth({ kode: 'KI', dasar: '/KI/', penyedia: KIAuth.penyedia }); AUTH.wajibMasuk();</script>
 </head>
 
 <body class="tema-biru">

@@ -1,0 +1,96 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const KODE = fs.readFileSync(path.join(__dirname, '../../src/assets/js/ki/auth.js'), 'utf8');
+
+function penyimpanan() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), _m: m };
+}
+
+/** Muat ki/auth.js di "browser" palsu dengan klien Supabase palsu. */
+function muat({ masuk, profil, konfig = { url: 'https://ki.supabase.co', anonKey: 'k' } } = {}) {
+  const sessionStorage = penyimpanan(), localStorage = penyimpanan();
+  const catatan = { signOut: 0, opsi: null };
+  const klien = {
+    auth: {
+      signInWithPassword: async (a) => { catatan.email = a.email; return masuk || { data: { user: { id: 'u1' } }, error: null }; },
+      signOut: async () => { catatan.signOut++; return { error: null }; }
+    },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => profil || { data: null, error: null } }) }) })
+  };
+  const root = {
+    sessionStorage, localStorage, KI_SUPABASE: konfig,
+    supabase: { createClient: (u, k, o) => { catatan.url = u; catatan.opsi = o; return klien; } }
+  };
+  root.window = root;
+  vm.runInNewContext(KODE, root);
+  return { A: root.KIAuth, root, catatan, sessionStorage, localStorage };
+}
+
+test('emailDariId: huruf kecil, spasi jadi "-", domain khusus KI (bukan PKL)', () => {
+  const { A } = muat();
+  assert.equal(A.emailDariId(' 2324101 '), '2324101@ki.humas.local');
+  assert.equal(A.emailDariId('Budi Santoso'), 'budi-santoso@ki.humas.local');
+  assert.throws(() => A.emailDariId('  '), /wajib/);
+});
+
+test('belum dikonfigurasi: masuk ditolak dengan pesan jelas, tanpa memanggil server', async () => {
+  const { A } = muat({ konfig: { url: '', anonKey: '' } });
+  await assert.rejects(A.masuk({ id: 'x', sandi: 'y', peran: 'siswa' }, false), /belum dikonfigurasi/);
+});
+
+test('klien memakai proyek KI dan kunci sesi sendiri (bukan sb-*)', async () => {
+  const { A, catatan } = muat({ profil: { data: { id: 'u1', nama: 'Budi', peran: 'siswa' }, error: null } });
+  await A.masuk({ id: '123', sandi: 's', peran: 'siswa' }, false);
+  assert.equal(catatan.url, 'https://ki.supabase.co');
+  assert.equal(catatan.opsi.auth.storageKey, 'ki-auth-token');
+  assert.equal(catatan.email, '123@ki.humas.local');
+});
+
+test('masuk berhasil: mengembalikan peran & nama dari profil', async () => {
+  const { A } = muat({ profil: { data: { id: 'u1', nama: 'Budi', peran: 'guru' }, error: null } });
+  const h = await A.masuk({ id: '99', sandi: 's', peran: 'guru' }, true);
+  assert.equal(`${h.peran}|${h.id}|${h.nama}`, 'guru|99|Budi');
+});
+
+test('kata sandi salah: pesan umum, dan tidak ada sesi tersisa', async () => {
+  const { A, localStorage, sessionStorage } = muat({ masuk: { data: {}, error: { status: 400, message: 'Invalid login credentials' } } });
+  await assert.rejects(A.masuk({ id: '1', sandi: 'x', peran: 'siswa' }, true), /salah/);
+  assert.equal(A.adaSesi(), false);
+  assert.equal(localStorage._m.size + sessionStorage._m.size, 0);
+});
+
+test('profil tidak ada / peran tidak cocok: ditolak dan keluar dari server', async () => {
+  let m = muat();
+  await assert.rejects(m.A.masuk({ id: '1', sandi: 'x', peran: 'siswa' }, false), /belum terdaftar/);
+  assert.equal(m.catatan.signOut, 1);
+  m = muat({ profil: { data: { id: 'u1', nama: 'Ani', peran: 'siswa' }, error: null } });
+  await assert.rejects(m.A.masuk({ id: '1', sandi: 'x', peran: 'guru' }, false), /tidak sesuai/);
+  assert.equal(m.catatan.signOut, 1);
+});
+
+test('admin boleh masuk lewat pilihan peran mana pun', async () => {
+  const { A } = muat({ profil: { data: { id: 'u1', nama: 'Adm', peran: 'admin' }, error: null } });
+  assert.equal((await A.masuk({ id: 'a', sandi: 'x', peran: 'guru' }, false)).peran, 'admin');
+});
+
+test('gudang sesi: "ingat saya" -> localStorage, tanpa itu -> sessionStorage; adaSesi mengikuti', async () => {
+  for (const [ingat, benar, salah] of [[true, 'localStorage', 'sessionStorage'], [false, 'sessionStorage', 'localStorage']]) {
+    const m = muat({ profil: { data: { id: 'u1', nama: 'B', peran: 'siswa' }, error: null } });
+    await m.A.masuk({ id: '1', sandi: 'x', peran: 'siswa' }, ingat);
+    const g = m.catatan.opsi.auth.storage;
+    g.setItem('ki-auth-token', '{"a":1}');
+    assert.equal(m[benar].getItem('ki-auth-token'), '{"a":1}');
+    assert.equal(m[salah].getItem('ki-auth-token'), null);
+    assert.equal(m.A.adaSesi(), true);
+    g.setItem('ki-auth-token', '{"a":2}'); /* penyegaran token tetap di tempat semula */
+    assert.equal(m[benar].getItem('ki-auth-token'), '{"a":2}');
+    await m.A.keluar();
+    assert.equal(m.A.adaSesi(), false);
+  }
+});

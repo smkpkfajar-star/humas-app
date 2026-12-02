@@ -23,7 +23,7 @@ menggabungkannya ke `dist/` yang disajikan Vercel. URL situs tidak berubah (`/as
 ├─ scripts/build.mjs     Gabungkan src/ + public/ ke dist/ (dist/ tidak di-commit)
 ├─ middleware.js         Penjaga server Vercel untuk halaman belum rilis (WAJIB di root)
 ├─ vercel.json           Pengaturan Vercel (WAJIB di root)
-├─ supabase/             schema.sql, migrasi/ (jalankan berurutan), impor/ (impor akun), tests/
+├─ supabase/             schema.sql (PKL), ki/schema.sql (KI, proyek terpisah), migrasi/ (jalankan berurutan), impor/ (impor akun), tests/
 ├─ tests/                unit/ (node --test, logika murni) dan dom/ (jsdom, lihat package.json)
 └─ docs/                 Rencana & rancangan
 ```
@@ -55,6 +55,22 @@ Setelah mengubah berkas di `src/` atau `public/`, jalankan build lagi.
 1. Hapus `'/KI'` dan `'/KI/:path*'` dari `matcher` di `middleware.js`.
 2. Hapus `'/ki/'` dari `BELUM_RILIS` di `src/assets/js/rilis.js`.
 3. Ubah `status: 'segera'` menjadi `status: 'aktif'` di daftar `APPS` pada `src/index.html`.
+
+## Login layanan KI (Supabase terpisah dari PKL)
+
+KI memakai **proyek Supabase sendiri**; tidak ada tabel, akun, atau kunci yang dibagi dengan PKL.
+Halaman `/KI/masuk/` memakai `src/assets/js/ki/auth.js` (penyedia login yang dipasang ke `buatAuth` di `auth.js`).
+Selama `ki/config.js` kosong, login ditolak dengan pesan "belum dikonfigurasi" (tidak ada mode demo diam-diam).
+
+**Pengaturan sekali**
+1. Buat proyek Supabase baru (khusus KI); Authentication -> Providers -> Email: aktif,
+   **Allow new users to sign up = OFF**, **Confirm email = OFF**.
+2. SQL Editor -> jalankan `supabase/ki/schema.sql` (tabel `profil` + RLS).
+3. Isi `src/assets/js/ki/config.js` dengan Project URL dan anon public key proyek KI (jangan `service_role`).
+4. Buat akun di Authentication -> Users dengan email `<NIS atau NIP>@ki.humas.local` (huruf kecil, spasi jadi `-`)
+   dan kata sandi, lalu daftarkan profilnya (contoh insert ada di bawah `schema.sql`). Peran: `siswa`, `guru`, `admin`.
+
+**Uji**: `node --test tests/unit/ki-auth.test.js`.
 
 ## Monitoring siswa PKL oleh pembimbing (Supabase)
 
