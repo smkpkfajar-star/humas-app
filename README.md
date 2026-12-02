@@ -23,7 +23,9 @@ menggabungkannya ke `dist/` yang disajikan Vercel. URL situs tidak berubah (`/as
 ├─ scripts/build.mjs     Gabungkan src/ + public/ ke dist/ (dist/ tidak di-commit)
 ├─ middleware.js         Penjaga server Vercel untuk halaman belum rilis (WAJIB di root)
 ├─ vercel.json           Pengaturan Vercel (WAJIB di root)
-├─ supabase/             schema.sql (PKL), ki/schema.sql (tabel KI `ki_*`, proyek sama), migrasi/ (jalankan berurutan), impor/ (impor akun), tests/
+├─ supabase/             Skema database
+│  ├─ skema/             Skema terpadu baru: 01-04 *.sql, tests/uji-rls.sql, impor/, PERALIHAN.md, 99-hapus-skema-lama.sql
+│  └─ (lama)             schema.sql (PKL), ki/schema.sql (`ki_*`), migrasi/ (berurutan), impor/ (impor akun), tests/
 ├─ tests/                unit/ (node --test, logika murni) dan dom/ (jsdom, lihat package.json)
 └─ docs/                 Rencana & rancangan
 ```
@@ -55,6 +57,17 @@ Setelah mengubah berkas di `src/` atau `public/`, jalankan build lagi.
 1. Hapus `'/KI'` dan `'/KI/:path*'` dari `matcher` di `middleware.js`.
 2. Hapus `'/ki/'` dari `BELUM_RILIS` di `src/assets/js/rilis.js`.
 3. Ubah `status: 'segera'` menjadi `status: 'aktif'` di daftar `APPS` pada `src/index.html`.
+
+## Skema terpadu (kelas X-XII)
+
+Skema database baru yang menggantikan skema PKL dan KI lama ada di `supabase/skema/`:
+- `supabase/skema/README.md`: urutan pemasangan `01`-`04`, uji RLS `tests/uji-rls.sql`.
+- `supabase/skema/impor/impor_skema.py`: impor akun, kelas, murid, dan penempatan dari Excel/CSV.
+- `supabase/skema/PERALIHAN.md`: langkah peralihan (cadangan, pasang, uji, impor, hapus skema lama,
+  cara kembali). `99-hapus-skema-lama.sql` **menghapus data lama secara permanen** dan hanya berjalan
+  dengan konfirmasi pemilik; jangan dijalankan sebelum halaman PKL memakai skema baru.
+
+Bagian di bawah ini menjelaskan skema **lama** yang masih dipakai halaman sekarang.
 
 ## Login layanan KI (proyek Supabase sama dengan PKL, tabel terpisah)
 

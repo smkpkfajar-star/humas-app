@@ -1,6 +1,6 @@
 # Rancangan: Skema database terpadu kelas X–XII (Superapp Humas)
 
-Tanggal: 2026-12-02. Status: menunggu persetujuan. Cakupan rancangan ini: **bagian 1 (skema baru)**.
+Tanggal: 2026-12-02. Status: Disetujui pemilik; bagian 1 (skema baru) selesai dibangun, belum dipasang di Supabase. Cakupan rancangan ini: **bagian 1 (skema baru)**.
 Bagian 2–4 hanya garis besar dan akan dirancang sendiri sebelum dikerjakan.
 
 ## Maksud dan alasan
@@ -92,7 +92,8 @@ Penamaan Indonesia, `snake_case`, skema `public`. Tabel khusus layanan berawalan
 ### Umum
 
 - `jejak_audit` tetap satu tabel, pemicu `app_catat_jejak` dipasang pada tabel baru (keduanya menggantikan nama lama `audit_log` dan `catat_audit` selama pemasangan berdampingan).
-- Fungsi bantu: `peran_saya()`, `wali_kelas(kelas_id)`, `membimbing(penempatan_id)`.
+- Fungsi bantu: `app_peran()`, `app_wali(kelas_id)`, `app_murid_id()`, `app_wali_murid(murid_id)`,
+  `pkl_penempatan_terbaca(penempatan_id)`, `pkl_penempatan_dibimbing(penempatan_id)`.
 
 ### Akses (RLS)
 

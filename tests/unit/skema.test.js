@@ -358,6 +358,70 @@ test('uji-rls: skenario [1] sampai [12] masing-masing menandai pemanggilan cek('
   assert.deepEqual([...ada].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 });
 
+// ---- Uji isi 99-hapus-skema-lama.sql (MERUSAK; dijalankan manusia hanya setelah konfirmasi) ----
+const HAPUS = '99-hapus-skema-lama.sql';
+function bacaHapus() {
+  assert.ok(fs.existsSync(path.join(DIR, HAPUS)), `${HAPUS} belum ada`);
+  return baca(HAPUS);
+}
+
+test('99-hapus: di luar urutan pemasangan (bukan 0*.sql, tidak di INVENTARIS)', () => {
+  bacaHapus();
+  assert.ok(!berkas().includes(HAPUS));
+  assert.ok(!Object.keys(INVENTARIS).includes(HAPUS));
+});
+
+test('99-hapus: seluruh isi satu blok do yang diawali pemeriksaan konfirmasi', () => {
+  const s = bersih(bacaHapus()).trim();
+  assert.equal((s.match(/\bdo\s+\$/gi) || []).length, 1, 'harus tepat satu blok do');
+  assert.match(s, /^do\s+\$([a-z_0-9]*)\$[\s\S]*\$\1\$\s*;$/i, 'tidak boleh ada pernyataan di luar blok do');
+  const sebelumDo = s.slice(0, s.search(/\bdo\s+\$/i));
+  assert.doesNotMatch(sebelumDo, /\b(drop|delete|truncate|alter)\b/i);
+  assert.match(s, /^do\s+\$([a-z_0-9]*)\$\s*(?:declare\b[\s\S]*?)?begin\s+if\s+[^;]*current_setting\(\s*'app\.konfirmasi_hapus'\s*,\s*true\s*\)[^;]*'YA-HAPUS-SKEMA-LAMA'[^;]*\bthen\s+raise\s+exception\s+'Konfirmasi hapus belum diberikan'/i,
+    'pernyataan pertama blok do harus pemeriksaan konfirmasi');
+  const iKonfirmasi = s.indexOf('Konfirmasi hapus belum diberikan');
+  const iDrop = s.search(/\b(drop|delete|truncate)\b/i);
+  assert.ok(iKonfirmasi >= 0 && iDrop > iKonfirmasi, 'konfirmasi harus sebelum drop/delete pertama');
+});
+
+test('99-hapus: konfirmasi tidak di-set di dalam berkas (hanya di komentar)', () => {
+  const mentah = bacaHapus();
+  assert.doesNotMatch(bersih(mentah), /set_config\s*\(\s*'app\.konfirmasi_hapus'/i);
+  assert.match(mentah, /--.*set_config\('app\.konfirmasi_hapus',\s*'YA-HAPUS-SKEMA-LAMA',\s*false\)/);
+});
+
+test('99-hapus: menyebut setiap tabel, fungsi, dan bucket lama dari DILARANG', () => {
+  const s = bersih(bacaHapus());
+  for (const t of DILARANG.tabel) {
+    assert.match(s, new RegExp(`drop\\s+table\\s+if\\s+exists\\s+public\\.${esc(t)}\\s+cascade\\s*;`, 'i'), `tabel ${t}`);
+  }
+  for (const fn of DILARANG.fungsi) assert.match(s, new RegExp(`'${esc(fn)}'`), `fungsi ${fn}`);
+  for (const b of DILARANG.bucket) assert.ok(s.includes(`'${b}'`), `bucket ${b}`);
+  for (const p of ['bukti_baca', 'bukti_tulis', 'bukti_hapus']) {
+    assert.match(s, new RegExp(`drop\\s+policy\\s+if\\s+exists\\s+"?${p}"?\\s+on\\s+storage\\.objects\\s*;`, 'i'), `policy ${p}`);
+  }
+});
+
+test('99-hapus: tidak ada objek yang dihapusnya dibuat oleh 01-04', () => {
+  const s = bersih(bacaHapus());
+  const tabel = [...s.matchAll(/drop\s+table\s+if\s+exists\s+public\.([a-z_0-9]+)/gi)].map((m) => m[1]);
+  const arr = s.match(/proname\s*=\s*any\s*\(\s*array\s*\[([^\]]*)\]/i);
+  assert.ok(arr, 'daftar nama fungsi (proname = any (array[...])) tidak ditemukan');
+  const fungsi = [...arr[1].matchAll(/'([a-z_0-9]+)'/g)].map((m) => m[1]);
+  const policy = [...s.matchAll(/drop\s+policy\s+if\s+exists\s+"?([a-z_0-9]+)"?/gi)].map((m) => m[1]);
+  assert.deepEqual([...tabel].sort(), [...DILARANG.tabel].sort(), 'tabel yang dihapus = DILARANG.tabel');
+  assert.deepEqual([...fungsi].sort(), [...DILARANG.fungsi].sort(), 'fungsi yang dihapus = DILARANG.fungsi');
+  const baru = semua().map((x) => x.s).join('\n');
+  for (const t of tabel) assert.doesNotMatch(baru, new RegExp(`create\\s+table\\s+${T}${Q}${esc(t)}"?(?![a-z_0-9])`, 'i'), `tabel ${t} dibuat di 01-04`);
+  for (const fn of fungsi) assert.doesNotMatch(baru, new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+${Q}${esc(fn)}"?\\s*\\(`, 'i'), `fungsi ${fn} dibuat di 01-04`);
+  for (const p of policy) assert.doesNotMatch(baru, new RegExp(`create\\s+policy\\s+"?${esc(p)}"?\\s`, 'i'), `policy ${p} dibuat di 01-04`);
+});
+
+test('99-hapus: bucket bukti-kunjungan hanya dihapus bila kosong', () => {
+  const s = bersih(bacaHapus());
+  assert.match(s, /if\s+not\s+exists\s*\(\s*select\s+1\s+from\s+storage\.objects\s+where\s+bucket_id\s*=\s*'bukti-kunjungan'\s*\)\s*then[\s\S]*?delete\s+from\s+storage\.buckets\s+where\s+id\s*=\s*'bukti-kunjungan'/i);
+});
+
 test('04-fungsi: app_catat_jejak membuang isi dan tidak menyentuh auth.users', () => {
   const f = fungsiSql(bersih(baca('04-fungsi.sql')), 'app_catat_jejak');
   assert.match(f, /-\s*'isi'/);

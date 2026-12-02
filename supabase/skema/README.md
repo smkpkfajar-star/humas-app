@@ -10,6 +10,10 @@ Jalankan berkas berikut berurutan di Supabase SQL Editor:
 
 Berkas `01` sampai `04` dijalankan sebagai postgres di SQL Editor; aman diulang (idempoten).
 
+Peralihan dari skema lama (cadangan, impor, penghapusan skema lama): lihat `PERALIHAN.md`.
+`99-hapus-skema-lama.sql` bukan bagian urutan di atas; berkas itu menghapus data lama secara
+permanen dan hanya berjalan dengan konfirmasi pemilik.
+
 ## Uji perilaku RLS (`tests/uji-rls.sql`)
 
 - Jalankan **setelah** `01 → 04` terpasang: tempel seluruh berkas ke SQL Editor (peran
