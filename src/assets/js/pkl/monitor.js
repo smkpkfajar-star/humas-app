@@ -11,6 +11,13 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
+  /* Aturan per kelas (skema terpadu): { kelas_id: baris periode dari PKLBentuk.periodePerKelas }. */
+  var petaKelas = {};
+  var cacheKelas = {};
+
+  /** Satu "monitor" dengan masa, batas, dan jadwalnya sendiri. */
+  function buat() {
+
   var SKALA = { 1: 'Kurang', 2: 'Cukup', 3: 'Baik', 4: 'Sangat baik' };
   var KEHADIRAN = [
     { nilai: 'hadir', label: 'Hadir' },
@@ -202,8 +209,9 @@
     var nomor = {};
     var semuaDiterjunkan = true, beres = true, adaTerbuka = false;
     (g.items || []).forEach(function (it) {
-      var q = kuota(it.kunjungan);
-      var j = jenisAwal(it.kunjungan, hariIni);
+      var M = untukItem(it);
+      var q = M.kuota(it.kunjungan);
+      var j = M.jenisAwal(it.kunjungan, hariIni);
       if (j) adaTerbuka = true;
       if (!q.penerjunan) semuaDiterjunkan = false;
       if (!(q.penarikan || q.penuh)) beres = false;
@@ -337,11 +345,50 @@
     });
   }
 
-  return {
+  var sendiri = {
     JENIS: JENIS, labelJenis: labelJenis, aturPeriode: aturPeriode, ambilPeriode: ambilPeriode, jendela: jendela, jadwalAktif: jadwalAktif, namaJadwal: namaJadwal, urutanMonitoring: urutanMonitoring, kuota: kuota,
     statusTempat: statusTempat, labelBerikutnya: labelBerikutnya, urutkanTugas: urutkanTugas, alasanTidakBisa: alasanTidakBisa, jenisTersedia: jenisTersedia, jenisAwal: jenisAwal, galatUrutan: galatUrutan,
     kelompokTempat: kelompokTempat, SKALA: SKALA, KEHADIRAN: KEHADIRAN, MAKS_CATATAN: MAKS_CATATAN, MAKS_TINDAK: MAKS_TINDAK,
     labelSkala: labelSkala, labelKehadiran: labelKehadiran, perluPerhatian: perluPerhatian,
     terbaru: terbaru, ringkasDaftar: ringkasDaftar, validasiKunjungan: validasiKunjungan
   };
+
+  /** Monitor untuk satu murid: aturan kelasnya bila diketahui, selain itu monitor ini. */
+  function untukItem(it) {
+    var id = it && it.murid && it.murid.kelas_id;
+    return id && petaKelas[id] ? utama.untukKelas(id) : sendiri;
+  }
+
+  return sendiri;
+  }
+
+  /** Baris periode per kelas (maks_kunjungan, jadwal_*, jadwal_monitoring) -> argumen aturPeriode. */
+  function dariBaris(p) {
+    if (p.jadwal !== undefined || p.maks !== undefined) return p;
+    var jadwal = { monitoring: {} };
+    ['penerjunan', 'penarikan'].forEach(function (j) {
+      var mulai = p['jadwal_' + j + '_mulai'], selesai = p['jadwal_' + j + '_selesai'];
+      jadwal[j] = mulai && selesai ? { mulai: String(mulai), selesai: String(selesai) } : null;
+    });
+    (p.jadwal_monitoring || []).forEach(function (r) { jadwal.monitoring[r.urutan] = { mulai: String(r.mulai), selesai: String(r.selesai) }; });
+    return { mulai: p.mulai, selesai: p.selesai, maks: p.maks_kunjungan, jadwal: jadwal };
+  }
+
+  var utama = buat();
+  utama.aturPeriodeKelas = function (peta) { petaKelas = peta || {}; cacheKelas = {}; };
+  /** Monitor terikat pada satu periode; tidak mengubah periode modul. null -> modul itu sendiri. */
+  utama.untuk = function (p) {
+    if (!p) return utama;
+    var x = buat();
+    x.aturPeriode(utama.ambilPeriode());
+    x.aturPeriode(dariBaris(p));
+    x.untuk = utama.untuk;
+    x.untukKelas = utama.untukKelas;
+    return x;
+  };
+  utama.untukKelas = function (id) {
+    if (!id || !petaKelas[id]) return utama;
+    return cacheKelas[id] || (cacheKelas[id] = utama.untuk(petaKelas[id]));
+  };
+  return utama;
 });

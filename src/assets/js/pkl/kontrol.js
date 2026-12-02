@@ -37,6 +37,17 @@
     if (tanggalSah(String(p.selesai))) SELESAI = String(p.selesai);
   }
 
+  /* Masa PKL per kelas (skema terpadu); kelas yang tidak ada di peta memakai bawaan. */
+  var petaKelas = {};
+  function aturPeriodeKelas(peta) { petaKelas = peta || {}; }
+  function masa(murid) {
+    var p = petaKelas[(murid || {}).kelas_id] || {};
+    return {
+      mulai: p.mulai && tanggalSah(String(p.mulai)) ? String(p.mulai) : PENERJUNAN,
+      selesai: p.selesai && tanggalSah(String(p.selesai)) ? String(p.selesai) : SELESAI
+    };
+  }
+
   function isi(v) { return String(v == null ? '' : v).trim(); }
 
   function tanggalSah(t) {
@@ -59,7 +70,8 @@
   function peringatanMurid(murid, kunjungan, kejadian, hariIni) {
     var m = murid || {};
     var alasan = [];
-    if (hariIni > PENERJUNAN && BELUM_MULAI.indexOf(isi(m.status_pkl)) !== -1) {
+    var per = masa(m);
+    if (hariIni > per.mulai && BELUM_MULAI.indexOf(isi(m.status_pkl)) !== -1) {
       alasan.push('Belum mulai PKL padahal penerjunan sudah lewat');
     }
     if (BPJS_BELUM.indexOf(isi(m.bpjs)) !== -1) alasan.push('BPJS belum terdaftar');
@@ -67,10 +79,10 @@
     if ((kejadian || []).some(function (k) { return k.butuh_bantuan && k.status === 'Proses'; })) {
       alasan.push('Ada kejadian yang meminta bantuan panitia');
     }
-    if (hariIni > SELESAI && !(kunjungan || []).some(function (k) { return k.jenis === 'penarikan'; })) {
+    if (hariIni > per.selesai && !(kunjungan || []).some(function (k) { return k.jenis === 'penarikan'; })) {
       alasan.push('Masa PKL berakhir, kunjungan penarikan belum dicatat');
     }
-    var acuan = terakhir(kunjungan) || PENERJUNAN;
+    var acuan = terakhir(kunjungan) || per.mulai;
     if (hariIni > acuan && selisihHari(acuan, hariIni) > HARI_KUNJUNGAN_MAKS) {
       alasan.push('Belum dikunjungi lebih dari ' + HARI_KUNJUNGAN_MAKS + ' hari');
     }
@@ -265,7 +277,7 @@
 
   return {
     kelengkapanTempat: kelengkapanTempat, validasiTempat: validasiTempat, LABEL_TEMPAT: LABEL_TEMPAT, nomorTelepon: nomorTelepon, tautanKontak: tautanKontak, pesanWa: pesanWa, tautanWaPesan: tautanWaPesan, tanggapanBaru: tanggapanBaru, kontrolBelumLengkap: kontrolBelumLengkap,
-    aturPeriode: aturPeriode, OPSI: OPSI, BELUM_MULAI: BELUM_MULAI, BPJS_BELUM: BPJS_BELUM, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
+    aturPeriode: aturPeriode, aturPeriodeKelas: aturPeriodeKelas, OPSI: OPSI, BELUM_MULAI: BELUM_MULAI, BPJS_BELUM: BPJS_BELUM, PENERJUNAN: PENERJUNAN, HARI_KUNJUNGAN_MAKS: HARI_KUNJUNGAN_MAKS, KOLOM_GURU: KOLOM_GURU,
     peringatanMurid: peringatanMurid, ringkasStatus: ringkasStatus, validasiKontrol: validasiKontrol, validasiSel: validasiSel,
     validasiKejadian: validasiKejadian, cari: cari, tanggalSah: tanggalSah
   };
