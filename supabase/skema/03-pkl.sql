@@ -533,6 +533,18 @@ grant select, insert, update, delete on public.pkl_kejadian      to authenticate
 grant select, insert, update, delete on public.pkl_laporan       to authenticated;
 grant select, insert, update, delete on public.pkl_catatan       to authenticated;
 
+-- murid & keanggotaan_kelas: pembimbing membaca murid bimbingannya. Aturan ini ada di sini
+-- (bukan di 01-inti) karena bergantung pada pkl_penempatan; wali kelas diatur di 01-inti.
+drop policy if exists murid_baca_pembimbing on public.murid;
+create policy murid_baca_pembimbing on public.murid
+  for select to authenticated
+  using (public.pkl_murid_dibimbing(id));
+
+drop policy if exists keanggotaan_kelas_baca_pembimbing on public.keanggotaan_kelas;
+create policy keanggotaan_kelas_baca_pembimbing on public.keanggotaan_kelas
+  for select to authenticated
+  using (public.pkl_murid_dibimbing(murid_id));
+
 -- pkl_tempat: admin semua; guru baca semua tempat dan ubah (bukan nama) tempat muridnya
 drop policy if exists pkl_tempat_admin on public.pkl_tempat;
 create policy pkl_tempat_admin on public.pkl_tempat

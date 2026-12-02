@@ -541,3 +541,241 @@ revoke all on function public.pkl_dudi_ambil(text) from public;
 revoke all on function public.pkl_dudi_isi(text, text, text, text, text, text, text, text) from public;
 grant execute on function public.pkl_dudi_ambil(text) to anon, authenticated;
 grant execute on function public.pkl_dudi_isi(text, text, text, text, text, text, text, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- Pengelolaan murid dan pengaturan PKL oleh admin (satu transaksi per panggilan)
+-- ---------------------------------------------------------------------
+
+-- Menambah (p_murid_id null) atau memperbarui murid PKL: data murid, keanggotaan
+-- kelas tahun ajaran aktif, dan penempatan beserta kolom kontrolnya.
+-- p_guru null = tanpa penempatan. Kunci p_kontrol yang tidak ada dibiarkan.
+create or replace function public.pkl_murid_simpan(
+  p_murid_id uuid, p_nama text, p_nis text, p_jurusan text, p_kelas_id uuid,
+  p_guru uuid, p_tempat uuid, p_kontrol jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_murid uuid := p_murid_id;
+  v_ta    uuid;
+  v_lama  uuid;
+  v_pen   uuid;
+  v_nama  text := trim(coalesce(p_nama, ''));
+  v_nis   text := nullif(trim(coalesce(p_nis, '')), '');
+  k       jsonb := coalesce(p_kontrol, '{}'::jsonb);
+begin
+  if public.app_peran() is distinct from 'admin' then
+    raise exception 'Hanya admin yang dapat mengubah data murid' using errcode = '42501';
+  end if;
+  if v_nama = '' then
+    raise exception 'Nama murid wajib diisi' using errcode = '23514';
+  end if;
+  select kl.tahun_ajaran_id into v_ta
+    from public.kelas kl
+    join public.tahun_ajaran ta on ta.id = kl.tahun_ajaran_id and ta.aktif
+    join public.program_kelas pk on pk.kelas_id = kl.id and pk.aktif
+    join public.program p on p.id = pk.program_id and p.kode = 'pkl'
+   where kl.id = p_kelas_id;
+  if v_ta is null then
+    raise exception 'Kelas ini tidak menjalankan PKL di tahun ajaran aktif' using errcode = '23514';
+  end if;
+  if v_nis is not null and exists (
+       select 1 from public.murid m where m.nis = v_nis and m.id is distinct from v_murid) then
+    raise exception 'NIS sudah dipakai murid lain' using errcode = '23505';
+  end if;
+
+  if v_murid is null then
+    insert into public.murid (nama, nis, jurusan)
+    values (v_nama, v_nis, nullif(trim(coalesce(p_jurusan, '')), ''))
+    returning id into v_murid;
+  else
+    update public.murid m
+       set nama = v_nama, nis = v_nis, jurusan = nullif(trim(coalesce(p_jurusan, '')), '')
+     where m.id = v_murid;
+    if not found then
+      raise exception 'Murid tidak ditemukan' using errcode = 'P0002';
+    end if;
+  end if;
+
+  select kk.kelas_id into v_lama
+    from public.keanggotaan_kelas kk
+   where kk.murid_id = v_murid and kk.tahun_ajaran_id = v_ta;
+  if v_lama is null then
+    insert into public.keanggotaan_kelas (murid_id, kelas_id, tahun_ajaran_id)
+    values (v_murid, p_kelas_id, v_ta);
+  elsif v_lama <> p_kelas_id then
+    -- penempatan ikut pindah lewat on update cascade
+    update public.keanggotaan_kelas kk set kelas_id = p_kelas_id
+     where kk.murid_id = v_murid and kk.tahun_ajaran_id = v_ta;
+  end if;
+
+  select x.id into v_pen
+    from public.pkl_penempatan x
+   where x.murid_id = v_murid and x.kelas_id = p_kelas_id;
+  if p_guru is null then
+    if v_pen is not null then
+      raise exception 'Pembimbing tidak boleh dikosongkan; pindahkan ke pembimbing lain' using errcode = '23514';
+    end if;
+    return v_murid;
+  end if;
+  if v_pen is null then
+    insert into public.pkl_penempatan (murid_id, kelas_id, guru_id)
+    values (v_murid, p_kelas_id, p_guru)
+    returning id into v_pen;
+  end if;
+
+  update public.pkl_penempatan x set
+    guru_id          = p_guru,
+    tempat_id        = p_tempat,
+    buku_jurnal      = case when k ? 'buku_jurnal'      then nullif(k->>'buku_jurnal', '')            else x.buku_jurnal end,
+    tgl_ambil_jurnal = case when k ? 'tgl_ambil_jurnal' then nullif(k->>'tgl_ambil_jurnal', '')::date else x.tgl_ambil_jurnal end,
+    status_pkl       = case when k ? 'status_pkl'       then nullif(k->>'status_pkl', '')             else x.status_pkl end,
+    tgl_mulai_pkl    = case when k ? 'tgl_mulai_pkl'    then nullif(k->>'tgl_mulai_pkl', '')::date    else x.tgl_mulai_pkl end,
+    penyerahan_resmi = case when k ? 'penyerahan_resmi' then nullif(k->>'penyerahan_resmi', '')       else x.penyerahan_resmi end,
+    tgl_penyerahan   = case when k ? 'tgl_penyerahan'   then nullif(k->>'tgl_penyerahan', '')::date   else x.tgl_penyerahan end,
+    mou              = case when k ? 'mou'              then nullif(k->>'mou', '')                    else x.mou end,
+    ba               = case when k ? 'ba'               then nullif(k->>'ba', '')                     else x.ba end,
+    bpjs             = case when k ? 'bpjs'             then nullif(k->>'bpjs', '')                   else x.bpjs end,
+    kendala          = case when k ? 'kendala'          then nullif(k->>'kendala', '')                else x.kendala end,
+    tindak_lanjut    = case when k ? 'tindak_lanjut'    then nullif(k->>'tindak_lanjut', '')          else x.tindak_lanjut end
+   where x.id = v_pen;
+  return v_murid;
+end;
+$$;
+
+-- Menghapus murid dari tahun ajaran aktif: penempatan (kunjungan dan kejadian ikut),
+-- keanggotaan kelas, lalu data murid bila tidak punya keanggotaan tahun lain.
+create or replace function public.pkl_murid_hapus(p_murid_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_ta uuid;
+begin
+  if public.app_peran() is distinct from 'admin' then
+    raise exception 'Hanya admin yang dapat menghapus murid' using errcode = '42501';
+  end if;
+  select ta.id into v_ta from public.tahun_ajaran ta where ta.aktif;
+  delete from public.pkl_penempatan x
+   where x.murid_id = p_murid_id
+     and x.kelas_id in (select kl.id from public.kelas kl where kl.tahun_ajaran_id = v_ta);
+  delete from public.keanggotaan_kelas kk
+   where kk.murid_id = p_murid_id and kk.tahun_ajaran_id = v_ta;
+  if not found then
+    raise exception 'Murid tidak ditemukan di tahun ajaran aktif' using errcode = 'P0002';
+  end if;
+  delete from public.murid m
+   where m.id = p_murid_id
+     and not exists (select 1 from public.keanggotaan_kelas kk where kk.murid_id = p_murid_id);
+end;
+$$;
+
+-- Memindahkan (atau menetapkan) pembimbing untuk beberapa murid tahun ajaran aktif.
+create or replace function public.pkl_pindah_pembimbing(p_murid_ids uuid[], p_guru uuid)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_murid uuid;
+  v_kelas uuid;
+  n       int := 0;
+begin
+  if public.app_peran() is distinct from 'admin' then
+    raise exception 'Hanya admin yang dapat memindahkan murid' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.akun a where a.id = p_guru and a.peran = 'guru') then
+    raise exception 'Pembimbing harus akun guru' using errcode = '23514';
+  end if;
+  for v_murid in select distinct u.id from unnest(p_murid_ids) as u(id) loop
+    select kk.kelas_id into v_kelas
+      from public.keanggotaan_kelas kk
+      join public.tahun_ajaran ta on ta.id = kk.tahun_ajaran_id and ta.aktif
+      join public.program_kelas pk on pk.kelas_id = kk.kelas_id and pk.aktif
+      join public.program p on p.id = pk.program_id and p.kode = 'pkl'
+     where kk.murid_id = v_murid;
+    if v_kelas is null then
+      raise exception 'Ada murid yang bukan anggota kelas PKL tahun ajaran aktif' using errcode = '23514';
+    end if;
+    update public.pkl_penempatan x set guru_id = p_guru
+     where x.murid_id = v_murid and x.kelas_id = v_kelas;
+    if not found then
+      insert into public.pkl_penempatan (murid_id, kelas_id, guru_id) values (v_murid, v_kelas, p_guru);
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end;
+$$;
+
+-- Menyimpan masa PKL, batas kunjungan, dan jadwal untuk satu kelas (p_kelas_id)
+-- atau semua kelas PKL tahun ajaran aktif (p_kelas_id null). -> jumlah kelas.
+-- p_jadwal: kunci jadwal_penerjunan_mulai/selesai, jadwal_penarikan_mulai/selesai.
+-- p_monitoring: [{"urutan":1,"mulai":"...","selesai":"..."}] menggantikan yang lama.
+create or replace function public.pkl_pengaturan_simpan(
+  p_kelas_id uuid, p_mulai date, p_selesai date, p_maks int, p_jadwal jsonb, p_monitoring jsonb)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+  j jsonb := coalesce(p_jadwal, '{}'::jsonb);
+  n int := 0;
+begin
+  if public.app_peran() is distinct from 'admin' then
+    raise exception 'Hanya admin yang dapat mengubah pengaturan PKL' using errcode = '42501';
+  end if;
+  if p_mulai is null or p_selesai is null or p_selesai <= p_mulai then
+    raise exception 'Tanggal selesai harus setelah tanggal mulai' using errcode = '23514';
+  end if;
+  if p_maks is null or p_maks < 3 or p_maks > 50 then
+    raise exception 'Maks. kunjungan PKL harus 3 sampai 50' using errcode = '23514';
+  end if;
+  for r in
+    select pk.program_id, pk.kelas_id
+      from public.program_kelas pk
+      join public.program p on p.id = pk.program_id and p.kode = 'pkl'
+      join public.kelas kl on kl.id = pk.kelas_id
+      join public.tahun_ajaran ta on ta.id = kl.tahun_ajaran_id and ta.aktif
+     where pk.aktif and (p_kelas_id is null or pk.kelas_id = p_kelas_id)
+  loop
+    update public.program_kelas pk set
+      mulai = p_mulai,
+      selesai = p_selesai,
+      pengaturan = (pk.pengaturan - array['jadwal_penerjunan_mulai', 'jadwal_penerjunan_selesai',
+                                          'jadwal_penarikan_mulai', 'jadwal_penarikan_selesai'])
+        || jsonb_build_object('maks_kunjungan', p_maks)
+        || jsonb_strip_nulls(jsonb_build_object(
+             'jadwal_penerjunan_mulai',   nullif(j->>'jadwal_penerjunan_mulai', ''),
+             'jadwal_penerjunan_selesai', nullif(j->>'jadwal_penerjunan_selesai', ''),
+             'jadwal_penarikan_mulai',    nullif(j->>'jadwal_penarikan_mulai', ''),
+             'jadwal_penarikan_selesai',  nullif(j->>'jadwal_penarikan_selesai', '')))
+     where pk.program_id = r.program_id and pk.kelas_id = r.kelas_id;
+    delete from public.pkl_jadwal pj where pj.kelas_id = r.kelas_id;
+    insert into public.pkl_jadwal (kelas_id, urutan, mulai, selesai)
+    select r.kelas_id, (e->>'urutan')::smallint, (e->>'mulai')::date, (e->>'selesai')::date
+      from jsonb_array_elements(coalesce(p_monitoring, '[]'::jsonb)) as e;
+    n := n + 1;
+  end loop;
+  if n = 0 then
+    raise exception 'Belum ada kelas PKL di tahun ajaran aktif' using errcode = 'P0002';
+  end if;
+  return n;
+end;
+$$;
+
+revoke all on function public.pkl_murid_simpan(uuid, text, text, text, uuid, uuid, uuid, jsonb) from public, anon;
+revoke all on function public.pkl_murid_hapus(uuid) from public, anon;
+revoke all on function public.pkl_pindah_pembimbing(uuid[], uuid) from public, anon;
+revoke all on function public.pkl_pengaturan_simpan(uuid, date, date, int, jsonb, jsonb) from public, anon;
+grant execute on function public.pkl_murid_simpan(uuid, text, text, text, uuid, uuid, uuid, jsonb) to authenticated;
+grant execute on function public.pkl_murid_hapus(uuid) to authenticated;
+grant execute on function public.pkl_pindah_pembimbing(uuid[], uuid) to authenticated;
+grant execute on function public.pkl_pengaturan_simpan(uuid, date, date, int, jsonb, jsonb) to authenticated;

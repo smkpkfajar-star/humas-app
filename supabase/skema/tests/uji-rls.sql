@@ -837,6 +837,69 @@ from (select public.zz_uji_jalan($q$select 1 from public.jejak_audit$q$) as r of
 select public.zz_uji_kembali();
 
 -- ---------------------------------------------------------------------
+-- Bagian 2: akses pembimbing bukan wali dan fungsi admin PKL
+-- (guru B pembimbing S1 dan bukan wali kelas mana pun; guru C tidak terkait)
+-- ---------------------------------------------------------------------
+
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000003');  -- guru B
+-- [6] pembimbing bukan wali membaca murid bimbingannya
+select public.zz_uji_cek('[6] pembimbing bukan wali: membaca murid S1',
+  public.zz_uji_nilai($q$select count(*) from public.murid where id = 'd0000000-0000-4000-8000-000000000001'$q$) = 1);
+-- [6] pembimbing bukan wali membaca keanggotaan murid bimbingannya
+select public.zz_uji_cek('[6] pembimbing bukan wali: membaca keanggotaan S1',
+  public.zz_uji_nilai($q$select count(*) from public.keanggotaan_kelas
+    where murid_id = 'd0000000-0000-4000-8000-000000000001' and kelas_id = 'c0000000-0000-4000-8000-000000000012'$q$) = 1);
+-- [3] guru memanggil fungsi admin ditolak
+select public.zz_uji_cek('[3] guru B: pkl_murid_simpan ditolak (42501)', r like 'GALAT 42501%', r)
+from (select public.zz_uji_jalan($q$select public.pkl_murid_simpan(null, 'ZZ', null, null,
+  'c0000000-0000-4000-8000-000000000012', null, null, '{}'::jsonb)$q$) as r offset 0) s;
+select public.zz_uji_kembali();
+
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000004');  -- guru C
+-- [6] guru tidak terkait tidak membaca murid maupun keanggotaan S1
+select public.zz_uji_cek('[6] guru C: tidak membaca murid dan keanggotaan S1',
+  public.zz_uji_nilai($q$select (select count(*) from public.murid where id = 'd0000000-0000-4000-8000-000000000001')
+    + (select count(*) from public.keanggotaan_kelas where murid_id = 'd0000000-0000-4000-8000-000000000001')$q$) = 0);
+select public.zz_uji_kembali();
+
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000001');  -- admin
+-- [12] admin menambah murid tanpa pembimbing
+select public.zz_uji_cek('[12] admin: pkl_murid_simpan tanpa pembimbing', r like 'OK%', r)
+from (select public.zz_uji_jalan($q$select public.pkl_murid_simpan(null, 'ZZ Uji Baru', 'ZZUJI-009', 'RPL',
+  'c0000000-0000-4000-8000-000000000012', null, null, '{}'::jsonb)$q$) as r offset 0) s;
+-- [12] admin menetapkan pembimbing
+select public.zz_uji_cek('[12] admin: pkl_pindah_pembimbing berhasil', r like 'OK%', r)
+from (select public.zz_uji_jalan($q$select public.pkl_pindah_pembimbing(
+  array(select id from public.murid where nis = 'ZZUJI-009'), 'a0000000-0000-4000-8000-000000000002')$q$) as r offset 0) s;
+-- [12] penempatan terbentuk
+select public.zz_uji_cek('[12] admin: penempatan murid baru terbentuk',
+  public.zz_uji_nilai($q$select count(*) from public.pkl_penempatan x join public.murid m on m.id = x.murid_id
+    where m.nis = 'ZZUJI-009' and x.guru_id = 'a0000000-0000-4000-8000-000000000002'$q$) = 1);
+-- [12] admin menyimpan pengaturan satu kelas
+select public.zz_uji_cek('[12] admin: pkl_pengaturan_simpan berhasil', r like 'OK%', r)
+from (select public.zz_uji_jalan($q$select public.pkl_pengaturan_simpan('c0000000-0000-4000-8000-000000000012',
+  public.zz_uji_hari() - 60, public.zz_uji_hari() + 60, 5, '{}'::jsonb, '[]'::jsonb)$q$) as r offset 0) s;
+-- [12] maks_kunjungan berubah
+select public.zz_uji_cek('[12] admin: maks_kunjungan menjadi 5',
+  public.zz_uji_nilai($q$select (pk.pengaturan->>'maks_kunjungan')::int from public.program_kelas pk
+    join public.program p on p.id = pk.program_id and p.kode = 'pkl'
+    where pk.kelas_id = 'c0000000-0000-4000-8000-000000000012'$q$) = 5);
+-- [12] kunjungan murid baru
+select public.zz_uji_cek('[12] admin: kunjungan murid baru tersimpan', r = 'OK 1', r)
+from (select public.zz_uji_jalan($q$insert into public.pkl_kunjungan (id, penempatan_id, guru_id, tanggal, jenis, kehadiran, sikap, kesesuaian)
+  select 'b0000000-0000-4000-8000-000000000099', x.id, x.guru_id, public.zz_uji_hari(), 'penerjunan', 'hadir', 3, 3
+    from public.pkl_penempatan x join public.murid m on m.id = x.murid_id where m.nis = 'ZZUJI-009'$q$) as r offset 0) s;
+-- [12] hapus murid
+select public.zz_uji_cek('[12] admin: pkl_murid_hapus berhasil', r like 'OK%', r)
+from (select public.zz_uji_jalan($q$select public.pkl_murid_hapus(
+  (select id from public.murid where nis = 'ZZUJI-009'))$q$) as r offset 0) s;
+-- [12] murid, penempatan, dan kunjungannya hilang
+select public.zz_uji_cek('[12] admin: murid dan kunjungannya terhapus',
+  public.zz_uji_nilai($q$select (select count(*) from public.murid where nis = 'ZZUJI-009')
+    + (select count(*) from public.pkl_kunjungan where id = 'b0000000-0000-4000-8000-000000000099')$q$) = 0);
+select public.zz_uji_kembali();
+
+-- ---------------------------------------------------------------------
 -- Ringkasan (hasil yang benar: '0 FAIL', kolom gagal kosong)
 -- ---------------------------------------------------------------------
 

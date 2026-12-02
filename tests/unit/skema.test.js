@@ -22,7 +22,8 @@ const INVENTARIS = {
   '04-fungsi.sql': {
     tabel: ['jejak_audit'],
     fungsi: ['app_catat_jejak', 'app_akun_buat', 'app_akun_ganti_sandi', 'app_akun_hapus', 'pkl_progres', 'pkl_tabel_kontrol',
-      'pkl_boleh_kelola_tempat', 'pkl_tautan_buat', 'pkl_tautan_cabut', 'pkl_dudi_ambil', 'pkl_dudi_isi']
+      'pkl_boleh_kelola_tempat', 'pkl_tautan_buat', 'pkl_tautan_cabut', 'pkl_dudi_ambil', 'pkl_dudi_isi',
+      'pkl_murid_simpan', 'pkl_murid_hapus', 'pkl_pindah_pembimbing', 'pkl_pengaturan_simpan']
   }
 };
 
@@ -546,4 +547,28 @@ test('uji-rls: memuat uji mantan wali, terapkan_program_bawaan oleh siswa, dan t
   assert.ok(s.includes('c0000000-0000-4000-8000-000000000021'), 'kelas tahun lalu guru E');
   const mentah = bacaUji();
   for (const kata of ['mantan wali', 'terapkan_program_bawaan ditolak (42501)', 'tautan']) assert.ok(mentah.includes(kata), kata);
+});
+
+// ---- Bagian 2: akses pembimbing dan fungsi admin PKL ----
+test('03: pembimbing boleh membaca murid dan keanggotaan murid bimbingannya', () => {
+  const s = bersih(baca('03-pkl.sql'));
+  assert.match(s, /create\s+policy\s+murid_baca_pembimbing\s+on\s+public\.murid\s+for\s+select\s+to\s+authenticated\s+using\s*\(\s*public\.pkl_murid_dibimbing\(id\)\s*\)/i);
+  assert.match(s, /create\s+policy\s+keanggotaan_kelas_baca_pembimbing\s+on\s+public\.keanggotaan_kelas\s+for\s+select\s+to\s+authenticated\s+using\s*\(\s*public\.pkl_murid_dibimbing\(murid_id\)\s*\)/i);
+});
+
+test('04: empat fungsi admin PKL memeriksa admin dan dicabut dari public, anon', () => {
+  const s = bersih(baca('04-fungsi.sql'));
+  for (const fn of ['pkl_murid_simpan', 'pkl_murid_hapus', 'pkl_pindah_pembimbing', 'pkl_pengaturan_simpan']) {
+    const badan = s.match(new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\$\\$[\\s\\S]*?\\$\\$`, 'i'));
+    assert.ok(badan, fn);
+    assert.match(badan[0], /app_peran\(\)\s+is\s+distinct\s+from\s+'admin'/i, `${fn}: periksa admin`);
+    assert.match(s, new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public, anon;`, 'i'), `${fn}: revoke`);
+  }
+});
+
+test('uji-rls: memuat pembimbing bukan wali membaca murid dan fungsi admin PKL', () => {
+  const s = bersih(bacaUji());
+  for (const k of ['pkl_murid_simpan', 'pkl_murid_hapus', 'pkl_pindah_pembimbing', 'pkl_pengaturan_simpan', 'pembimbing bukan wali']) {
+    assert.ok(s.includes(k), k);
+  }
 });

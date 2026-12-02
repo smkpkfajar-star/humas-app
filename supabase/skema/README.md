@@ -9,6 +9,8 @@ Jalankan berkas berikut berurutan di Supabase SQL Editor:
 5. `tests/uji-rls.sql` : uji perilaku RLS (12 skenario)
 
 Berkas `01` sampai `04` dijalankan sebagai postgres di SQL Editor; aman diulang (idempoten).
+Bila sudah pernah memasang versi sebelumnya, cukup jalankan ulang `03` dan `04` (akses baca
+pembimbing dan fungsi admin PKL ditambahkan di sana), lalu uji RLS.
 
 Peralihan dari skema lama (cadangan, impor, penghapusan skema lama): lihat `PERALIHAN.md`.
 `99-hapus-skema-lama.sql` bukan bagian urutan di atas; berkas itu menghapus data lama secara
