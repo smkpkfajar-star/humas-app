@@ -70,7 +70,7 @@ test('profil tidak ada / peran tidak cocok: ditolak dan keluar dari server', asy
   await assert.rejects(m.A.masuk({ id: '1', sandi: 'x', peran: 'siswa' }, false), /belum terdaftar/);
   assert.equal(m.catatan.signOut, 1);
   m = muat({ profil: { data: { id: 'u1', nama: 'Ani', peran: 'siswa' }, error: null } });
-  await assert.rejects(m.A.masuk({ id: '1', sandi: 'x', peran: 'guru' }, false), /tidak sesuai/);
+  await assert.rejects(m.A.masuk({ id: '1', sandi: 'x', peran: 'guru' }, false), /bukan akun guru. Gunakan halaman masuk siswa/);
   assert.equal(m.catatan.signOut, 1);
 });
 

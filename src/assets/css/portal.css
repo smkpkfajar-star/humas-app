@@ -2582,3 +2582,16 @@ body.login-page.panel-aktif .sukses__btn { border-radius: 6px; }
   body.login-page.panel-aktif .login__aside { border-bottom: 0; border-right: 1px solid var(--border); }
   body.login-page.panel-aktif .login__main { border-top: 0; }
 }
+
+/* Halaman masuk KI: daftar poin di panel sambutan (pengganti karakter animasi) dan tautan pindah peran */
+.login__poin { display: none; list-style: none; margin: 22px 0 0; padding: 0; }
+.login__poin li { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: .9rem; line-height: 1.4; }
+.login__poin li + li { border-top: 1px solid var(--border); }
+.login__poin svg { flex: none; width: 16px; height: 16px; }
+.login__alih { margin: 8px 0 0; font-size: .8125rem; color: var(--text-2); text-align: center; }
+.login__alih a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 900px) {
+  body.login-page.panel-aktif .login__intro { margin: auto 0; max-width: 400px; }
+  body.login-page.panel-aktif .login__poin { display: block; }
+}
+@media (min-width: 900px) and (max-height: 620px) { body.login-page.panel-aktif .login__poin { display: none; } }

@@ -59,7 +59,7 @@ Setelah mengubah berkas di `src/` atau `public/`, jalankan build lagi.
 ## Login layanan KI (Supabase terpisah dari PKL)
 
 KI memakai **proyek Supabase sendiri**; tidak ada tabel, akun, atau kunci yang dibagi dengan PKL.
-Halaman `/KI/masuk/` memakai `src/assets/js/ki/auth.js` (penyedia login yang dipasang ke `buatAuth` di `auth.js`).
+Halaman masuk dipisah per peran: `/KI/masuk/` (siswa) dan `/KI/masuk/guru/` (guru); keduanya memakai `src/assets/js/ki/auth.js` (penyedia login yang dipasang ke `buatAuth` di `auth.js`).
 Selama `ki/config.js` kosong, login ditolak dengan pesan "belum dikonfigurasi" (tidak ada mode demo diam-diam).
 
 **Pengaturan sekali**

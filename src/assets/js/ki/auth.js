@@ -91,7 +91,7 @@
     var galat = null;
     if (p.error || !profil) galat = 'Akun belum terdaftar di sistem KI. Hubungi Humas.';
     else if (PERAN.indexOf(profil.peran) === -1) galat = 'Peran akun tidak dikenali. Hubungi Humas.';
-    else if (profil.peran !== data.peran && profil.peran !== 'admin') galat = 'Peran yang dipilih tidak sesuai dengan akun ini.';
+    else if (profil.peran !== data.peran && profil.peran !== 'admin') galat = 'Ini bukan akun ' + data.peran + '. Gunakan halaman masuk ' + (profil.peran === 'guru' ? 'guru' : 'siswa') + '.';
     if (galat) { await keluar(); throw new Error(galat); }
     return { peran: profil.peran, id: data.id, nama: profil.nama || data.id };
   }

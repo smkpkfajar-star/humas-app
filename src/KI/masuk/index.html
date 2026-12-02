@@ -6,8 +6,8 @@
     <!-- Belum rilis: dialihkan ke Home (lihat /assets/js/rilis.js) -->
     <script src="/assets/js/rilis.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Masuk — Layanan KI</title>
-    <meta name="description" content="Masuk ke layanan Kunjungan Industri SMK Tamansiswa Jetis.">
+    <title>Masuk Siswa — Layanan KI</title>
+    <meta name="description" content="Masuk siswa ke layanan Kunjungan Industri SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#171717">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
@@ -18,13 +18,12 @@
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/portal.css">
-    <link rel="stylesheet" href="/assets/css/animasi.css">
     <script src="/assets/js/auth.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/assets/js/ki/config.js"></script>
     <script src="/assets/js/ki/auth.js"></script>
     <script>
-        window.MASUK = {"kode": "KI", "dasar": "/KI/", "peran": {"siswa": {"label": "NIS", "ph": "Contoh: 2324101", "mode": "numeric"}, "guru": {"label": "NIP / Nama pengguna", "ph": "Masukkan NIP atau nama pengguna", "mode": "text"}}, "penyedia": KIAuth.penyedia};
+        window.MASUK = {"kode": "KI", "dasar": "/KI/", "peranTetap": "siswa", "peran": {"siswa": {"nama": "Siswa", "label": "NIS", "ph": "Contoh: 2324101", "mode": "numeric"}}, "penyedia": KIAuth.penyedia};
         /* Sudah masuk? Langsung ke tujuan. */
         (function (a) { if (a.sesi()) location.replace(a.tujuan()); })(buatAuth(window.MASUK));
     </script>
@@ -46,16 +45,16 @@
             </div>
 
             <div class="login__intro">
-                <p class="login__tag">Kunjungan Industri</p>
-                <p class="login__headline">Belajar langsung dari dunia industri.</p>
+                <p class="login__tag">Kunjungan Industri · Siswa</p>
+                <p class="login__headline">Persiapan hingga laporan kunjungan, di satu tempat.</p>
                 <p class="login__lead">Masuk untuk mengisi data kunjungan, mencatat pengamatan, dan menyusun laporan KI.</p>
+                <ul class="login__poin">
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Isi data dan persiapan kunjungan</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Catat pengamatan selama di industri</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Susun laporan Kunjungan Industri</span></li>
+                </ul>
             </div>
 
-            <div class="login__stage" aria-hidden="true">
-                <img class="login__art" src="/assets/siswa/siswi-berpikir.svg" alt="" width="240" height="270" data-anim="berpikir">
-                    <div class="login-chip login-chip--1"><span class="login-chip__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><strong>Data kunjungan</strong>tercatat rapi</span></div>
-                    <div class="login-chip login-chip--2"><span class="login-chip__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></span><span><strong>Laporan KI</strong>Word &amp; PDF</span></div>
-            </div>
 
             <p class="login__credit">Dibuat oleh Jurusan DKV, Jurusan RPL &amp; Humas · &copy; <span data-year></span></p>
         </aside>
@@ -63,8 +62,8 @@
         <!-- ============ Formulir masuk ============ -->
         <main class="login__main">
             <section class="login__panel" aria-labelledby="t-masuk">
-                <h1 class="login__title" id="t-masuk">Masuk ke Layanan KI</h1>
-                <p class="login__sub">Gunakan akun yang diberikan sekolah.</p>
+                <h1 class="login__title" id="t-masuk">Masuk sebagai Siswa</h1>
+                <p class="login__sub">Layanan Kunjungan Industri. Gunakan akun yang diberikan sekolah.</p>
 
                 <div class="demo-note" id="demo-note" hidden>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>
@@ -72,17 +71,6 @@
                 </div>
 
                 <form class="login__form" id="form-masuk" novalidate>
-                    <fieldset class="seg">
-                        <legend class="visually-hidden">Masuk sebagai</legend>
-                            <label class="seg__opt">
-                                <input type="radio" name="peran" value="siswa" checked>
-                                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>Siswa</span>
-                            </label>
-                            <label class="seg__opt">
-                                <input type="radio" name="peran" value="guru">
-                                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>Guru</span>
-                            </label>
-                    </fieldset>
 
                     <div class="field">
                         <label class="field__label" for="f-id" id="l-id">NIS</label>
@@ -129,13 +117,13 @@
                 </form>
 
                 <p class="login__foot">Belum punya akun? Akun dibuat oleh sekolah. Hubungi guru pendamping KI.</p>
+                <p class="login__alih">Anda guru? <a href="/KI/masuk/guru/" data-alih>Masuk sebagai guru</a></p>
             </section>
 
             <p class="login__credit login__credit--main">Dibuat oleh Jurusan DKV, Jurusan RPL &amp; Humas · &copy; <span data-year></span> SMK Tamansiswa Jetis</p>
         </main>
     </div>
 
-    <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/masuk.js"></script>
 </body>
 

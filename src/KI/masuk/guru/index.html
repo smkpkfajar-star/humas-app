@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <!-- Belum rilis: dialihkan ke Home (lihat /assets/js/rilis.js) -->
+    <script src="/assets/js/rilis.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Masuk Guru — Layanan KI</title>
+    <meta name="description" content="Masuk guru ke layanan Kunjungan Industri SMK Tamansiswa Jetis.">
+    <meta name="theme-color" content="#171717">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <script src="/assets/js/auth.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/ki/config.js"></script>
+    <script src="/assets/js/ki/auth.js"></script>
+    <script>
+        window.MASUK = {"kode": "KI", "dasar": "/KI/", "peranTetap": "guru", "peran": {"guru": {"nama": "Guru", "label": "NIP / Nama pengguna", "ph": "Masukkan NIP atau nama pengguna", "mode": "text"}}, "penyedia": KIAuth.penyedia};
+        /* Sudah masuk? Langsung ke tujuan. */
+        (function (a) { if (a.sesi()) location.replace(a.tujuan()); })(buatAuth(window.MASUK));
+    </script>
+</head>
+
+<body class="login-page panel-aktif">
+    <div class="login">
+        <!-- ============ Panel sambutan ============ -->
+        <aside class="login__aside">
+            <div class="login__top">
+                <a class="login__brand" href="/" aria-label="Superapp Humas — beranda">
+                    <img src="/assets/img/logo-sekolah.png" alt="" width="36" height="36">
+                    <span><strong>Superapp Humas</strong>SMK Tamansiswa Jetis</span>
+                </a>
+                <a class="login__back" href="/">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Beranda</span>
+                </a>
+            </div>
+
+            <div class="login__intro">
+                <p class="login__tag">Kunjungan Industri · Guru</p>
+                <p class="login__headline">Dampingi siswa selama kunjungan industri.</p>
+                <p class="login__lead">Masuk untuk memantau persiapan siswa dan memeriksa catatan serta laporan kunjungan.</p>
+                <ul class="login__poin">
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Pantau persiapan siswa</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Periksa catatan dan laporan kunjungan</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Dampingi kunjungan per kelas</span></li>
+                </ul>
+            </div>
+
+
+            <p class="login__credit">Dibuat oleh Jurusan DKV, Jurusan RPL &amp; Humas · &copy; <span data-year></span></p>
+        </aside>
+
+        <!-- ============ Formulir masuk ============ -->
+        <main class="login__main">
+            <section class="login__panel" aria-labelledby="t-masuk">
+                <h1 class="login__title" id="t-masuk">Masuk sebagai Guru</h1>
+                <p class="login__sub">Layanan Kunjungan Industri. Gunakan akun yang diberikan sekolah.</p>
+
+                <div class="demo-note" id="demo-note" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>
+                    <p><strong>Mode demo:</strong> belum terhubung ke database, isian apa pun diterima.</p>
+                </div>
+
+                <form class="login__form" id="form-masuk" novalidate>
+
+                    <div class="field">
+                        <label class="field__label" for="f-id" id="l-id">NIP / Nama pengguna</label>
+                        <div class="field__control">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+                            <input class="field__input" id="f-id" name="id" type="text" inputmode="text" autocomplete="username"
+                                placeholder="Masukkan NIP atau nama pengguna" required aria-describedby="e-id">
+                        </div>
+                        <p class="field__error" id="e-id" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <div class="field__row">
+                            <label class="field__label" for="f-sandi">Kata sandi</label>
+                            <button type="button" class="link-btn" id="btn-lupa" aria-expanded="false" aria-controls="lupa-info">Lupa kata sandi?</button>
+                        </div>
+                        <div class="field__control">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                            <input class="field__input" id="f-sandi" name="sandi" type="password" autocomplete="current-password"
+                                placeholder="Masukkan kata sandi" required aria-describedby="e-sandi">
+                            <button type="button" class="field__toggle" id="btn-lihat" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                <svg class="i-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="i-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                            </button>
+                        </div>
+                        <p class="field__error" id="e-sandi" hidden></p>
+                        <p class="field__hint" id="caps-hint" hidden>Caps Lock sedang aktif.</p>
+                    </div>
+
+                    <div class="lupa" id="lupa-info" hidden>Hubungi <strong>Humas</strong> untuk mengatur ulang kata sandi.</div>
+
+                    <label class="check">
+                        <input type="checkbox" name="ingat" id="f-ingat">
+                        <span>Ingat saya di perangkat ini</span>
+                    </label>
+
+                    <p class="form-error" id="form-error" role="alert" hidden></p>
+
+                    <button type="submit" class="btn-primary" id="btn-masuk">
+                        <span class="spinner" aria-hidden="true"></span>
+                        <span data-text>Masuk</span>
+                        <svg class="btn-primary__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </button>
+                </form>
+
+                <p class="login__foot">Belum punya akun? Akun dibuat oleh sekolah. Hubungi Humas.</p>
+                <p class="login__alih">Anda siswa? <a href="/KI/masuk/" data-alih>Masuk sebagai siswa</a></p>
+            </section>
+
+            <p class="login__credit login__credit--main">Dibuat oleh Jurusan DKV, Jurusan RPL &amp; Humas · &copy; <span data-year></span> SMK Tamansiswa Jetis</p>
+        </main>
+    </div>
+
+    <script src="/assets/js/masuk.js"></script>
+</body>
+
+</html>

@@ -19,9 +19,12 @@
 
   document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
   document.getElementById('demo-note').hidden = !AUTH.DEMO;
+  /* Tautan pindah peran membawa tujuan (?kembali=) agar tidak hilang. */
+  document.querySelectorAll('[data-alih]').forEach(function (a) { a.href = a.getAttribute('href') + location.search; });
 
   /* ---------- Peran: label & keyboard kolom akun ikut berganti ---------- */
-  function peran() { return form.querySelector('input[name="peran"]:checked').value; }
+  /* Halaman satu peran (KI siswa / KI guru) menetapkan cfg.peranTetap; halaman lain memakai pilihan radio. */
+  function peran() { return cfg.peranTetap || form.querySelector('input[name="peran"]:checked').value; }
   function aturPeran() {
     var p = cfg.peran[peran()];
     document.getElementById('l-id').textContent = p.label;
@@ -90,7 +93,8 @@
   function popupBerhasil(sesi) {
     var tujuan = AUTH.tujuan();
     var nama = (sesi && (sesi.nama || sesi.id)) || '';
-    var labelPeran = form.querySelector('input[name="peran"]:checked').closest('label').textContent.trim();
+    var pilihan = form.querySelector('input[name="peran"]:checked');
+    var labelPeran = cfg.peran[peran()].nama || (pilihan && pilihan.closest('label').textContent.trim()) || '';
     var sudah = false;
     function lanjut() {
       if (sudah) return;
