@@ -101,7 +101,7 @@ function cekDilarang(s) {
 function cekDrop(s) {
   const out = [];
   let m;
-  const rp = /create\s+policy\s+("[^"]+"|[a-z_0-9]+)\s+on\s+((?:public\.)?[a-z_0-9]+)/gi;
+  const rp = /create\s+policy\s+("[^"]+"|[a-z_0-9]+)\s+on\s+((?:[a-z_0-9]+\.)?[a-z_0-9]+)/gi;
   while ((m = rp.exec(s))) {
     const d = new RegExp(`drop\\s+policy\\s+if\\s+exists\\s+${esc(m[1])}\\s+on\\s+${esc(m[2])}\\s*;`, 'i');
     if (!d.test(s.slice(0, m.index))) out.push(`policy ${m[1]} on ${m[2]}`);
@@ -244,4 +244,27 @@ test('02-program: jaga_program_kelas memeriksa maks_kunjungan 3 sampai 50', () =
   assert.match(m[0], /maks_kunjungan/);
   assert.match(m[0], /\b3\b/);
   assert.match(m[0], /\b50\b/);
+});
+
+// ---- Uji isi 03-pkl.sql ----
+function daftarPilihan(sql, kolom) {
+  const m = sql.match(new RegExp(String.raw`check\s*\(\s*${kolom}\s+is\s+null\s+or\s+${kolom}\s+in\s*\(((?:\s*'(?:[^']|'')*'\s*,?)+)\)`, 'i'));
+  assert.ok(m, `daftar ${kolom} tidak ditemukan`);
+  return [...m[1].matchAll(/'((?:[^']|'')*)'/g)].map((x) => x[1]);
+}
+
+for (const kolom of ['status_pkl', 'mou', 'bpjs', 'buku_jurnal', 'penyerahan_resmi', 'ba']) {
+  test(`03-pkl: daftar pilihan ${kolom} sama dengan skema lama`, () => {
+    const lama = fs.readFileSync(path.join(__dirname, '../../supabase/migrasi/migrasi-penerjunan.sql'), 'utf8');
+    const baru = bersih(baca('03-pkl.sql'));
+    const dl = daftarPilihan(bersih(lama), kolom);
+    assert.ok(dl.length > 0);
+    assert.deepEqual(daftarPilihan(baru, kolom), dl);
+  });
+}
+
+test('03-pkl: bucket pkl-bukti ada, bukti-kunjungan tidak', () => {
+  const mentah = baca('03-pkl.sql');
+  assert.ok(mentah.includes("'pkl-bukti'"));
+  assert.ok(!mentah.includes("'bukti-kunjungan'"));
 });
