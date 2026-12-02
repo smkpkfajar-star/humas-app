@@ -4,9 +4,10 @@
 (function (root) {
   'use strict';
   var K = root.KIData;
+  var P = root.KIPanel;
   var $ = function (id) { return document.getElementById(id); };
   var pindah = root.KIPindah || function (url) { root.location.replace(url); };
-  var daftar = [], admin = false;
+  var daftar = [], akun = [], admin = false;
   var PERAN_HALAMAN = document.querySelector('main').getAttribute('data-peran');
 
   function el(tag, kelas, teks) {
@@ -99,7 +100,110 @@
       : (admin ? 'Belum ada peserta KI. Impor kelas XI lebih dulu.' : 'Belum ada peserta di kelas yang Anda walikan. Hubungi Humas bila Anda wali kelas XI.');
     var lengkap = daftar.filter(function (b) { return b.lengkap; }).length;
     $('ringkas').textContent = lengkap + ' dari ' + daftar.length + ' siswa sudah lengkap.';
-    if (admin) $('rekap').textContent = K.rekapKaos(baris).map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ');
+  }
+
+  function tabel(id, judul, baris) {
+    var t = $(id);
+    t.textContent = '';
+    var kep = el('thead'), tr = el('tr');
+    judul.forEach(function (j) { var th = el('th', null, j); th.scope = 'col'; tr.appendChild(th); });
+    kep.appendChild(tr);
+    t.appendChild(kep);
+    var badan = el('tbody');
+    baris.forEach(function (b) {
+      var r = el('tr');
+      b.forEach(function (v) {
+        var td = el('td');
+        if (v && v.nodeType) td.appendChild(v); else td.textContent = v == null || v === '' ? '—' : String(v);
+        r.appendChild(td);
+      });
+      badan.appendChild(r);
+    });
+    t.appendChild(badan);
+  }
+
+  /** Bagian yang dihitung dari seluruh data (tidak mengikuti saringan). */
+  function gambarRingkasan() {
+    var r = P.ringkas(daftar);
+    var angka = $('angka');
+    angka.textContent = '';
+    [['Siswa', r.total], ['Sudah lengkap', r.lengkap], ['Belum lengkap', r.belum]].forEach(function (x) {
+      var kotak = el('div', 'kp__kotak');
+      kotak.appendChild(el('strong', null, String(x[1])));
+      kotak.appendChild(el('span', null, x[0]));
+      angka.appendChild(kotak);
+    });
+    var grafik = $('grafik');
+    grafik.textContent = '';
+    r.perKelas.forEach(function (g) {
+      var baris = el('div', 'kp__batang');
+      baris.appendChild(el('span', null, g.kelas));
+      var jalur = el('div', 'kp__jalur'), isi = el('div', 'kp__isian');
+      isi.style.width = Math.round(100 * g.lengkap / g.total) + '%';
+      jalur.setAttribute('aria-hidden', 'true');
+      jalur.appendChild(isi);
+      baris.appendChild(jalur);
+      baris.appendChild(el('span', null, g.lengkap + '/' + g.total));
+      grafik.appendChild(baris);
+    });
+
+    var sehat = P.catatanKesehatan(daftar);
+    tabel('sehat', ['Nama', 'Kelas', 'Riwayat penyakit', 'Alergi makanan', 'Obat khusus', 'WA orang tua'],
+      sehat.map(function (b) { return [b.nama, b.kelas, b.riwayat_penyakit, b.alergi_makanan, b.obat_khusus, K.nomorTampil(b.wa_ortu)]; }));
+    $('sehat-kosong').hidden = sehat.length > 0;
+
+    if ($('belum-daftar')) {
+      var belum = daftar.filter(function (b) { return !b.lengkap; });
+      var ol = $('belum-daftar');
+      ol.textContent = '';
+      belum.forEach(function (b) { ol.appendChild(el('li', null, b.nama + ' (' + b.kelas + ')')); });
+      $('belum-ket').textContent = belum.length ? belum.length + ' siswa belum melengkapi data.' : (daftar.length ? 'Semua siswa sudah lengkap.' : 'Belum ada siswa.');
+      $('pesan-teks').value = P.pesanPengingat(daftar);
+      $('salin').disabled = !belum.length;
+    }
+    if ($('cetak-tabel')) {
+      tabel('cetak-tabel', ['No', 'Nama', 'Kelas', 'WA siswa', 'Kaos', 'Orang tua/wali', 'WA orang tua'],
+        daftar.map(function (b, i) { return [i + 1, b.nama, b.kelas, K.nomorTampil(b.no_wa), b.ukuran_kaos, b.nama_ortu, K.nomorTampil(b.wa_ortu)]; }));
+    }
+    if ($('rekap')) {
+      var kaos = P.kaosPerKelas(daftar, K.UKURAN);
+      tabel('rekap', kaos.judul, kaos.baris);
+    }
+  }
+
+  /* ---------- admin: akun siswa ---------- */
+  function gambarAkun() {
+    var kata = $('akun-cari').value.trim().toLowerCase();
+    var cocok = akun.filter(function (a) { return !kata || (a.nama + ' ' + a.nomor_induk).toLowerCase().indexOf(kata) !== -1; });
+    tabel('akun-tabel', ['Nama', 'Nama pengguna', 'Aksi'], cocok.map(function (a) {
+      var wadah = el('span');
+      var ganti = tombol('Ganti sandi', 'tombol--kecil', function () {
+        var ya = tombol('Ya, ganti', 'tombol--kecil tombol--utama', function () {
+          ya.disabled = true;
+          var sandi = P.sandiAcak();
+          K.gantiSandi(root.KIAuth.klien(), a.id, sandi).then(function () {
+            $('akun-hasil').textContent = 'Sandi baru ' + a.nama + ' — nama pengguna: ' + a.nomor_induk + ', sandi: ' + sandi + '. Catat sekarang; tidak ditampilkan lagi.';
+            $('akun-hasil').hidden = false;
+            gambarAkun();
+          }).catch(function (err) {
+            $('akun-hasil').textContent = K.pesanGalat(err);
+            $('akun-hasil').hidden = false;
+            gambarAkun();
+          });
+        });
+        wadah.replaceChild(ya, ganti);
+      });
+      ganti.setAttribute('aria-label', 'Ganti sandi ' + a.nama);
+      wadah.appendChild(ganti);
+      return [a.nama, a.nomor_induk, wadah];
+    }));
+  }
+
+  function salin() {
+    var kotak = $('pesan-teks');
+    var selesai = function () { $('belum-ket').textContent = 'Pesan disalin.'; };
+    if (root.navigator.clipboard) root.navigator.clipboard.writeText(kotak.value).then(selesai, function () { kotak.select(); });
+    else kotak.select();
   }
 
   function isiKelas() {
@@ -130,6 +234,7 @@
     isiKelas();
     $('isi').hidden = false;
     gambar();
+    gambarRingkasan();
   }
 
   /* ---------- admin: wali kelas KI ---------- */
@@ -177,7 +282,11 @@
       if (saya.peran !== PERAN_HALAMAN) { pindah(K.beranda(saya.peran)); return; }
       admin = PERAN_HALAMAN === 'admin';
       await muat();
-      if (admin) await muatWali();
+      if (admin) {
+        await muatWali();
+        akun = await K.akunSiswa(root.KIAuth.klien());
+        gambarAkun();
+      }
     } catch (e) {
       $('ringkas').textContent = '';
       pesan(K.pesanGalat(e));
@@ -189,6 +298,10 @@
     $(id).addEventListener('input', gambar);
     $(id).addEventListener('change', gambar);
   });
+  P.pasang(PERAN_HALAMAN);
   if ($('unduh')) $('unduh').addEventListener('click', unduh);
+  if ($('akun-cari')) $('akun-cari').addEventListener('input', gambarAkun);
+  if ($('salin')) $('salin').addEventListener('click', salin);
+  if ($('cetak-btn')) $('cetak-btn').addEventListener('click', function () { root.print(); });
   mulai();
 })(window);

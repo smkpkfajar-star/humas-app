@@ -6,7 +6,7 @@
     <!-- Belum rilis: dialihkan ke Home (lihat /assets/js/rilis.js) -->
     <script src="/assets/js/rilis.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Beranda Siswa — Layanan KI</title>
+    <title>Panel Siswa — Layanan KI</title>
     <meta name="description" content="Layanan Kunjungan Industri SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1D5FA8">
     <meta name="color-scheme" content="only light">
@@ -53,66 +53,83 @@
         </div>
     </header>
 
-    <main class="wrap">
-        <ol class="crumbs" aria-label="Lokasi halaman">
-            <li><a href="/">Beranda</a></li>
-            <li>Layanan KI</li>
-            <li aria-current="page">Data Diri Saya</li>
-        </ol>
-
-        <section class="section" aria-labelledby="h-data">
+    <main class="wrap kp" data-peran="siswa">
+        <nav class="kp__menu" aria-label="Menu panel">
+            <a href="#beranda">Beranda</a>
+            <a href="#data">Data Diri</a>
+            <a href="#kartu">Kartu Saya</a>
+        </nav>
+        <div class="kp__isi">
             <div class="section-head">
-                <h1 id="h-data" class="section-title">Data Diri Saya</h1>
+                <h1 class="section-title">Panel Siswa</h1>
                 <p class="section-note" id="status" role="status">Memuat…</p>
             </div>
             <div class="notice" id="pesan" role="status" hidden></div>
-            <form class="ki-form" id="form-data" novalidate hidden>
-                <p class="section-note">Untuk keperluan Kunjungan Industri. Data ini hanya terlihat oleh Anda, wali kelas, dan admin Humas.</p>
-                <div class="field">
-                    <label class="field__label" for="f-no_wa">Nomor WA Anda</label>
-                    <input class="field__input field__input--polos" id="f-no_wa" type="tel" inputmode="tel" placeholder="081234567890" maxlength="25" autocomplete="off" aria-describedby="e-no_wa">
-                    <p class="field__error" id="e-no_wa" hidden></p>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="f-ukuran_kaos">Ukuran kaos</label>
-                    <select class="field__input field__input--polos" id="f-ukuran_kaos" aria-describedby="e-ukuran_kaos">
-                        <option value="">— pilih —</option>
-                        <option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>XXXL</option>
-                    </select>
-                    <p class="field__error" id="e-ukuran_kaos" hidden></p>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="f-riwayat_penyakit">Riwayat penyakit</label>
-                    <textarea class="field__input field__input--polos field__input--teks" id="f-riwayat_penyakit" maxlength="500" aria-describedby="e-riwayat_penyakit"></textarea>
-                    <button type="button" class="tombol tombol--kecil" id="t-riwayat_penyakit" data-isi="f-riwayat_penyakit">Tidak ada</button>
-                    <p class="field__error" id="e-riwayat_penyakit" hidden></p>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="f-alergi_makanan">Alergi makanan</label>
-                    <textarea class="field__input field__input--polos field__input--teks" id="f-alergi_makanan" maxlength="500" aria-describedby="e-alergi_makanan"></textarea>
-                    <button type="button" class="tombol tombol--kecil" id="t-alergi_makanan" data-isi="f-alergi_makanan">Tidak ada</button>
-                    <p class="field__error" id="e-alergi_makanan" hidden></p>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="f-obat_khusus">Obat khusus yang dibawa atau diminum</label>
-                    <textarea class="field__input field__input--polos field__input--teks" id="f-obat_khusus" maxlength="500" aria-describedby="e-obat_khusus"></textarea>
-                    <button type="button" class="tombol tombol--kecil" id="t-obat_khusus" data-isi="f-obat_khusus">Tidak ada</button>
-                    <p class="field__error" id="e-obat_khusus" hidden></p>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="f-nama_ortu">Nama orang tua/wali</label>
-                    <input class="field__input field__input--polos" id="f-nama_ortu" type="text" maxlength="120" autocomplete="off" aria-describedby="e-nama_ortu">
-                    <p class="field__error" id="e-nama_ortu" hidden></p>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="f-wa_ortu">Nomor WA orang tua/wali</label>
-                    <input class="field__input field__input--polos" id="f-wa_ortu" type="tel" inputmode="tel" placeholder="081234567890" maxlength="25" autocomplete="off" aria-describedby="e-wa_ortu">
-                    <p class="field__error" id="e-wa_ortu" hidden></p>
-                </div>
-                <p class="form-error" id="galat" role="alert" hidden></p>
-                <button type="submit" class="tombol tombol--utama" id="simpan">Simpan</button>
-            </form>
-        </section>
+            <div id="isi" hidden>
+                <section class="kp__bagian" data-menu="beranda" aria-labelledby="h-beranda" hidden>
+                    <h2 class="section-title" id="h-beranda">Beranda</h2>
+                    <dl class="kp__info" id="info"></dl>
+                    <p><a class="tombol tombol--utama" href="#data">Isi atau ubah data diri</a></p>
+                </section>
+                <section class="kp__bagian" data-menu="data" aria-labelledby="h-data" hidden>
+                    <h2 class="section-title" id="h-data">Data Diri</h2>
+                    <form class="ki-form" id="form-data" novalidate hidden>
+                        <p class="section-note">Untuk keperluan Kunjungan Industri. Data ini hanya terlihat oleh Anda, wali kelas, dan admin Humas.</p>
+                        <div class="field">
+                            <label class="field__label" for="f-no_wa">Nomor WA Anda</label>
+                            <input class="field__input field__input--polos" id="f-no_wa" type="tel" inputmode="tel" placeholder="081234567890" maxlength="25" autocomplete="off" aria-describedby="e-no_wa">
+                            <p class="field__error" id="e-no_wa" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="f-ukuran_kaos">Ukuran kaos</label>
+                            <select class="field__input field__input--polos" id="f-ukuran_kaos" aria-describedby="e-ukuran_kaos">
+                                <option value="">— pilih —</option>
+                                <option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>XXXL</option>
+                            </select>
+                            <p class="field__error" id="e-ukuran_kaos" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="f-riwayat_penyakit">Riwayat penyakit</label>
+                            <textarea class="field__input field__input--polos field__input--teks" id="f-riwayat_penyakit" maxlength="500" aria-describedby="e-riwayat_penyakit"></textarea>
+                            <button type="button" class="tombol tombol--kecil" id="t-riwayat_penyakit" data-isi="f-riwayat_penyakit">Tidak ada</button>
+                            <p class="field__error" id="e-riwayat_penyakit" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="f-alergi_makanan">Alergi makanan</label>
+                            <textarea class="field__input field__input--polos field__input--teks" id="f-alergi_makanan" maxlength="500" aria-describedby="e-alergi_makanan"></textarea>
+                            <button type="button" class="tombol tombol--kecil" id="t-alergi_makanan" data-isi="f-alergi_makanan">Tidak ada</button>
+                            <p class="field__error" id="e-alergi_makanan" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="f-obat_khusus">Obat khusus yang dibawa atau diminum</label>
+                            <textarea class="field__input field__input--polos field__input--teks" id="f-obat_khusus" maxlength="500" aria-describedby="e-obat_khusus"></textarea>
+                            <button type="button" class="tombol tombol--kecil" id="t-obat_khusus" data-isi="f-obat_khusus">Tidak ada</button>
+                            <p class="field__error" id="e-obat_khusus" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="f-nama_ortu">Nama orang tua/wali</label>
+                            <input class="field__input field__input--polos" id="f-nama_ortu" type="text" maxlength="120" autocomplete="off" aria-describedby="e-nama_ortu">
+                            <p class="field__error" id="e-nama_ortu" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="f-wa_ortu">Nomor WA orang tua/wali</label>
+                            <input class="field__input field__input--polos" id="f-wa_ortu" type="tel" inputmode="tel" placeholder="081234567890" maxlength="25" autocomplete="off" aria-describedby="e-wa_ortu">
+                            <p class="field__error" id="e-wa_ortu" hidden></p>
+                        </div>
+                        <p class="form-error" id="galat" role="alert" hidden></p>
+                        <button type="submit" class="tombol tombol--utama" id="simpan">Simpan</button>
+                    </form>
+                </section>
+                <section class="kp__bagian" data-menu="kartu" aria-labelledby="h-kartu" hidden>
+                    <h2 class="section-title" id="h-kartu">Kartu Saya</h2>
+                    <div class="kp__kartu">
+                        <p class="kp__kartu-judul">Kartu Peserta Kunjungan Industri</p>
+                        <dl class="kp__info" id="kartu-isi"></dl>
+                    </div>
+                    <button type="button" class="tombol tombol--utama" id="cetak-kartu">Cetak kartu</button>
+                </section>
+            </div>
+        </div>
     </main>
 
 
@@ -132,6 +149,7 @@
 
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/ki/data-diri.js"></script>
+    <script src="/assets/js/ki/panel.js"></script>
     <script src="/assets/js/ki/halaman-data-diri.js"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>

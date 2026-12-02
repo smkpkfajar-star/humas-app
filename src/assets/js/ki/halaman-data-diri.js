@@ -2,15 +2,32 @@
 (function (root) {
   'use strict';
   var K = root.KIData;
+  var P = root.KIPanel;
   var $ = function (id) { return document.getElementById(id); };
   var pindah = root.KIPindah || function (url) { root.location.replace(url); };
-  var murid = null;
+  var murid = null, kelas = '', tersimpan = null;
+
+  function el(tag, teks) { var e = document.createElement(tag); e.textContent = teks; return e; }
+  function rincian(id, pasangan) {
+    var dl = $(id);
+    dl.textContent = '';
+    pasangan.forEach(function (x) { dl.appendChild(el('dt', x[0])); dl.appendChild(el('dd', x[1] || '—')); });
+  }
+  function gambarRingkas() {
+    var status = K.lengkap(tersimpan) ? 'Lengkap' : 'Belum lengkap';
+    rincian('info', [['Nama', murid.nama], ['Kelas', kelas], ['Data diri', status]]);
+    rincian('kartu-isi', [['Nama', murid.nama], ['Kelas', kelas]].concat(K.KOLOM.map(function (f) {
+      var v = tersimpan && tersimpan[f.k];
+      return [f.label, f.jenis === 'nomor' ? K.nomorTampil(v) : v];
+    })));
+  }
 
   function pesan(teks) {
     var p = $('pesan');
     p.textContent = teks;
     p.hidden = false;
     $('form-data').hidden = true;
+    $('isi').hidden = true;
     $('status').textContent = '';
   }
 
@@ -39,6 +56,8 @@
     K.simpan(root.KIAuth.klien(), murid.id, h.nilai).then(function () {
       K.KOLOM.forEach(function (f) { $('f-' + f.k).value = h.nilai[f.k]; });
       $('status').textContent = 'Lengkap · tersimpan';
+      tersimpan = h.nilai;
+      gambarRingkas();
     }).catch(function (err) {
       $('galat').textContent = K.pesanGalat(err);
       $('galat').hidden = false;
@@ -56,6 +75,10 @@
       var h = await K.muatSaya(root.KIAuth.klien());
       if (!h.peserta) { pesan('Anda belum terdaftar sebagai peserta Kunjungan Industri tahun ajaran ini. Hubungi wali kelas atau Humas.'); return; }
       murid = h.murid;
+      tersimpan = h.data;
+      kelas = await K.kelasSaya(root.KIAuth.klien(), murid.id);
+      gambarRingkas();
+      $('isi').hidden = false;
       K.KOLOM.forEach(function (f) { $('f-' + f.k).value = (h.data && h.data[f.k]) || ''; });
       tandaiStatus(h.data);
       $('form-data').hidden = false;
@@ -65,7 +88,9 @@
   }
 
   if (root.AUTH) root.AUTH.pasangKartuPengguna({ siswa: 'Siswa', guru: 'Guru', admin: 'Admin' });
+  P.pasang('siswa');
   $('form-data').addEventListener('submit', simpan);
+  $('cetak-kartu').addEventListener('click', function () { root.print(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-isi]'), function (b) {
     b.addEventListener('click', function () { $(b.getAttribute('data-isi')).value = 'Tidak ada'; });
   });

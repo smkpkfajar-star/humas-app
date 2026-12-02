@@ -122,6 +122,14 @@
       return (k.program_kelas || []).some(function (p) { return p.aktif && p.program && p.program.kode === 'ki'; });
     });
   }
+  /** Nama kelas tahun ajaran aktif milik seorang murid; '' bila tidak ada. */
+  async function kelasSaya(klien, muridId) {
+    var b = hasil(await klien.from('keanggotaan_kelas').select('kelas!inner(nama, tahun_ajaran!inner(aktif))')
+      .eq('murid_id', muridId).eq('kelas.tahun_ajaran.aktif', true).maybeSingle());
+    return (b && b.kelas && b.kelas.nama) || '';
+  }
+  async function akunSiswa(klien) { return hasil(await klien.from('akun').select('id, nama, nomor_induk').eq('peran', 'siswa').order('nama')) || []; }
+  async function gantiSandi(klien, akunId, sandi) { hasil(await klien.rpc('app_akun_ganti_sandi', { p_id: akunId, p_sandi: sandi })); }
   async function daftarGuru(klien) { return hasil(await klien.from('akun').select('id, nama').eq('peran', 'guru').order('nama')) || []; }
   async function setWali(klien, kelasId, guruId) {
     var baris = hasil(await klien.from('kelas').update({ wali_id: guruId || null }).eq('id', kelasId).select('id'));
@@ -139,7 +147,7 @@
   }
 
   return {
-    beranda: beranda, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
+    beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
     saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat
   };

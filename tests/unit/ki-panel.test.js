@@ -1,0 +1,62 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const P = require('../../src/assets/js/ki/panel.js');
+
+const daftar = [
+  { nama: 'Ani', kelas: 'XI RPL', lengkap: true, ukuran_kaos: 'L', riwayat_penyakit: 'Asma', alergi_makanan: 'tidak ada', obat_khusus: '-' },
+  { nama: 'Budi', kelas: 'XI RPL', lengkap: true, ukuran_kaos: 'M', riwayat_penyakit: 'Tidak ada', alergi_makanan: 'TIDAK', obat_khusus: 'nihil' },
+  { nama: 'Cici', kelas: 'XI DKV', lengkap: false }
+];
+
+test('menu: tiap peran berbeda', () => {
+  const id = (p) => P.menuUntuk(p).map((m) => m.id);
+  assert.deepEqual(id('siswa'), ['beranda', 'data', 'kartu']);
+  assert.deepEqual(id('guru'), ['ringkasan', 'peserta', 'belum', 'kesehatan', 'cetak']);
+  assert.deepEqual(id('admin'), ['ringkasan', 'peserta', 'kaos', 'kesehatan', 'wali', 'akun', 'unduh']);
+  assert.deepEqual(id('lain'), []);
+});
+
+test('ringkas: total, lengkap, belum, dan per kelas urut', () => {
+  const r = P.ringkas(daftar);
+  assert.deepEqual([r.total, r.lengkap, r.belum], [3, 2, 1]);
+  assert.deepEqual(r.perKelas, [{ kelas: 'XI DKV', total: 1, lengkap: 0 }, { kelas: 'XI RPL', total: 2, lengkap: 2 }]);
+  assert.deepEqual(P.ringkas([]).perKelas, []);
+});
+
+test('catatanKesehatan: hanya yang berisi sesuatu selain "tidak ada"', () => {
+  assert.deepEqual(P.catatanKesehatan(daftar).map((b) => b.nama), ['Ani']);
+  assert.equal(P.punyaCatatan('Tidak ada.'), false);
+  assert.equal(P.punyaCatatan('alergi udang'), true);
+});
+
+test('kaosPerKelas: kolom ukuran, baris per kelas, dan total', () => {
+  const t = P.kaosPerKelas(daftar, ['S', 'M', 'L']);
+  assert.deepEqual(t.judul, ['Kelas', 'S', 'M', 'L', 'Jumlah']);
+  assert.deepEqual(t.baris, [['XI DKV', 0, 0, 0, 0], ['XI RPL', 0, 1, 1, 2], ['Total', 0, 1, 1, 2]]);
+});
+
+test('pesanPengingat: dikelompokkan per kelas, hanya yang belum lengkap', () => {
+  const teks = P.pesanPengingat(daftar);
+  assert.match(teks, /XI DKV/);
+  assert.match(teks, /1\. Cici/);
+  assert.doesNotMatch(teks, /Ani|Budi/);
+  assert.equal(P.pesanPengingat(daftar.slice(0, 2)), '');
+});
+
+test('sandiAcak: 10 karakter tanpa huruf mirip', () => {
+  for (let i = 0; i < 30; i++) assert.match(P.sandiAcak(), /^[A-HJ-NP-Za-km-z2-9]{10}$/);
+});
+
+test('halaman panel memuat menu sesuai peran', () => {
+  for (const peran of ['siswa', 'guru', 'admin']) {
+    const h = fs.readFileSync(path.join(__dirname, '../../src/KI', peran, 'index.html'), 'utf8');
+    for (const m of P.menuUntuk(peran)) {
+      assert.ok(h.includes('href="#' + m.id + '"'), peran + ' menu ' + m.id);
+      assert.ok(h.includes('data-menu="' + m.id + '"'), peran + ' bagian ' + m.id);
+    }
+    assert.match(h, /assets\/js\/ki\/panel\.js/);
+  }
+});

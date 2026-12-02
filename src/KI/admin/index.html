@@ -6,7 +6,7 @@
     <!-- Belum rilis: dialihkan ke Home (lihat /assets/js/rilis.js) -->
     <script src="/assets/js/rilis.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Beranda Admin — Layanan KI</title>
+    <title>Panel Admin — Layanan KI</title>
     <meta name="description" content="Layanan Kunjungan Industri SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1D5FA8">
     <meta name="color-scheme" content="only light">
@@ -53,58 +53,94 @@
         </div>
     </header>
 
-    <main class="wrap" data-peran="admin">
-        <ol class="crumbs" aria-label="Lokasi halaman">
-            <li><a href="/">Beranda</a></li>
-            <li>Layanan KI</li>
-            <li aria-current="page">Beranda Admin</li>
-        </ol>
-
-        <section class="section" aria-labelledby="h-peserta">
+    <main class="wrap kp" data-peran="admin">
+        <nav class="kp__menu" aria-label="Menu panel">
+            <a href="#ringkasan">Ringkasan</a>
+            <a href="#peserta">Peserta</a>
+            <a href="#kaos">Ukuran Kaos</a>
+            <a href="#kesehatan">Catatan Kesehatan</a>
+            <a href="#wali">Wali Kelas</a>
+            <a href="#akun">Akun Siswa</a>
+            <a href="#unduh">Unduh CSV</a>
+        </nav>
+        <div class="kp__isi">
             <div class="section-head">
-                <h1 id="h-peserta" class="section-title">Beranda Admin</h1>
+                <h1 class="section-title">Panel Admin</h1>
                 <p class="section-note" id="ringkas" role="status">Memuat…</p>
             </div>
             <div class="notice" id="pesan" role="status" hidden></div>
             <div id="isi" hidden>
-                <div class="saring saring--tiga">
-                    <div class="field">
-                        <label class="field__label" for="cari">Cari nama atau NIS</label>
-                        <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off">
+                <section class="kp__bagian" data-menu="ringkasan" aria-labelledby="h-ringkasan" hidden>
+                    <h2 class="section-title" id="h-ringkasan">Ringkasan</h2>
+                    <div class="kp__angka" id="angka"></div>
+                    <h3 class="kp__sub">Kelengkapan per kelas</h3>
+                    <div class="kp__grafik" id="grafik"></div>
+                </section>
+                <section class="kp__bagian" data-menu="peserta" aria-labelledby="h-peserta" hidden>
+                    <h2 class="section-title" id="h-peserta">Peserta</h2>
+                    <div class="saring saring--tiga">
+                        <div class="field">
+                            <label class="field__label" for="cari">Cari nama atau NIS</label>
+                            <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="f-kelas">Kelas</label>
+                            <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="f-status">Kelengkapan</label>
+                            <select class="field__input field__input--polos" id="f-status">
+                                <option value="">Semua</option><option value="lengkap">Lengkap</option><option value="belum">Belum lengkap</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="field">
-                        <label class="field__label" for="f-kelas">Kelas</label>
-                        <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
+                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel peserta">
+                        <table class="tabel" id="tabel"></table>
                     </div>
-                    <div class="field">
-                        <label class="field__label" for="f-status">Kelengkapan</label>
-                        <select class="field__input field__input--polos" id="f-status">
-                            <option value="">Semua</option><option value="lengkap">Lengkap</option><option value="belum">Belum lengkap</option>
-                        </select>
+                    <p class="section-note" id="kosong" role="status" hidden></p>
+                </section>
+                <section class="kp__bagian" data-menu="kaos" aria-labelledby="h-kaos" hidden>
+                    <h2 class="section-title" id="h-kaos">Ukuran Kaos</h2>
+                    <p class="section-note">Dari siswa yang datanya sudah lengkap.</p>
+                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Rekap ukuran kaos per kelas">
+                        <table class="tabel" id="rekap"></table>
                     </div>
-                </div>
-                <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel peserta">
-                    <table class="tabel" id="tabel"></table>
-                </div>
-                <p class="section-note" id="kosong" role="status" hidden></p>
-                <div id="admin-area">
-                    <p class="section-note">Jumlah kaos (dari data yang lengkap, mengikuti saringan):</p>
-                    <p id="rekap"></p>
-                    <button type="button" class="tombol tombol--utama" id="unduh">Unduh CSV (sesuai saringan)</button>
-                </div>
+                </section>
+                <section class="kp__bagian" data-menu="kesehatan" aria-labelledby="h-kesehatan" hidden>
+                    <h2 class="section-title" id="h-kesehatan">Catatan Kesehatan</h2>
+                    <p class="section-note">Siswa yang menuliskan riwayat penyakit, alergi makanan, atau obat khusus. Bawa daftar ini saat perjalanan.</p>
+                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel catatan kesehatan">
+                        <table class="tabel" id="sehat"></table>
+                    </div>
+                    <p class="section-note" id="sehat-kosong" role="status" hidden>Belum ada catatan kesehatan dari data yang sudah diisi.</p>
+                </section>
+                <section class="kp__bagian" data-menu="wali" aria-labelledby="h-wali" hidden>
+                    <h2 class="section-title" id="h-wali">Wali Kelas</h2>
+                    <p class="section-note">Wali kelas dapat melihat data diri siswa kelasnya.</p>
+                    <p class="section-note" id="wali-ket" role="status"></p>
+                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel wali kelas">
+                        <table class="tabel" id="wali"></table>
+                    </div>
+                </section>
+                <section class="kp__bagian" data-menu="akun" aria-labelledby="h-akun" hidden>
+                    <h2 class="section-title" id="h-akun">Akun Siswa</h2>
+                    <p class="section-note">Untuk siswa yang lupa sandi. Sandi baru hanya ditampilkan sekali.</p>
+                    <div class="field">
+                        <label class="field__label" for="akun-cari">Cari nama atau nama pengguna</label>
+                        <input class="field__input field__input--polos" id="akun-cari" type="search" autocomplete="off">
+                    </div>
+                    <div class="notice" id="akun-hasil" role="status" hidden></div>
+                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel akun siswa">
+                        <table class="tabel" id="akun-tabel"></table>
+                    </div>
+                </section>
+                <section class="kp__bagian" data-menu="unduh" aria-labelledby="h-unduh" hidden>
+                    <h2 class="section-title" id="h-unduh">Unduh CSV</h2>
+                    <p class="section-note">Berkas CSV (terbuka di Excel) mengikuti saringan di menu Peserta. Berisi data pribadi dan kesehatan: simpan di tempat aman.</p>
+                    <button type="button" class="tombol tombol--utama" id="unduh">Unduh CSV</button>
+                </section>
             </div>
-        </section>
-
-        <section class="section" aria-labelledby="h-wali">
-            <div class="section-head">
-                <h2 id="h-wali" class="section-title">Wali kelas KI</h2>
-                <p class="section-note" id="wali-ket" role="status"></p>
-            </div>
-            <p class="section-note">Wali kelas dapat melihat data diri siswa kelasnya.</p>
-            <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel wali kelas">
-                <table class="tabel" id="wali"></table>
-            </div>
-        </section>
+        </div>
     </main>
 
 
@@ -124,6 +160,7 @@
 
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/ki/data-diri.js"></script>
+    <script src="/assets/js/ki/panel.js"></script>
     <script src="/assets/js/ki/halaman-peserta.js"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
