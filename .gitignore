@@ -7,6 +7,8 @@ supabase/impor/hasil/
 supabase/impor/data/
 supabase/ki/hasil/
 supabase/ki/__pycache__/
+supabase/skema/impor/hasil/
+supabase/skema/impor/__pycache__/
 
 # Dependensi uji DOM (tests/dom)
 node_modules/

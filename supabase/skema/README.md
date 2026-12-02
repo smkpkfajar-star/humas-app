@@ -28,3 +28,36 @@ Berkas `01` sampai `04` dijalankan sebagai postgres di SQL Editor; aman diulang 
   di-rollback.
 
 Uji statis: `node --test tests/unit/skema.test.js`.
+
+## Impor akun, kelas, murid, dan penempatan (`impor/impor_skema.py`)
+
+Membuat satu berkas SQL dari Excel (lembar `Akun`, `Kelas`, `Murid`, `Penempatan`) atau dari
+folder berisi `Akun.csv`, `Kelas.csv`, `Murid.csv`, `Penempatan.csv` (pemisah `,` atau `;`).
+Skrip tidak terhubung ke database dan tidak butuh `service_role`.
+
+| Lembar | Kolom |
+| --- | --- |
+| Akun | `nomor_induk`, `nama`, `peran` (admin/guru/siswa; kosong = siswa), `sandi` (kosong = acak 10 karakter; minimal 8) |
+| Kelas | `tahun_ajaran` (mis. `2026/2027`), `nama`, `tingkat` (10/11/12), `jurusan`, `wali` (nomor_induk guru) |
+| Murid | `nis` (boleh kosong), `nama`, `jurusan`, `kelas`, `akun` (nomor_induk akun siswa), `tahun_ajaran` (opsional) |
+| Penempatan | `nis_atau_nama`, `kelas`, `guru` (nomor_induk guru), `tempat`, `mulai`, `selesai`, `tahun_ajaran` (opsional) |
+
+- Lembar yang tidak ada dianggap kosong, tetapi rujukan tetap diperiksa (wali/guru/akun harus ada
+  di lembar Akun dengan peran yang benar; kelas harus ada di lembar Kelas). `tahun_ajaran` di Murid
+  atau Penempatan hanya perlu bila nama kelas yang sama ada di beberapa tahun ajaran.
+- Tahun ajaran dibuat dari lembar Kelas dengan masa 1 Juli sampai 30 Juni; yang pertama di berkas
+  dijadikan aktif hanya bila belum ada tahun ajaran aktif.
+- Contoh: `python supabase/skema/impor/impor_skema.py --templat` menulis `impor/templat/*.csv`.
+
+```
+python supabase/skema/impor/impor_skema.py data.xlsx            # atau folder CSV
+python supabase/skema/impor/impor_skema.py data.xlsx --keluar DIR
+```
+
+Bila ada kesalahan, semua ditampilkan per baris (`Murid baris 5: ...`) dan tidak ada berkas dibuat.
+Bila lolos, hasilnya di `impor/hasil/` (tidak ikut git): `impor-skema.sql` dan `daftar-sandi.csv`.
+Jalankan `impor-skema.sql` di SQL Editor **setelah** `01 → 04`; aman diulang (data yang sudah ada
+dilewati, sandi akun lama tidak berubah). **Hapus kedua berkas hasil setelah dipakai**: keduanya
+memuat kata sandi.
+
+Uji: `cd supabase/skema/impor && python -m unittest discover -s .`
