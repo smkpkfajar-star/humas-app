@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <!-- Belum rilis: dialihkan ke Home (lihat /assets/js/rilis.js) -->
+    <script src="/assets/js/rilis.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Data Diri Saya — Layanan KI</title>
+    <meta name="description" content="Layanan Kunjungan Industri SMK Tamansiswa Jetis.">
+    <meta name="theme-color" content="#1D5FA8">
+    <meta name="color-scheme" content="only light">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <!-- Wajib login: belum masuk -> dialihkan ke /KI/masuk/ sebelum halaman tampil -->
+    <script src="/assets/js/auth.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/ki/auth.js"></script>
+    <script>var AUTH = buatAuth({ kode: 'KI', dasar: '/KI/', penyedia: KIAuth.penyedia }); AUTH.wajibMasuk();</script>
+</head>
+
+<body class="tema-biru">
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan KI</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <div class="user-chip" id="user-chip" hidden>
+                <span class="user-chip__avatar" data-user-initial aria-hidden="true">?</span>
+                <span class="user-chip__text">
+                    <span class="user-chip__name" data-user-name>—</span>
+                    <span class="user-chip__role" data-user-role>—</span>
+                </span>
+                <button type="button" class="btn-out" data-action="keluar" aria-label="Keluar dari Layanan KI">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+            <a class="top__back" href="/" aria-label="Kembali ke semua aplikasi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <span>Beranda</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <ol class="crumbs" aria-label="Lokasi halaman">
+            <li><a href="/">Beranda</a></li>
+            <li><a href="/KI/">Layanan KI</a></li>
+            <li aria-current="page">Data Diri Saya</li>
+        </ol>
+
+        <section class="section" aria-labelledby="h-data">
+            <div class="section-head">
+                <h1 id="h-data" class="section-title">Data Diri Saya</h1>
+                <p class="section-note" id="status" role="status">Memuat…</p>
+            </div>
+            <div class="notice" id="pesan" role="status" hidden></div>
+            <form class="ki-form" id="form-data" novalidate hidden>
+                <p class="section-note">Untuk keperluan Kunjungan Industri. Data ini hanya terlihat oleh Anda, wali kelas, dan admin Humas.</p>
+                <div class="field">
+                    <label class="field__label" for="f-no_wa">Nomor WA Anda</label>
+                    <input class="field__input field__input--polos" id="f-no_wa" type="tel" inputmode="tel" placeholder="081234567890" maxlength="25" autocomplete="off" aria-describedby="e-no_wa">
+                    <p class="field__error" id="e-no_wa" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-ukuran_kaos">Ukuran kaos</label>
+                    <select class="field__input field__input--polos" id="f-ukuran_kaos" aria-describedby="e-ukuran_kaos">
+                        <option value="">— pilih —</option>
+                        <option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>XXXL</option>
+                    </select>
+                    <p class="field__error" id="e-ukuran_kaos" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-riwayat_penyakit">Riwayat penyakit</label>
+                    <textarea class="field__input field__input--polos field__input--teks" id="f-riwayat_penyakit" maxlength="500" aria-describedby="e-riwayat_penyakit"></textarea>
+                    <button type="button" class="tombol tombol--kecil" id="t-riwayat_penyakit" data-isi="f-riwayat_penyakit">Tidak ada</button>
+                    <p class="field__error" id="e-riwayat_penyakit" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-alergi_makanan">Alergi makanan</label>
+                    <textarea class="field__input field__input--polos field__input--teks" id="f-alergi_makanan" maxlength="500" aria-describedby="e-alergi_makanan"></textarea>
+                    <button type="button" class="tombol tombol--kecil" id="t-alergi_makanan" data-isi="f-alergi_makanan">Tidak ada</button>
+                    <p class="field__error" id="e-alergi_makanan" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-obat_khusus">Obat khusus yang dibawa atau diminum</label>
+                    <textarea class="field__input field__input--polos field__input--teks" id="f-obat_khusus" maxlength="500" aria-describedby="e-obat_khusus"></textarea>
+                    <button type="button" class="tombol tombol--kecil" id="t-obat_khusus" data-isi="f-obat_khusus">Tidak ada</button>
+                    <p class="field__error" id="e-obat_khusus" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-nama_ortu">Nama orang tua/wali</label>
+                    <input class="field__input field__input--polos" id="f-nama_ortu" type="text" maxlength="120" autocomplete="off" aria-describedby="e-nama_ortu">
+                    <p class="field__error" id="e-nama_ortu" hidden></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="f-wa_ortu">Nomor WA orang tua/wali</label>
+                    <input class="field__input field__input--polos" id="f-wa_ortu" type="tel" inputmode="tel" placeholder="081234567890" maxlength="25" autocomplete="off" aria-describedby="e-wa_ortu">
+                    <p class="field__error" id="e-wa_ortu" hidden></p>
+                </div>
+                <p class="form-error" id="galat" role="alert" hidden></p>
+                <button type="submit" class="tombol tombol--utama" id="simpan">Simpan</button>
+            </form>
+        </section>
+    </main>
+
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/ki/data-diri.js"></script>
+    <script src="/assets/js/ki/halaman-data-diri.js"></script>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+
+</html>
