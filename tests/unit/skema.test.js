@@ -573,6 +573,23 @@ test('uji-rls: memuat pembimbing bukan wali membaca murid dan fungsi admin PKL',
   }
 });
 
+test('PERALIHAN bagian 2: pratinjau, syarat login KI sebelum 99, pembersihan data percobaan, penggabungan dan revert', () => {
+  const t = baca('PERALIHAN.md');
+  assert.match(t, /UJI-PRATINJAU\.md/);
+  assert.match(t, /impor_lembar_skema\.py/);
+  assert.match(t, /halaman PKL \*\*dan login KI\*\*/);
+  assert.match(t, /delete from public\.pkl_kunjungan;/);
+  assert.match(t, /delete from public\.pkl_kejadian;/);
+  assert.match(t, /git revert/);
+  assert.match(t, /skema-baru/);
+  assert.doesNotMatch(t, /harus beralih ke satu domain/);
+});
+
+test('UJI-PRATINJAU: daftar periksa tiap peran', () => {
+  const t = baca('UJI-PRATINJAU.md');
+  for (const peran of ['Admin', 'Pembimbing', 'Pembimbing sekaligus wali', 'Wali kelas saja', 'DUDI', 'Siswa KI']) assert.ok(t.includes('## ' + peran), peran);
+});
+
 // PL/pgSQL memotong syarat `if` pada THEN pertama di luar kurung: CASE di syarat harus dikurung.
 function ifBerCaseTanpaKurung(sql) {
   const s = bersih(sql).replace(/'(?:[^']|'')*'/g, "''");

@@ -102,7 +102,7 @@
         buat.type = 'button';
         buat.addEventListener('click', function () {
           buat.disabled = true;
-          klien.rpc('tautan_dudi_buat', { p_tempat: tempat.id, p_hari: Number(pilih.value) }).then(function (r) {
+          klien.rpc('pkl_tautan_buat', { p_tempat: tempat.id, p_hari: Number(pilih.value) }).then(function (r) {
             if (r.error) throw r.error;
             var baris = Array.isArray(r.data) ? r.data[0] : r.data;
             gambar({ token: baris.token, kedaluwarsa: baris.kedaluwarsa, dicabut: false, dipakai_pada: null });
@@ -146,7 +146,7 @@
       cabut.type = 'button';
       cabut.addEventListener('click', function () {
         cabut.disabled = true;
-        klien.rpc('tautan_dudi_cabut', { p_tempat: tempat.id }).then(function (r) {
+        klien.rpc('pkl_tautan_cabut', { p_tempat: tempat.id }).then(function (r) {
           if (r.error) throw r.error;
           gambar({ dicabut: true, dipakai_pada: tautan.dipakai_pada });
           pesan('Tautan dicabut. Tautan lama tidak bisa dipakai lagi.', false);
@@ -157,7 +157,7 @@
     }
 
     isi.appendChild(el('p', 'tdudi__ket', 'Memuat…'));
-    klien.from('tempat_tautan').select('token, kedaluwarsa, dicabut, dipakai_pada').eq('tempat_id', tempat.id)
+    klien.from('pkl_tempat_tautan').select('token, kedaluwarsa, dicabut, dipakai_pada').eq('tempat_id', tempat.id)
       .order('dibuat_pada', { ascending: false }).limit(1).then(function (r) {
         if (r.error) throw r.error;
         gambar(r.data && r.data[0] ? r.data[0] : null);

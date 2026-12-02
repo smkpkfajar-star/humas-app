@@ -7,7 +7,8 @@ const semuaId = (menu) => menu.flatMap((g) => g.item.map((i) => i.id));
 
 test('menu admin memuat semua data layanan; menu pembimbing hanya dua daftar centang', () => {
   const admin = semuaId(K.menuAdmin());
-  for (const id of ['ringkasan', 'plot', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'laporan']) assert.ok(admin.includes(id), id);
+  for (const id of ['ringkasan', 'plot', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'walas']) assert.ok(admin.includes(id), id);
+  assert.equal(admin.includes('laporan'), false);
   assert.deepEqual(semuaId(K.menuPembimbing()), ['bimbingan', 'data']);
   assert.equal(admin.includes('tabel'), false);
   assert.equal(admin.includes('progres'), false);

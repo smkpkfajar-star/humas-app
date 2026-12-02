@@ -65,7 +65,9 @@ Skema database baru yang menggantikan skema PKL dan KI lama ada di `supabase/ske
 - `supabase/skema/impor/impor_skema.py`: impor akun, kelas, murid, dan penempatan dari Excel/CSV.
 - `supabase/skema/PERALIHAN.md`: langkah peralihan (cadangan, pasang, uji, impor, hapus skema lama,
   cara kembali). `99-hapus-skema-lama.sql` **menghapus data lama secara permanen** dan hanya berjalan
-  dengan konfirmasi pemilik; jangan dijalankan sebelum halaman PKL memakai skema baru.
+  dengan konfirmasi pemilik; jangan dijalankan sebelum halaman PKL dan login KI memakai skema baru.
+- `supabase/skema/impor/impor_lembar_skema.py`: impor Lembar Kontrol PKL. `UJI-PRATINJAU.md`: daftar
+  periksa sebelum cabang `skema-baru` digabung ke `main`.
 
 Bagian di bawah ini menjelaskan skema **lama** yang masih dipakai halaman sekarang.
 

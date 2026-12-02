@@ -55,11 +55,11 @@
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
       { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'bantuan'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'dudi')] },
-      { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Wali kelas', 'walas'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
+      { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Kelas', 'walas'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
       { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'rekap'), d('ekspor', 'Ekspor PDF', 'ekspor'), d('riwayat', 'Riwayat perubahan', 'riwayat')] },
       { judul: 'Data layanan', item: [
         d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'siswa'), d('tempat', 'Tempat PKL', 'tempat'),
-        d('kunjungan', 'Kunjungan', 'kunjungan'), d('kejadian', 'Kejadian', 'kejadian'), d('laporan', 'Laporan siswa', 'laporan')
+        d('kunjungan', 'Kunjungan', 'kunjungan'), d('kejadian', 'Kejadian', 'kejadian')
       ] }
     ];
   }
@@ -335,7 +335,7 @@
    * supaya jelas terlihat bahwa akun ini juga wali kelas. Dipanggil sekali; abaikan bila bukan wali kelas.
    */
   api.tandaiWalas = function (kelas) {
-    if (peranSaya !== 'pembimbing' || !kelas || !kelas.length || !ref.nav || ref.walas) return;
+    if (peranSaya !== 'guru' || !kelas || !kelas.length || !ref.nav || ref.walas) return;
     ref.walas = true;
     menuPembimbing(kelas).slice(1).forEach(function (grup) {
       ref.nav.appendChild(el('p', 'rel__grup rel__grup--walas', grup.judul));

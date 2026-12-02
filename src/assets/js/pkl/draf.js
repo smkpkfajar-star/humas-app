@@ -12,7 +12,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  var AWALAN = 'pkl-draf:';
+  var AWALAN = 'pkl-draf:v2:'; /* v2: id penempatan (skema terpadu) */
   var UMUR_MAKS = 7 * 24 * 3600 * 1000;
 
   function penyimpan() {
@@ -72,12 +72,14 @@
   }
 
   /* ---------- Antrean kirim: kunjungan (tanpa foto) yang dicatat saat tidak ada sinyal, dikirim otomatis saat online ---------- */
-  var KUNCI_ANTREAN = 'pkl-antrean';
+  var KUNCI_ANTREAN = 'pkl-antrean:v2';
+  var KUNCI_ANTREAN_LAMA = 'pkl-antrean';
   var MAKS_ANTREAN = 20;
 
   function bacaAntrean(s, sekarang) {
     s = s || penyimpan();
     if (!s) return [];
+    hapus(KUNCI_ANTREAN_LAMA, s); /* antrean versi lama memuat id murid lama: tidak bisa dikirim lagi */
     var arr;
     try { arr = JSON.parse(s.getItem(KUNCI_ANTREAN) || '[]'); } catch (e) { return []; }
     if (!Array.isArray(arr)) return [];

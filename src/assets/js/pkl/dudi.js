@@ -58,7 +58,7 @@
     var tombol = $('kirim');
     tombol.disabled = true;
     tombol.textContent = 'Mengirim…';
-    klien.rpc('dudi_isi', {
+    klien.rpc('pkl_dudi_isi', {
       p_token: token, p_alamat: v.nilai.alamat, p_kontak: v.nilai.kontak, p_pendamping: v.nilai.pendamping,
       p_jabatan: v.nilai.jabatan_pendamping, p_email: v.nilai.email, p_bidang: v.nilai.bidang_usaha, p_jam: v.nilai.jam_kerja
     }).then(function (r) {
@@ -83,7 +83,7 @@
     return;
   }
   klien = window.supabase.createClient(window.PKL_SUPABASE.url, window.PKL_SUPABASE.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  klien.rpc('dudi_ambil', { p_token: token }).then(function (r) {
+  klien.rpc('pkl_dudi_ambil', { p_token: token }).then(function (r) {
     if (r.error || !r.data) { tampil('tidak-berlaku'); return; }
     tempat = r.data;
     isiForm();

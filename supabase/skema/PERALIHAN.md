@@ -22,18 +22,35 @@ Supabase **SQL Editor** sebagai `postgres`.
    `UJI-RLS SELESAI: 0 FAIL, ...`. Bila `UJI-RLS GAGAL: n FAIL, ...`, berhenti dan perbaiki dulu.
    Bila kueri berikutnya di tab yang sama memberi `current transaction is aborted`, jalankan
    `rollback;` sekali lalu lanjutkan.
-4. **Impor data** lewat `impor/impor_skema.py` (lihat `README.md`): buat `impor/hasil/impor-skema.sql`,
-   jalankan di SQL Editor, lalu **baca grid hasil** (ringkasan, `dilewati-gagal`, `peringatan`).
-   Lembar Akun wajib memuat minimal satu akun admin saat pemasangan pertama (peran `admin`;
-   contoh `admin.humas` di `impor/templat/Akun.csv`): impor adalah satu-satunya cara membuat admin
-   pertama, karena `app_akun_buat` hanya bisa dipanggil admin. Bila grid hasil memuat peringatan
-   `belum ada akun admin`, tambahkan baris admin lalu impor ulang.
+4. **Impor data** (lihat `README.md`): Lembar Kontrol PKL lewat `impor/impor_lembar_skema.py`
+   (pakai `--panitia`), atau empat lembar lewat `impor/impor_skema.py`. Jalankan SQL hasilnya di
+   SQL Editor, lalu **baca grid hasil** (ringkasan, `dilewati-gagal`, `peringatan`).
+   Wajib ada minimal satu akun admin saat pemasangan pertama (`--panitia`, atau baris `admin` di
+   lembar Akun; contoh `admin.humas` di `impor/templat/Akun.csv`): impor adalah satu-satunya cara
+   membuat admin pertama, karena `app_akun_buat` hanya bisa dipanggil admin. Bila grid hasil memuat
+   peringatan `belum ada akun admin`, tambahkan admin lalu impor ulang.
    Bagikan sandi dari `daftar-sandi.csv` (kecuali akun `dilewati-sudah-ada`), lalu **hapus kedua
    berkas hasil**.
-5. **Syarat sebelum langkah 6:** halaman PKL (bagian 2) **sudah memakai skema baru** dan sudah
-   dicoba. Sampai saat itu **jangan jalankan `99-hapus-skema-lama.sql`**: halaman PKL lama berhenti
-   bekerja seketika tabel lama dihapus.
-6. **Hapus skema lama**, di luar jam pemakaian. Di satu tab SQL Editor, pemilik mengetik sendiri
+5. **Coba di pratinjau** (alamat pratinjau Vercel cabang `skema-baru`) mengikuti
+   `UJI-PRATINJAU.md`. Isi wali kelas dan masa PKL di halaman admin. Data yang diisi lewat
+   pratinjau masuk ke tabel baru yang asli.
+6. **Kosongkan data percobaan** (hanya sebelum peralihan; menghapus **semua** kunjungan dan kejadian
+   di tabel baru, termasuk kejadian dari Lembar Kontrol, jadi jalankan impor sekali lagi sesudahnya):
+
+   ```sql
+   delete from public.pkl_kunjungan;
+   delete from public.pkl_kejadian;
+   ```
+
+   Foto percobaan dihapus lewat dashboard Storage, bucket `pkl-bukti`. Isian percobaan pada kolom
+   kontrol dan tempat dibetulkan di halaman admin (impor ulang tidak menimpanya).
+7. **Peralihan**, di luar jam pemakaian: gabungkan cabang `skema-baru` ke `main` (Vercel menayangkan
+   `main`). Bila bermasalah, kembalikan penggabungan dengan `git revert -m 1 <commit-gabung>` lalu
+   push; tabel lama belum disentuh sehingga halaman lama langsung bekerja lagi.
+8. **Syarat sebelum langkah 9:** halaman PKL **dan login KI** sudah memakai skema baru di `main`
+   dan sudah berjalan lancar beberapa hari. Sampai saat itu **jangan jalankan
+   `99-hapus-skema-lama.sql`**: ia juga menghapus `ki_profil`.
+9. **Hapus skema lama**, di luar jam pemakaian. Di satu tab SQL Editor, pemilik mengetik sendiri
    baris konfirmasi lalu menempel isi `99-hapus-skema-lama.sql` di bawahnya, dan Run bersama
    (satu kali Run):
 
@@ -50,19 +67,19 @@ Supabase **SQL Editor** sebagai `postgres`.
    dashboard Supabase -> Authentication -> Users (cari per domain). Akun itu tidak ikut terhapus
    dan masih bisa masuk serta membaca tabel yang terbuka bagi setiap pengguna masuk (mis.
    `tahun_ajaran`, `kelas`, `program`, `pkl_jadwal`).
-7. **Bila gagal / perlu kembali:** pulihkan dari cadangan langkah 1 (`pg_dump` dipulihkan dengan
+10. **Bila gagal sesudah langkah 9:** pulihkan dari cadangan langkah 1 (`pg_dump` dipulihkan dengan
    `psql`/`pg_restore`, atau buat ulang skema lama dari `supabase/schema.sql` + `supabase/migrasi/`
    + `supabase/ki/schema.sql` lalu impor CSV lewat Table Editor), dan kembalikan halaman lama.
 
 ## Keselamatan
 
-- **Tidak bisa dibatalkan:** langkah 6 (`99-hapus-skema-lama.sql`). Data lama hanya kembali dari
+- **Tidak bisa dibatalkan:** langkah 9 (`99-hapus-skema-lama.sql`), dan pengosongan di langkah 6. Data lama hanya kembali dari
   cadangan. Baris konfirmasi diketik pemilik dengan sengaja; tidak pernah ditulis di berkas atau skrip.
 - **Aman diulang:** `01`–`04` (idempoten), `tests/uji-rls.sql` (selalu `rollback`), dan
   `impor-skema.sql` (data yang sudah ada dilewati).
-- **Masa berdampingan** (langkah 2 sampai 6): skema lama dan baru hidup bersama di proyek yang sama.
-  Halaman lama masih menulis ke tabel lama; data baru di tabel lama selama masa ini tidak pindah
-  sendiri ke skema baru, jadi persingkat masa ini atau impor ulang sebelum langkah 6.
+- **Masa berdampingan** (langkah 2 sampai 7): skema lama dan baru hidup bersama di proyek yang sama.
+  Halaman lama masih menulis ke tabel lama; isian di sana selama masa ini **tidak** pindah ke skema
+  baru, jadi persingkat masa ini.
 - Bucket lama `laporan` tidak dihapus oleh `99`; policy lamanya (`laporan_berkas_*`) ikut terhapus
   karena memakai fungsi lama.
 
@@ -80,9 +97,8 @@ Supabase **SQL Editor** sebagai `postgres`.
   update public.tahun_ajaran set aktif = true where nama = '2027/2028';
   ```
 
-## Catatan untuk bagian 2
+## Belum termasuk
 
-Hal terbuka (belum diperbaiki di sini):
-
-- Halaman masuk masih memakai domain `@ki.humas.local` (`src/assets/js/ki/auth.js`) dan
-  `@pkl.humas.local` (`src/assets/js/pkl/auth.js`); harus beralih ke satu domain `@humas.local`.
+- Fitur KI (persiapan, pengamatan, laporan) dan halaman pengelolaan program, tahun ajaran, serta
+  kenaikan kelas.
+- Alur laporan siswa PKL tetap nonaktif.

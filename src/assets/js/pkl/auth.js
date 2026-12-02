@@ -1,7 +1,7 @@
 /* ==========================================================================
    Sesi & peran untuk layanan PKL (Supabase Auth) — window.PKLAuth
    Bagian murni (emailDariId, tujuanAman, tujuanPeran) juga bisa dimuat Node
-   untuk diuji (tests/unit/auth.test.js). Peran dibaca dari tabel `profil`;
+   untuk diuji (tests/unit/auth.test.js). Peran dibaca dari tabel `akun` (skema terpadu);
    penjaga di sini hanya kenyamanan, pengaman sebenarnya adalah RLS.
    Butuh (di browser): supabase-js, supabase-config.js.
    ========================================================================== */
@@ -12,7 +12,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  var DOMAIN = '@pkl.humas.local';
+  var DOMAIN = '@humas.local';
   var HALAMAN_MASUK = '/PKL/masuk/';
   var klienTunggal = null;
 
@@ -30,9 +30,9 @@
     return ok ? url : bawaan;
   }
 
-  /** Hanya pembimbing dan admin yang boleh masuk (siswa belum punya akses). */
+  /** Hanya guru (pembimbing/wali) dan admin yang boleh masuk (siswa belum punya akses). */
   function bolehMasuk(peran) {
-    return peran === 'pembimbing' || peran === 'admin';
+    return peran === 'guru' || peran === 'admin';
   }
 
   function tujuanPeran(peran) {
@@ -61,7 +61,7 @@
     var cache = root.PKLCache;
     var hit = cache ? cache.baca(sesi.user.id, 'profil') : null;
     if (hit && hit.data) return hit.data;
-    var r = await c.from('profil').select('id, nama, peran, prodi, nomor_induk')
+    var r = await c.from('akun').select('id, nama, peran, nomor_induk')
       .eq('id', sesi.user.id).maybeSingle();
     if (r.error) throw r.error;
     if (cache && r.data) cache.tulis(sesi.user.id, 'profil', r.data);

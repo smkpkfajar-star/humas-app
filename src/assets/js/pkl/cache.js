@@ -14,7 +14,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  var AWALAN = 'pkl-cache:';
+  var AWALAN = 'pkl-cache:v2:'; /* v2: skema terpadu; entri versi lama diabaikan */
   /* milidetik. progres dan tabel berubah oleh kunjungan/isian; penetapan wali kelas jarang berubah. */
   var TTL = { progres: 20 * 60 * 1000, tabel: 20 * 60 * 1000, walas: 60 * 60 * 1000, periode: 60 * 60 * 1000, bimbingan: 10 * 60 * 1000, profil: 30 * 60 * 1000 };
   var TOLERANSI_JAM = 60 * 1000; /* catatan bertanggal "di masa depan" lebih dari ini dianggap rusak */

@@ -7,8 +7,6 @@
 (function (root) {
   'use strict';
 
-  var DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
   function c() { return root.PKLAuth.klien(); }
   function cek(r) { if (r.error) throw new Error(r.error.message); return r.data; }
   async function uid() {
@@ -64,43 +62,70 @@
     } catch (e) { return null; }
   }
 
-  /** DISIMPAN (alur laporan siswa, disembunyikan): siswa bimbingan beserta laporannya. */
-  async function daftarSiswaBimbinganLama() {
-    var bim = cek(await c().from('bimbingan').select('siswa_id'));
-    var ids = bim.map(function (b) { return b.siswa_id; });
-    if (!ids.length) return [];
-    var siswa = cek(await c().from('profil').select('id, nama, nomor_induk, prodi').in('id', ids).order('nama'));
-    var lap = cek(await c().from('laporan').select('id, siswa_id, status, dikirim_pada').in('siswa_id', ids));
-    var peta = {};
-    lap.forEach(function (l) { peta[l.siswa_id] = { id: l.id, status: l.status, dikirim_pada: l.dikirim_pada }; });
-    return siswa.map(function (s) { return { siswa: s, laporan: peta[s.id] || null }; });
+  /* ---------- Skema terpadu: baris baru diterjemahkan oleh pkl/bentuk.js ---------- */
+  function B() { return root.PKLBentuk; }
+  var PILIH_PENEMPATAN = '*, keanggotaan_kelas!inner(murid(id, nama, nis, jurusan), kelas!inner(id, nama, jurusan, tahun_ajaran!inner(aktif)))';
+  var AKTIF = 'keanggotaan_kelas.kelas.tahun_ajaran.aktif';
+  var KOLOM_TEMPAT = '*';
+  var KOLOM_KUNJUNGAN = '*';
+  var KOLOM_KEJADIAN = 'id, tanggal, penempatan_id, guru_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia, dibuat_pada, diubah_pada';
+  var HALAMAN = 1000;
+  var ID_PER_KUERI = 60;
+
+  /**
+   * Penempatan PKL tahun ajaran aktif. Guru hanya mendapat murid bimbingannya: sebagai wali kelas ia juga
+   * boleh membaca penempatan lain di kelasnya, tetapi itu bukan bimbingannya.
+   */
+  async function kueriPenempatan(saring) {
+    var saya = await root.PKLAuth.profil();
+    var q = c().from('pkl_penempatan').select(PILIH_PENEMPATAN).eq(AKTIF, true);
+    if (!saya || saya.peran !== 'admin') q = q.eq('guru_id', saya ? saya.id : await uid());
+    return cek(await (saring ? saring(q) : q));
   }
 
-  /* ---------- Kontrol penerjunan & monitoring (murid = data, bukan akun) ---------- */
-  var KOLOM_MURID = 'id, nama, kelas, prodi, nis, pembimbing_id, tempat_id, buku_jurnal, tgl_ambil_jurnal, status_pkl, ' +
-    'tgl_mulai_pkl, penyerahan_resmi, tgl_penyerahan, mou, ba, bpjs, kendala, tindak_lanjut, diperbarui_pada';
-  var KOLOM_TEMPAT = '*'; /* semua kolom: juga isian tambahan DUDI bila migrasi sudah dijalankan */
-  var KOLOM_KUNJUNGAN = '*'; /* semua kolom: juga bukti_path bila migrasi foto sudah dijalankan */
-  var KOLOM_KEJADIAN = 'id, tanggal, siswa_id, pembimbing_id, kejadian, tindakan, butuh_bantuan, status, tanggapan_panitia, dibuat_pada, diubah_pada';
+  /** Semua baris `tabel` untuk daftar id penempatan; dipecah agar alamat dan batas 1000 baris tidak terlampaui. */
+  async function menurutPenempatan(tabel, kolom, ids, urut) {
+    var hasil = [];
+    for (var i = 0; i < ids.length; i += ID_PER_KUERI) {
+      var kelompokId = ids.slice(i, i + ID_PER_KUERI);
+      for (var dari = 0; ; dari += HALAMAN) {
+        var baris = cek(await urut(c().from(tabel).select(kolom).in('penempatan_id', kelompokId)).range(dari, dari + HALAMAN - 1)) || [];
+        hasil = hasil.concat(baris);
+        if (baris.length < HALAMAN) break;
+      }
+    }
+    return hasil;
+  }
 
   function urutKunjungan(q) {
     return q.order('tanggal', { ascending: false }).order('dibuat_pada', { ascending: false });
   }
+  function urutKejadian(q) { return q.order('tanggal', { ascending: false }); }
+
+  async function kunjunganUntuk(ids) { return (await menurutPenempatan('pkl_kunjungan', KOLOM_KUNJUNGAN, ids, urutKunjungan)).map(B().kunjungan); }
+  async function kejadianUntuk(ids) { return (await menurutPenempatan('pkl_kejadian', KOLOM_KEJADIAN, ids, urutKejadian)).map(B().kejadian); }
+
+  function urutMurid(a, b) {
+    return String(a.kelas).localeCompare(String(b.kelas), 'id', { numeric: true }) || String(a.nama).localeCompare(String(b.nama), 'id');
+  }
 
   /**
-   * Memuat masa PKL dan batas kunjungan dari database lalu menerapkannya ke PKLMonitor/PKLKontrol.
-   * Tanpa tabel/baris (migrasi belum dijalankan) dipakai nilai bawaan. Mengembalikan baris atau null.
+   * Memuat masa PKL, batas kunjungan, dan jadwal tiap kelas lalu menerapkannya ke PKLMonitor/PKLKontrol.
+   * Mengembalikan periode yang paling umum, atau null bila belum ada kelas PKL.
    */
   async function muatPeriode() {
-    var p = await dariCache('periode', ambilPeriode, false);
-    if (!p) return null;
-    if (root.PKLMonitor) root.PKLMonitor.aturPeriode({ mulai: p.mulai, selesai: p.selesai, maks: p.maks_kunjungan, jadwal: jadwalDari(p) });
-    if (root.PKLKontrol) root.PKLKontrol.aturPeriode({ mulai: p.mulai, selesai: p.selesai });
-    return p;
+    var peta = await dariCache('periode', ambilPeriode, false);
+    peta = peta || {};
+    var umum = B().periodeUmum(peta);
+    if (root.PKLMonitor) root.PKLMonitor.aturPeriodeKelas(peta);
+    if (root.PKLKontrol) root.PKLKontrol.aturPeriodeKelas(peta);
+    if (!umum) return null;
+    if (root.PKLMonitor) root.PKLMonitor.aturPeriode({ mulai: umum.mulai, selesai: umum.selesai, maks: umum.maks_kunjungan, jadwal: jadwalDari(umum) });
+    if (root.PKLKontrol) root.PKLKontrol.aturPeriode({ mulai: umum.mulai, selesai: umum.selesai });
+    return umum;
   }
-  var KOLOM_JADWAL = 'jadwal_penerjunan_mulai, jadwal_penerjunan_selesai, jadwal_penarikan_mulai, jadwal_penarikan_selesai';
 
-  /** Baris pkl_periode (+ jadwal_monitoring: [{urutan, mulai, selesai}]) -> { penerjunan, penarikan, monitoring: {urutan: rentang} }. */
+  /** Baris periode (+ jadwal_monitoring: [{urutan, mulai, selesai}]) -> { penerjunan, penarikan, monitoring: {urutan: rentang} }. */
   function jadwalDari(p) {
     var hasil = { monitoring: {} };
     ['penerjunan', 'penarikan'].forEach(function (j) {
@@ -112,17 +137,16 @@
   }
 
   async function ambilPeriode() {
-    var r = await c().from('pkl_periode').select('mulai, selesai, maks_kunjungan, ' + KOLOM_JADWAL).limit(1);
-    if (r.error) r = await c().from('pkl_periode').select('mulai, selesai, maks_kunjungan').limit(1); /* migrasi jadwal belum dijalankan */
+    var r = await c().from('program_kelas')
+      .select('kelas_id, mulai, selesai, pengaturan, program!inner(kode), kelas!inner(tahun_ajaran!inner(aktif))')
+      .eq('program.kode', 'pkl').eq('aktif', true).eq('kelas.tahun_ajaran.aktif', true);
     if (r.error || !r.data || !r.data.length) return null;
-    var p = Object.assign({}, r.data[0]);
-    var jm = await c().from('pkl_jadwal_monitoring').select('urutan, mulai, selesai').order('urutan');
-    p.jadwal_monitoring = jm.error ? [] : (jm.data || []);
-    return p;
+    var jm = await c().from('pkl_jadwal').select('kelas_id, urutan, mulai, selesai').order('urutan');
+    return B().periodePerKelas(r.data, jm.error ? [] : jm.data);
   }
 
-  /* ---------- Foto bukti kunjungan (Storage privat 'bukti-kunjungan') ---------- */
-  var BUKET_BUKTI = 'bukti-kunjungan';
+  /* ---------- Foto bukti kunjungan (Storage privat 'pkl-bukti') ---------- */
+  var BUKET_BUKTI = 'pkl-bukti';
   var SISI_FOTO_MAKS = 1280;
 
   /** Mengecilkan foto (sisi terpanjang 1280px, JPEG) agar hemat kuota dan cepat terkirim. -> Promise<Blob> */
@@ -165,7 +189,7 @@
   function pesanData(error, subjek) {
     var m = (error && error.message) || '';
     if (/masa depan/i.test(m)) return 'Tanggal tidak boleh di masa depan.';
-    if (error && error.code === '23514' && /kuota|masa PKL|penerjunan|penarikan|monitoring/i.test(m)) return m;
+    if (error && error.code === '23514' && /kuota|masa PKL|menjalankan PKL|penerjunan|penarikan|monitoring/i.test(m)) return m;
     if (error && (error.code === '42501' || /permission denied|row-level security|hanya dapat diubah panitia|diisi panitia/i.test(m))) {
       return 'Anda tidak berhak mengubah ' + subjek + ' ini.';
     }
@@ -188,19 +212,15 @@
     return dariCache('bimbingan', ambilDaftarSiswaBimbingan, opsi && opsi.segar);
   }
   async function ambilDaftarSiswaBimbingan() {
-    var murid = cek(await c().from('siswa').select(KOLOM_MURID).order('kelas').order('nama'));
+    var murid = ((await kueriPenempatan()) || []).map(B().murid).sort(urutMurid);
     if (!murid.length) return [];
+    var ids = murid.map(function (m) { return m.id; });
     /* tiga permintaan berjalan bersamaan (bukan berurutan) agar halaman lebih cepat */
-    var hasil = await Promise.all([
-      c().from('tempat_pkl').select(KOLOM_TEMPAT),
-      urutKunjungan(c().from('kunjungan').select(KOLOM_KUNJUNGAN)),
-      c().from('log_kejadian').select(KOLOM_KEJADIAN).order('tanggal', { ascending: false })
-    ]);
-    var tempat = cek(hasil[0]), kun = cek(hasil[1]), kej = cek(hasil[2]);
+    var hasil = await Promise.all([c().from('pkl_tempat').select(KOLOM_TEMPAT), kunjunganUntuk(ids), kejadianUntuk(ids)]);
     var petaTempat = {};
-    tempat.forEach(function (t) { petaTempat[t.id] = t; });
-    var petaKun = kelompok(kun);
-    var petaKej = kelompok(kej);
+    (cek(hasil[0]) || []).forEach(function (t) { petaTempat[t.id] = t; });
+    var petaKun = kelompok(hasil[1]);
+    var petaKej = kelompok(hasil[2]);
     return murid.map(function (m) {
       return { murid: m, tempat: (m.tempat_id && petaTempat[m.tempat_id]) || null, kunjungan: petaKun[m.id] || [], kejadian: petaKej[m.id] || [] };
     });
@@ -216,27 +236,27 @@
       var item = daftar ? daftar.filter(function (x) { return x.murid && x.murid.id === id; })[0] : null;
       if (item) {
         var teman = daftar.filter(function (x) { return x.murid.id !== id && item.murid.tempat_id && x.murid.tempat_id === item.murid.tempat_id; })
-          .map(function (x) { return { id: x.murid.id, nama: x.murid.nama, kelas: x.murid.kelas, pembimbing_id: x.murid.pembimbing_id, kunjungan: (x.kunjungan || []).map(function (k) { return { id: k.id, siswa_id: k.siswa_id, tanggal: k.tanggal, jenis: k.jenis }; }) }; })
+          .map(function (x) { return { id: x.murid.id, nama: x.murid.nama, kelas: x.murid.kelas, kelas_id: x.murid.kelas_id, pembimbing_id: x.murid.pembimbing_id, kunjungan: (x.kunjungan || []).map(function (k) { return { id: k.id, siswa_id: k.siswa_id, tanggal: k.tanggal, jenis: k.jenis }; }) }; })
           .sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama)); });
         return { murid: item.murid, tempat: item.tempat, kunjungan: item.kunjungan || [], kejadian: item.kejadian || [], temanSatuTempat: teman };
       }
     } catch (e) { /* cache rusak: lanjut ke jaringan */ }
-    var murid = cek(await c().from('siswa').select(KOLOM_MURID).eq('id', id).maybeSingle());
-    if (!murid) return null;
+    var baris = await kueriPenempatan(function (q) { return q.eq('id', id).maybeSingle(); });
+    if (!baris) return null;
+    var murid = B().murid(baris);
     var tempat = null;
     var teman = [];
     if (murid.tempat_id) {
-      tempat = cek(await c().from('tempat_pkl').select(KOLOM_TEMPAT).eq('id', murid.tempat_id).maybeSingle());
-      teman = cek(await c().from('siswa').select('id, nama, kelas, pembimbing_id').eq('tempat_id', murid.tempat_id).neq('id', id).order('nama'));
+      tempat = cek(await c().from('pkl_tempat').select(KOLOM_TEMPAT).eq('id', murid.tempat_id).maybeSingle());
+      teman = ((await kueriPenempatan(function (q) { return q.eq('tempat_id', murid.tempat_id).neq('id', id); })) || []).map(B().murid).sort(urutMurid);
       if (teman.length) {
-        /* kunjungan teman satu tempat (yang terlihat oleh pengguna) untuk memeriksa kuota sebelum menyimpan */
-        var ktm = cek(await c().from('kunjungan').select('id, siswa_id, tanggal, jenis').in('siswa_id', teman.map(function (t) { return t.id; })));
-        var petaTm = kelompok(ktm);
-        teman = teman.map(function (t) { return Object.assign({}, t, { kunjungan: petaTm[t.id] || [] }); });
+        /* kunjungan teman satu tempat untuk memeriksa kuota sebelum menyimpan */
+        var petaTm = kelompok(await kunjunganUntuk(teman.map(function (t) { return t.id; })));
+        teman = teman.map(function (t) { return { id: t.id, nama: t.nama, kelas: t.kelas, kelas_id: t.kelas_id, pembimbing_id: t.pembimbing_id, kunjungan: petaTm[t.id] || [] }; });
       }
     }
-    var kun = cek(await urutKunjungan(c().from('kunjungan').select(KOLOM_KUNJUNGAN).eq('siswa_id', id)));
-    var kej = cek(await c().from('log_kejadian').select(KOLOM_KEJADIAN).eq('siswa_id', id).order('tanggal', { ascending: false }));
+    var kun = await kunjunganUntuk([id]);
+    var kej = await kejadianUntuk([id]);
     return { murid: murid, tempat: tempat, kunjungan: kun, kejadian: kej, temanSatuTempat: teman };
   }
 
@@ -248,12 +268,16 @@
     return dariCache('tabel', ambilTabelKontrol, opsi && opsi.segar);
   }
   async function ambilTabelKontrol() {
-    var r = await c().rpc('tabel_kontrol');
+    return panggil('pkl_tabel_kontrol', 'Tabel belum aktif. Pasang skema database terbaru di Supabase.');
+  }
+
+  async function panggil(fungsi, pesanBelumAda) {
+    var r = await c().rpc(fungsi);
     if (r.error) {
-      if (/tabel_kontrol|schema cache/i.test(r.error.message || '')) throw new Error('Tabel belum aktif. Jalankan migrasi-tabel.sql di Supabase.');
+      if (/schema cache/i.test(r.error.message || '')) throw new Error(pesanBelumAda);
       throw new Error(r.error.message);
     }
-    return r.data || [];
+    return (r.data || []).map(B().barisRpc);
   }
 
   /**
@@ -264,41 +288,36 @@
     return dariCache('progres', ambilProgresPkl, opsi && opsi.segar);
   }
   async function ambilProgresPkl() {
-    var r = await c().rpc('progres_pkl');
-    if (r.error) {
-      if (/progres_pkl|schema cache/i.test(r.error.message || '')) throw new Error('Progres belum aktif. Jalankan migrasi-walas.sql di Supabase.');
-      throw new Error(r.error.message);
-    }
-    return r.data || [];
+    return panggil('pkl_progres', 'Progres belum aktif. Pasang skema database terbaru di Supabase.');
   }
 
   /**
-   * Kelas yang diwalasi pengguna (penetapan superadmin), dari tabel walas_kelas: wali kelas hanya bisa membaca barisnya sendiri.
-   * -> ['XII RPL 1', ...]; kosong bila bukan wali kelas. Galat (mis. migrasi belum dijalankan) dilempar.
+   * Kelas tahun ajaran aktif yang diwalasi pengguna (kelas.wali_id).
+   * -> ['XII RPL 1', ...]; kosong bila bukan wali kelas.
    */
   async function kelasWalasSaya(opsi) {
     return dariCache('walas', ambilKelasWalas, opsi && opsi.segar);
   }
   async function ambilKelasWalas() {
-    var r = await c().from('walas_kelas').select('kelas').order('kelas');
+    var r = await c().from('kelas').select('nama, tahun_ajaran!inner(aktif)').eq('wali_id', await uid()).eq('tahun_ajaran.aktif', true).order('nama');
     if (r.error) throw new Error(r.error.message);
-    return (r.data || []).map(function (x) { return x.kelas; });
+    return (r.data || []).map(function (x) { return x.nama; });
   }
 
   /** Guru: simpan kolom kontrol (hanya kolom milik guru yang diterima server). */
   async function simpanKontrol(siswaId, nilai) {
-    var r = await c().from('siswa').update(nilai).eq('id', siswaId).select(KOLOM_MURID);
+    var r = await c().from('pkl_penempatan').update(nilai).eq('id', siswaId).select(PILIH_PENEMPATAN);
     if (r.error) throw new Error(pesanData(r.error, 'data murid'));
     if (!r.data.length) throw new Error('Data murid tidak dapat diubah.');
     await Promise.all([buangCache('tabel'), buangCache('bimbingan')]);
-    return r.data[0];
+    return B().murid(r.data[0]);
   }
 
   /** Guru melengkapi data tempat PKL (alamat, kontak, pendamping) tempat muridnya. */
   async function simpanTempat(id, nilai) {
-    var r = await c().from('tempat_pkl').update(nilai).eq('id', id).select(KOLOM_TEMPAT);
+    var r = await c().from('pkl_tempat').update(nilai).eq('id', id).select(KOLOM_TEMPAT);
     if (r.error) throw new Error(pesanData(r.error, 'data tempat'));
-    if (!r.data.length) throw new Error('Data tempat tidak dapat diubah. Pastikan migrasi-tempat-guru.sql sudah dijalankan.');
+    if (!r.data.length) throw new Error('Data tempat tidak dapat diubah.');
     await buangCache('bimbingan');
     return r.data[0];
   }
@@ -307,34 +326,33 @@
   async function simpanKejadian(siswaId, nilai, kejadianId) {
     var r;
     if (kejadianId) {
-      r = await c().from('log_kejadian').update(nilai).eq('id', kejadianId).select(KOLOM_KEJADIAN);
+      r = await c().from('pkl_kejadian').update(B().kejadianKeDb(nilai)).eq('id', kejadianId).select(KOLOM_KEJADIAN);
       if (r.error) throw new Error(pesanData(r.error, 'kejadian'));
       if (!r.data.length) throw new Error('Kejadian tidak dapat diubah.');
       await buangCache('bimbingan');
-      return r.data[0];
+      return B().kejadian(r.data[0]);
     }
-    var baris = Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() });
-    r = await c().from('log_kejadian').insert(baris).select(KOLOM_KEJADIAN);
+    var baris = B().kejadianKeDb(Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() }));
+    r = await c().from('pkl_kejadian').insert(baris).select(KOLOM_KEJADIAN);
     if (r.error) throw new Error(pesanData(r.error, 'kejadian'));
     await buangCache('bimbingan');
-    return r.data[0];
+    return B().kejadian(r.data[0]);
   }
 
   /** Tambah (tanpa kunjunganId) atau perbarui kunjungan; mengembalikan barisnya. */
   async function simpanKunjungan(siswaId, nilai, kunjunganId) {
     var r;
     if (kunjunganId) {
-      r = await c().from('kunjungan').update(nilai).eq('id', kunjunganId).select(KOLOM_KUNJUNGAN);
+      r = await c().from('pkl_kunjungan').update(B().kunjunganKeDb(nilai)).eq('id', kunjunganId).select(KOLOM_KUNJUNGAN);
       if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
       if (!r.data.length) throw new Error('Kunjungan tidak dapat diubah.');
-      await Promise.all([buangCache('progres'), buangCache('bimbingan')]);
-      return r.data[0];
+    } else {
+      var baris = B().kunjunganKeDb(Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() }));
+      r = await c().from('pkl_kunjungan').insert(baris).select(KOLOM_KUNJUNGAN);
+      if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
     }
-    var baris = Object.assign({}, nilai, { siswa_id: siswaId, pembimbing_id: await uid() });
-    r = await c().from('kunjungan').insert(baris).select(KOLOM_KUNJUNGAN);
-    if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
     await Promise.all([buangCache('progres'), buangCache('bimbingan')]);
-    return r.data[0];
+    return B().kunjungan(r.data[0]);
   }
 
   /**
@@ -346,79 +364,21 @@
     if (!ids.length) throw new Error('Pilih minimal satu murid.');
     var peta = pembimbingPerSiswa || null; /* admin: tiap kunjungan atas nama pembimbing murid itu */
     var pembimbing = peta ? null : await uid();
-    var baris = ids.map(function (sid) { return Object.assign({}, nilai, { siswa_id: sid, pembimbing_id: peta ? peta[sid] : pembimbing }); });
-    var r = await c().from('kunjungan').insert(baris).select('id');
+    var baris = ids.map(function (sid) { return B().kunjunganKeDb(Object.assign({}, nilai, { siswa_id: sid, pembimbing_id: peta ? peta[sid] : pembimbing })); });
+    var r = await c().from('pkl_kunjungan').insert(baris).select('id');
     if (r.error) throw new Error(pesanData(r.error, 'kunjungan'));
     await Promise.all([buangCache('progres'), buangCache('bimbingan')]);
     return r.data.length;
   }
 
-  /** Mengembalikan null bila laporan tidak ada atau bukan bimbingan pengguna ini. */
-  async function ambilLaporan(id) {
-    var laporan = cek(await c().from('laporan').select('*').eq('id', id).maybeSingle());
-    if (!laporan) return null;
-    var siswa = cek(await c().from('profil').select('id, nama, nomor_induk, prodi').eq('id', laporan.siswa_id).maybeSingle());
-    var catatan = cek(await c().from('catatan').select('id, isi, dibuat_pada').eq('laporan_id', id).order('dibuat_pada'));
-    return { laporan: laporan, siswa: siswa, catatan: catatan };
-  }
-
-  async function tambahCatatan(laporanId, isi) {
-    var teks = String(isi || '').trim();
-    if (!teks) throw new Error('Catatan tidak boleh kosong');
-    cek(await c().from('catatan').insert({ laporan_id: laporanId, pembimbing_id: await uid(), isi: teks }));
-  }
-
-  async function ubahStatus(laporanId, status) {
-    if (status !== 'perlu_revisi' && status !== 'disetujui') throw new Error('Status tidak sah');
-    var rows = cek(await c().from('laporan').update({ status: status }).eq('id', laporanId).select('id'));
-    if (!rows.length) throw new Error('Status laporan ini tidak dapat diubah (mungkin sudah diperiksa).');
-  }
-
-  async function urlBerkas(filePath) {
-    var r = await c().storage.from('laporan').createSignedUrl(filePath, 60);
-    if (r.error) throw new Error('Berkas tidak dapat dibuka');
-    return r.data.signedUrl;
-  }
-
-  /** Siswa: apakah sudah ditugaskan ke pembimbing? (baris bimbingan miliknya terlihat oleh RLS) */
-  async function punyaPembimbing() {
-    var rows = cek(await c().from('bimbingan').select('pembimbing_id').eq('siswa_id', await uid()));
-    return rows.length > 0;
-  }
-
-  /** Siswa: status laporannya sendiri ('draf' | 'dikirim' | ...) atau null bila belum ada. */
-  async function statusLaporanSaya() {
-    var l = cek(await c().from('laporan').select('status').eq('siswa_id', await uid()).maybeSingle());
-    return l ? l.status : null;
-  }
-
-  /** Siswa: unggah .docx lalu simpan/perbarui baris laporan berstatus "dikirim". */
-  async function kirimLaporan(arg) {
-    var id = await uid();
-    var ada = cek(await c().from('laporan').select('id, status').eq('siswa_id', id).maybeSingle());
-    if (ada && ada.status !== 'draf' && ada.status !== 'perlu_revisi') {
-      throw new Error(ada.status === 'disetujui'
-        ? 'Laporan sudah disetujui dan tidak dapat dikirim ulang.'
-        : 'Laporan sudah dikirim dan sedang diperiksa pembimbing.');
-    }
-    var path = id + '/laporan.docx';
-    var up = await c().storage.from('laporan').upload(path, arg.blob, { upsert: true, contentType: DOCX });
-    if (up.error) throw new Error('Gagal mengunggah berkas: ' + up.error.message);
-    if (ada) {
-      var rows = cek(await c().from('laporan').update({ isi: arg.isi, status: 'dikirim', file_path: path })
-        .eq('id', ada.id).select('id'));
-      if (!rows.length) throw new Error('Laporan tidak dapat diperbarui.');
-    } else {
-      cek(await c().from('laporan').insert({ siswa_id: id, isi: arg.isi, status: 'dikirim', file_path: path,
-        dikirim_pada: new Date().toISOString() }));
-    }
-  }
+  /* Alur laporan siswa (disembunyikan) belum dipindahkan ke skema terpadu. */
+  async function belumTersedia() { throw new Error('Fitur laporan siswa belum tersedia.'); }
 
   root.PKLData = {
-    daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: daftarSiswaBimbinganLama,
+    daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: belumTersedia,
     simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, tabelKontrol: tabelKontrol, progresPkl: progresPkl, kelasWalasSaya: kelasWalasSaya, waktuCache: waktuCache, buangCache: buangCache, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
-    simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: ambilLaporan,
-    tambahCatatan: tambahCatatan, ubahStatus: ubahStatus, urlBerkas: urlBerkas,
-    kirimLaporan: kirimLaporan, punyaPembimbing: punyaPembimbing, statusLaporanSaya: statusLaporanSaya
+    simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: belumTersedia,
+    tambahCatatan: belumTersedia, ubahStatus: belumTersedia, urlBerkas: belumTersedia,
+    kirimLaporan: belumTersedia, punyaPembimbing: belumTersedia, statusLaporanSaya: belumTersedia
   };
 })(window);

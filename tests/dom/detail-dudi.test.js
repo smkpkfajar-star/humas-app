@@ -5,14 +5,14 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   /* ============ halaman publik DUDI ============ */
   {
     const db = buatDb();
-    const tempatDb = db.tempat_pkl[1];
+    const tempatDb = db.pkl_tempat[1];
     let diisi = null;
     const html = 'src/PKL/dudi/index.html';
     const kunjungi = async (token) => {
       const klienDudi = {
         rpc: async (fn, args) => {
-          if (fn === 'dudi_ambil') return args.p_token === 'TOKEN_SAH_TOKEN_SAH_1234' ? { data: Object.assign({}, tempatDb, { kedaluwarsa: '2026-12-20T00:00:00Z' }), error: null } : { data: null, error: { message: 'Tautan tidak berlaku', code: 'P0002' } };
-          if (fn === 'dudi_isi') { diisi = args; return { error: null }; }
+          if (fn === 'pkl_dudi_ambil') return args.p_token === 'TOKEN_SAH_TOKEN_SAH_1234' ? { data: Object.assign({}, tempatDb, { kedaluwarsa: '2026-12-20T00:00:00Z' }), error: null } : { data: null, error: { message: 'Tautan tidak berlaku', code: 'P0002' } };
+          if (fn === 'pkl_dudi_isi') { diisi = args; return { error: null }; }
           return { error: null };
         }
       };

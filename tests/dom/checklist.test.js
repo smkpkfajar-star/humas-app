@@ -1,11 +1,11 @@
 const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, klik, ketik, hasil } = H;
 
-const SKRIP = ['src/assets/js/pkl/data.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/draf.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/saring.js', 'src/assets/js/pkl/walas.js', 'src/assets/js/pkl/rute.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/langkah.js', 'src/assets/js/pkl/checklist.js'];
+const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/draf.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/saring.js', 'src/assets/js/pkl/walas.js', 'src/assets/js/pkl/rute.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/langkah.js', 'src/assets/js/pkl/checklist.js'];
 
 (async () => {
   const db = buatDb();
-  const guru = db.profil.find((p) => p.id === 'g1');
+  const guru = db.akun.find((p) => p.id === 'g1');
   const { w, d, galat } = await bukaHalaman({ file: 'src/PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: guru, db, skrip: SKRIP });
   w.HTMLElement.prototype.scrollIntoView = () => {};
   const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false && d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
@@ -46,7 +46,7 @@ const SKRIP = ['src/assets/js/pkl/data.js', 'src/assets/js/pkl/monitor.js', 'src
   ketik(w, d.getElementById('cari'), '');
 
   /* catat kunjungan langkah demi langkah dari baris murid */
-  const sebelum = db.kunjungan.length;
+  const sebelum = db.pkl_kunjungan.length;
   klik(w, d.querySelector('#tabel tbody td.tabel__aksi-kolom button'));
   const dlg = d.querySelector('dialog.dlg--langkah[open]');
   cek('checklist: tombol Catat membuka kunjungan langkah demi langkah', !!dlg);
@@ -58,7 +58,7 @@ const SKRIP = ['src/assets/js/pkl/data.js', 'src/assets/js/pkl/monitor.js', 'src
     await tunda(20);
   }
   if (dlg) dlg.querySelector('.langkah__kaki .tombol--utama').click();
-  cek('checklist: kunjungan tersimpan dan tabel diperbarui', await tunggu(() => db.kunjungan.length > sebelum, 2500), galat.join(' || '));
+  cek('checklist: kunjungan tersimpan dan tabel diperbarui', await tunggu(() => db.pkl_kunjungan.length > sebelum, 2500), galat.join(' || '));
   await tunggu(() => !d.querySelector('dialog.dlg--langkah[open]'), 2000);
 
   /* bagian Lengkapi data */
@@ -72,14 +72,14 @@ const SKRIP = ['src/assets/js/pkl/data.js', 'src/assets/js/pkl/monitor.js', 'src
   cek('data: dialog Lengkapi berisi isian murid dan tempat', !!dl && !!dl.querySelector('#lk-m-status_pkl') && !!dl.querySelector('#lk-t-alamat'));
   ketik(w, dl.querySelector('#lk-t-alamat'), 'Jl. Uji 1');
   dl.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-  cek('data: perubahan tersimpan ke tempat PKL', await tunggu(() => db.tempat_pkl.some((t) => t.alamat === 'Jl. Uji 1'), 2500), galat.join(' || '));
+  cek('data: perubahan tersimpan ke tempat PKL', await tunggu(() => db.pkl_tempat.some((t) => t.alamat === 'Jl. Uji 1'), 2500), galat.join(' || '));
   cek('checklist: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
 
   /* ---- wali kelas: memantau PKL murid di kelasnya ---- */
   {
     const db2 = buatDb();
-    db2.walas_kelas.push({ kelas: 'XII DKV 1', wali_id: 'g1' });
-    const g1 = db2.profil.find((p) => p.id === 'g1');
+    db2.kelas.find((k) => k.nama === 'XII DKV 1').wali_id = 'g1';
+    const g1 = db2.akun.find((p) => p.id === 'g1');
     const r = await bukaHalaman({ file: 'src/PKL/pembimbing/index.html', url: 'https://situs.uji/PKL/pembimbing/', pengguna: g1, db: db2, skrip: SKRIP });
     await tunggu(() => r.d.getElementById('isi-halaman').hidden === false, 4000);
     await tunggu(() => !!r.d.querySelector('#rel .rel__item--walas'), 3000);

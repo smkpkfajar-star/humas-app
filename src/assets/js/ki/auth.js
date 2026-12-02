@@ -1,11 +1,11 @@
 /* ==========================================================================
    Penyedia login untuk layanan KI (Supabase Auth) — window.KIAuth
-   Memakai proyek Supabase yang SAMA dengan PKL (supabase-config.js), tetapi tabel sendiri (ki_profil)
-   dan domain email sendiri (@ki.humas.local), sehingga akun/data KI tidak bercampur dengan PKL.
+   Memakai proyek Supabase yang SAMA dengan PKL (supabase-config.js), memakai tabel akun skema terpadu
+   (satu akun @humas.local untuk semua layanan). Sesi KI disimpan terpisah dari sesi PKL.
    Dipasang ke buatAuth() lewat `penyedia` (lihat assets/js/auth.js):
      buatAuth({ kode: 'KI', dasar: '/KI/', penyedia: KIAuth.penyedia })
    Bagian murni (emailDariId) juga bisa dimuat Node untuk uji (tests/unit/ki-auth.test.js).
-   Penjaga halaman hanya kenyamanan; pengaman sebenarnya adalah RLS (supabase/ki/schema.sql).
+   Penjaga halaman hanya kenyamanan; pengaman sebenarnya adalah RLS (supabase/skema/).
    Butuh (di browser): supabase-js, supabase-config.js.
    ========================================================================== */
 (function (root, factory) {
@@ -15,7 +15,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  var DOMAIN = '@ki.humas.local';
+  var DOMAIN = '@humas.local';
   var KUNCI_SESI = 'ki-auth-token'; /* sengaja bukan "sb-*": tidak bentrok dengan sesi PKL */
   var PERAN = ['siswa', 'guru', 'admin'];
   var klienTunggal = null;
@@ -88,7 +88,7 @@
         ? 'Akun atau kata sandi salah.'
         : 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');
     }
-    var p = await c.from('ki_profil').select('id, nama, peran, nomor_induk').eq('id', r.data.user.id).maybeSingle();
+    var p = await c.from('akun').select('id, nama, peran, nomor_induk').eq('id', r.data.user.id).maybeSingle();
     var profil = p.data;
     var galat = null;
     if (p.error || !profil) galat = 'Akun belum terdaftar di sistem KI. Hubungi Humas.';
