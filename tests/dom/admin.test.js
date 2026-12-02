@@ -3,14 +3,14 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
 
 (async () => {
   const db = buatDb();
-  const admin = db.profil.find((p) => p.id === 'a1');
+  const admin = db.akun.find((p) => p.id === 'a1');
   const { w, d, galat } = await bukaHalaman({
     file: 'src/PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: admin, db,
-    skrip: ['src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/halaman.js', 'src/assets/js/pkl/tautan-dudi.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/saring.js', 'public/assets/vendor/jspdf/jspdf.umd.min.js', 'public/assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'src/assets/js/pkl/laporan.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/admin.js']
+    skrip: ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/halaman.js', 'src/assets/js/pkl/tautan-dudi.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/saring.js', 'public/assets/vendor/jspdf/jspdf.umd.min.js', 'public/assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'src/assets/js/pkl/laporan.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/admin.js']
   });
   const siap = await tunggu(() => d.getElementById('memuat').hidden === true && d.getElementById('panel').hidden === false, 4000);
   cek('panel admin selesai memuat', siap);
-  cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 16, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
+  cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 15, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
   cek('Ringkasan: tiga kartu pintasan dan panel grafik dengan tiga tampilan (Progres, Perlu perhatian, Per bulan)', d.querySelectorAll('#ringkas .baris-info .scard').length === 3 && d.querySelectorAll('#ringkas .wpanel .wsegmen__tombol').length === 3 && !!d.querySelector('#ringkas .wpanel .donat'), String(d.querySelectorAll('#ringkas .wpanel').length));
   klik(w, [...d.querySelectorAll('#ringkas .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)));
   cek('Ringkasan: tampilan Per bulan memuat grafik batang 6 bulan', d.querySelectorAll('#ringkas .grafik__batang').length === 6);
@@ -25,12 +25,12 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const lihat = (id) => !d.getElementById(id).hidden;
 
   /* ---- setiap menu data: tanpa galat, ada isi ---- */
-  const MENU_DATA = [['profil', 3], ['siswa', 5], ['tempat', 3], ['kunjungan', 5], ['kejadian', 2], ['laporan', 0], ['riwayat', 2], ['dudi', 1]];
+  const MENU_DATA = [['profil', 3], ['siswa', 5], ['tempat', 3], ['kunjungan', 5], ['kejadian', 2], ['riwayat', 2], ['dudi', 1]];
   for (const [id, jumlah] of MENU_DATA) {
     await buka('#' + id);
     const baris = d.querySelectorAll('#tabel tbody tr').length;
     const pesanKosong = !d.getElementById('tidak-hasil').hidden;
-    cek('menu "' + id + '" tampil: ' + (id === 'dudi' ? 'tab awal "Belum lengkap"' : jumlah + ' baris'), lihat('tabel-area') && (id === 'laporan' ? baris === 0 : (id === 'dudi' ? baris === jumlah : baris === jumlah)), baris + ' baris');
+    cek('menu "' + id + '" tampil: ' + (id === 'dudi' ? 'tab awal "Belum lengkap"' : jumlah + ' baris'), lihat('tabel-area') && baris === jumlah, baris + ' baris');
   }
   cek('judul halaman mengikuti menu', /Data DUDI/.test(d.getElementById('h-admin').textContent), d.getElementById('h-admin').textContent);
 
@@ -56,28 +56,32 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   ketik(w, f.querySelector('#fld-kehadiran'), 'hadir');
   ketik(w, f.querySelector('#fld-sikap'), '3');
   ketik(w, f.querySelector('#fld-kesesuaian'), '4');
-  const jumlahK = db.kunjungan.length;
+  const jumlahK = db.pkl_kunjungan.length;
   f.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-  cek('kunjungan baru tersimpan lewat panel admin', await tunggu(() => db.kunjungan.length === jumlahK + 1, 2500), db.kunjungan.length);
-  cek('kunjungan baru memakai pembimbing murid itu', db.kunjungan[db.kunjungan.length - 1].pembimbing_id === 'g1');
+  cek('kunjungan baru tersimpan lewat panel admin', await tunggu(() => db.pkl_kunjungan.length === jumlahK + 1, 2500), db.pkl_kunjungan.length);
+  cek('kunjungan baru memakai pembimbing murid itu', db.pkl_kunjungan[db.pkl_kunjungan.length - 1].guru_id === 'g1' && db.pkl_kunjungan[db.pkl_kunjungan.length - 1].penempatan_id === 's3');
 
-  /* ---- Wali kelas ---- */
+  /* ---- Kelas dan wali kelas ---- */
   await buka('#walas');
-  cek('Wali kelas: tabel 5 kelas muncul', lihat('walas-area') && d.querySelectorAll('#walas-tabel tbody tr').length === 5, d.querySelectorAll('#walas-tabel tbody tr').length);
-  cek('Wali kelas: pilihan hanya berisi pembimbing (bukan admin)', [...d.querySelector('#walas-tabel select').options].map((o) => o.textContent).join('|') === '— belum ditetapkan —|Pak Budi|Sumirah, S.Pd.', [...d.querySelector('#walas-tabel select').options].map((o) => o.textContent).join('|'));
+  cek('Kelas: tabel 5 kelas muncul', lihat('walas-area') && d.querySelectorAll('#walas-tabel tbody tr').length === 5, d.querySelectorAll('#walas-tabel tbody tr').length);
+  cek('Kelas: pilihan wali hanya berisi guru (bukan admin)', [...d.querySelector('#walas-tabel select').options].map((o) => o.textContent).join('|') === '— belum ditetapkan —|Pak Budi|Sumirah, S.Pd.', [...d.querySelector('#walas-tabel select').options].map((o) => o.textContent).join('|'));
   const barisKelas = (k) => [...d.querySelectorAll('#walas-tabel tbody tr')].find((r) => r.querySelector('td').textContent === k);
-  const pilihWali = barisKelas('XII RPL 1').querySelector('select');
-  pilihWali.value = 'g2';
-  pilihWali.dispatchEvent(new w.Event('change', { bubbles: true }));
-  cek('Wali kelas: penetapan tersimpan di database', await tunggu(() => db.walas_kelas.some((x) => x.kelas === 'XII RPL 1' && x.wali_id === 'g2'), 2500), JSON.stringify(db.walas_kelas));
-  cek('Wali kelas: tampilan menunjukkan wali yang baru dan ringkasan', await tunggu(() => barisKelas('XII RPL 1').querySelector('select').value === 'g2' && /1 dari 5 kelas/.test(d.getElementById('walas-ringkas').textContent), 2500), d.getElementById('walas-ringkas').textContent);
-  barisKelas('XII RPL 1').querySelector('select').value = 'g1';
-  barisKelas('XII RPL 1').querySelector('select').dispatchEvent(new w.Event('change', { bubbles: true }));
-  cek('Wali kelas: mengganti wali menimpa (satu wali per kelas)', await tunggu(() => db.walas_kelas.filter((x) => x.kelas === 'XII RPL 1').length === 1 && db.walas_kelas[0].wali_id === 'g1', 2500), JSON.stringify(db.walas_kelas));
-  await tunggu(() => !barisKelas('XII RPL 1').querySelector('select').disabled, 2500);
-  barisKelas('XII RPL 1').querySelector('select').value = '';
-  barisKelas('XII RPL 1').querySelector('select').dispatchEvent(new w.Event('change', { bubbles: true }));
-  cek('Wali kelas: mengosongkan menghapus penetapan', await tunggu(() => db.walas_kelas.length === 0, 2500), JSON.stringify(db.walas_kelas));
+  const rpl1 = () => db.kelas.find((k) => k.nama === 'XII RPL 1');
+  const pilih = async (v) => {
+    await tunggu(() => !barisKelas('XII RPL 1').querySelector('select').disabled, 2500);
+    const s = barisKelas('XII RPL 1').querySelector('select');
+    s.value = v;
+    s.dispatchEvent(new w.Event('change', { bubbles: true }));
+  };
+  await pilih('g2');
+  cek('Kelas: penetapan wali tersimpan di database', await tunggu(() => rpl1().wali_id === 'g2', 2500), rpl1().wali_id);
+  cek('Kelas: tampilan menunjukkan wali yang baru dan ringkasan', await tunggu(() => barisKelas('XII RPL 1').querySelector('select').value === 'g2' && /1 dari 5 kelas/.test(d.getElementById('walas-ringkas').textContent), 2500), d.getElementById('walas-ringkas').textContent);
+  await pilih('');
+  cek('Kelas: mengosongkan wali tersimpan sebagai null', await tunggu(() => rpl1().wali_id === null, 2500), rpl1().wali_id);
+  ketik(w, d.getElementById('kelas-nama'), 'XII TITL 1');
+  ketik(w, d.getElementById('kelas-jurusan'), 'TITL');
+  d.getElementById('walas-tambah').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  cek('Kelas: kelas baru tingkat 12 tahun aktif tersimpan', await tunggu(() => db.kelas.some((k) => k.nama === 'XII TITL 1' && k.tingkat === 12 && k.tahun_ajaran_id === 'ta1'), 2500), db.kelas.length);
 
   /* ---- Ekspor PDF ---- */
   H.tangkapPdf(w);
@@ -120,7 +124,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   }
   const TAB_DATA = [
     ['profil', 'Data Akun', 3, 3], ['siswa', 'Data Murid', 5, 5], ['tempat', 'Data Tempat PKL', 3, 3], ['kunjungan', 'Data Kunjungan', 6, 6],
-    ['kejadian', 'Data Kejadian', 2, 2], ['riwayat', 'Riwayat Perubahan Data', 2, 2], ['laporan', 'Data Laporan Siswa', 0, 0]
+    ['kejadian', 'Data Kejadian', 2, 2], ['riwayat', 'Riwayat Perubahan Data', 2, 2]
   ];
   for (const [id, judul, tampil, total] of TAB_DATA) {
     await buka('#' + id);
@@ -129,9 +133,11 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     cek('PDF tab ' + id + ': tombol tampil, berkas bernama data-' + id + ' dan sah', !!dapat && namaPdf('data-' + id).test(dapat.nama) && dapat.kepala === '%PDF-', dapat && dapat.nama);
     cek('PDF tab ' + id + ': judul "' + judul + '" dan jumlah baris sama dengan database (' + tampil + ' dari ' + total + ')', g.includes(judul) && g.includes('Menampilkan ' + tampil + ' dari ' + total + ' baris di database.'), g.slice(0, 300));
   }
-  await buka('#laporan');
+  await buka('#siswa');
+  ketik(w, d.getElementById('f-cari'), 'zzzz-tidak-ada');
   await unduhPdf();
   cek('PDF tab tanpa data: berisi pesan "Tidak ada data yang cocok"', gtp().includes('Tidak ada data yang cocok.'));
+  ketik(w, d.getElementById('f-cari'), '');
   await buka('#siswa');
   await unduhPdf();
   let g = gtp();
@@ -200,16 +206,18 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const konf = d.querySelector('dialog.dlg[open]');
   cek('konfirmasi pemindahan muncul', !!konf && /Pindahkan/.test(konf.textContent));
   [...konf.querySelectorAll('button')].find((b) => /^Pindahkan$/.test(b.textContent)).click();
-  cek('murid dipindahkan ke pembimbing tujuan', await tunggu(() => db.siswa.find((s) => s.id === 's1').pembimbing_id === 'g2', 2500), db.siswa.find((s) => s.id === 's1').pembimbing_id);
+  cek('murid dipindahkan ke pembimbing tujuan', await tunggu(() => db.pkl_penempatan.find((s) => s.id === 's1').guru_id === 'g2', 2500), db.pkl_penempatan.find((s) => s.id === 's1').guru_id);
 
   /* ---- Pengaturan ---- */
   await buka('#pengaturan');
   cek('Pengaturan: periode terisi dari database', lihat('pengaturan-area') && d.getElementById('p-mulai').value === '2026-10-01' && d.getElementById('p-maks').value === '10', d.getElementById('p-maks').value);
   ketik(w, d.getElementById('p-maks'), '12');
   d.getElementById('form-pengaturan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-  cek('pengaturan tersimpan', await tunggu(() => db.pkl_periode[0].maks_kunjungan === 12, 2500), db.pkl_periode[0].maks_kunjungan);
+  cek('pengaturan tersimpan', await tunggu(() => db.program_kelas.every((p) => p.pengaturan.maks_kunjungan === 12), 2500), JSON.stringify(db.program_kelas[0].pengaturan));
 
   /* ---- Jadwal kunjungan ---- */
+  const per = (k) => db.program_kelas[0].pengaturan[k] || null;
+  const jm = () => db.pkl_jadwal.filter((j) => j.kelas_id === db.program_kelas[0].kelas_id).sort((a, b) => a.urutan - b.urutan);
   const isiTgl = (id, v) => ketik(w, d.getElementById(id), v);
   const kirimPengaturan = () => d.getElementById('form-pengaturan').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
   cek('Jadwal: penerjunan dan penarikan kosong secara bawaan (ikut masa PKL)', ['penerjunan', 'penarikan'].every((j) => d.getElementById('j-' + j + '-mulai').value === '' && d.getElementById('j-' + j + '-selesai').value === ''));
@@ -217,7 +225,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   cek('Jadwal monitoring: tiap isian berlabel Monitoring ke-N', /Monitoring ke-3/.test(d.querySelectorAll('#jm-daftar .jadwal__nama')[2].textContent));
   isiTgl('j-penerjunan-mulai', '2026-11-23');
   kirimPengaturan();
-  cek('Jadwal: hanya satu tanggal diisi ditolak dengan pesan jelas', /isi kedua tanggal/.test(d.getElementById('p-galat').textContent) && db.pkl_periode[0].jadwal_penerjunan_mulai === null, d.getElementById('p-galat').textContent);
+  cek('Jadwal: hanya satu tanggal diisi ditolak dengan pesan jelas', /isi kedua tanggal/.test(d.getElementById('p-galat').textContent) && per('jadwal_penerjunan_mulai') === null, d.getElementById('p-galat').textContent);
   isiTgl('j-penerjunan-selesai', '2026-11-20');
   kirimPengaturan();
   cek('Jadwal: tanggal terbalik ditolak', /tidak boleh sebelum/.test(d.getElementById('p-galat').textContent));
@@ -236,7 +244,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   isiTgl('jm-3-mulai', '');
   isiTgl('j-penarikan-mulai', '2027-05-10'); isiTgl('j-penarikan-selesai', '2027-05-23');
   kirimPengaturan();
-  cek('Jadwal: ketiga rentang tersimpan ke database', await tunggu(() => db.pkl_jadwal_monitoring.length === 2, 2500) && db.pkl_jadwal_monitoring[1].mulai === '2027-01-04' && db.pkl_jadwal_monitoring[0].urutan === 1 && db.pkl_periode[0].jadwal_penerjunan_mulai === '2026-11-23' && db.pkl_periode[0].jadwal_penarikan_selesai === '2027-05-23' && d.getElementById('p-galat').hidden === true, JSON.stringify(db.pkl_periode[0]));
+  cek('Jadwal: ketiga rentang tersimpan ke database', await tunggu(() => jm().length === 2, 2500) && jm()[1].mulai === '2027-01-04' && jm()[0].urutan === 1 && per('jadwal_penerjunan_mulai') === '2026-11-23' && per('jadwal_penarikan_selesai') === '2027-05-23' && d.getElementById('p-galat').hidden === true, JSON.stringify(db.program_kelas[0].pengaturan));
   await buka('#siswa'); await buka('#pengaturan');
   cek('Jadwal: terisi kembali dari database saat tab dibuka lagi', d.getElementById('jm-1-mulai').value === '2026-12-07' && d.getElementById('jm-2-selesai').value === '2027-01-31' && d.getElementById('jm-3-mulai').value === '' && d.getElementById('j-penarikan-mulai').value === '2027-05-10');
   isiTgl('j-penarikan-mulai', ''); isiTgl('j-penarikan-selesai', '');
@@ -244,12 +252,24 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   await tunggu(() => !d.getElementById('p-simpan').disabled, 3000);
   isiTgl('jm-1-mulai', ''); isiTgl('jm-1-selesai', '');
   kirimPengaturan();
-  cek('Jadwal monitoring: dikosongkan -> barisnya hilang dari database, yang lain tetap', await tunggu(() => db.pkl_jadwal_monitoring.length === 1 && db.pkl_jadwal_monitoring[0].urutan === 2, 2500), JSON.stringify(db.pkl_jadwal_monitoring));
+  cek('Jadwal monitoring: dikosongkan -> barisnya hilang dari database, yang lain tetap', await tunggu(() => jm().length === 1 && jm()[0].urutan === 2, 2500), JSON.stringify(jm()));
   ketik(w, d.getElementById('p-maks'), '6');
   cek('Jadwal monitoring: mengubah batas kunjungan menyesuaikan jumlah isian (6 -> 4 monitoring), isian terisi tetap', d.querySelectorAll('#jm-daftar .jadwal__item').length === 4 && d.getElementById('jm-2-mulai').value === '2027-01-04');
   ketik(w, d.getElementById('p-maks'), '12');
   await tunggu(() => !d.getElementById('p-simpan').disabled, 3000);
-  cek('Jadwal: dikosongkan kembali mengikuti masa PKL (null di database)', await tunggu(() => db.pkl_periode[0].jadwal_penarikan_mulai === null && db.pkl_periode[0].jadwal_penarikan_selesai === null, 2500));
+  cek('Jadwal: dikosongkan kembali mengikuti masa PKL (null di database)', await tunggu(() => per('jadwal_penarikan_mulai') === null && per('jadwal_penarikan_selesai') === null, 2500));
+
+  /* ---- Pengaturan satu kelas ---- */
+  await buka('#siswa'); await buka('#pengaturan');
+  await tunggu(() => !d.getElementById('p-simpan').disabled, 3000);
+  const kelasKedua = db.program_kelas[1].kelas_id;
+  ketik(w, d.getElementById('p-kelas'), kelasKedua);
+  ketik(w, d.getElementById('p-maks'), '5');
+  kirimPengaturan();
+  cek('Pengaturan: hanya kelas terpilih yang berubah', await tunggu(() => db.program_kelas[1].pengaturan.maks_kunjungan === 5, 2500) && db.program_kelas[0].pengaturan.maks_kunjungan !== 5, JSON.stringify(db.program_kelas.map((p) => p.pengaturan.maks_kunjungan)));
+  await buka('#siswa'); await buka('#pengaturan');
+  ketik(w, d.getElementById('p-kelas'), '');
+  cek('Pengaturan: antar kelas berbeda diberi keterangan', await tunggu(() => d.getElementById('p-beda').hidden === false, 2500));
 
   /* ---- Antrean bantuan ---- */
   await buka('#bantuan');
@@ -260,7 +280,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   cek('menandai selesai tanpa tanggapan ditolak', !kb.querySelector('.field__error').hidden, kb.querySelector('.field__error').textContent);
   ketik(w, kb.querySelector('textarea'), 'Sudah dikoordinasikan dengan DUDI.');
   klik(w, tombolSelesai);
-  cek('tanggapan tersimpan dan status Selesai', await tunggu(() => db.log_kejadian.find((k) => k.id === 'j1').status === 'Selesai', 2500) && db.log_kejadian.find((k) => k.id === 'j1').tanggapan_panitia.startsWith('Sudah'));
+  cek('tanggapan tersimpan dan status Selesai', await tunggu(() => db.pkl_kejadian.find((k) => k.id === 'j1').status === 'Selesai', 2500) && db.pkl_kejadian.find((k) => k.id === 'j1').tanggapan_panitia.startsWith('Sudah'));
 
   /* ---- Pengingat ---- */
   await buka('#pengingat');
@@ -288,7 +308,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   ketik(w, fa.querySelector('#fld-nomor_induk'), 'guru.baru');
   ketik(w, fa.querySelector('#fld-nama'), 'Guru Baru');
   fa.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-  cek('akun baru dibuat', await tunggu(() => db.profil.some((p) => p.nomor_induk === 'guru.baru'), 2500));
+  cek('akun baru dibuat', await tunggu(() => db.akun.some((p) => p.nomor_induk === 'guru.baru' && p.peran === 'guru'), 2500));
 
   /* ---- Riwayat ---- */
   await buka('#riwayat');
