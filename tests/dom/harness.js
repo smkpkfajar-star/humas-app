@@ -207,7 +207,7 @@ function ketik(w, el, nilai) { el.value = nilai; el.dispatchEvent(new w.Event('i
 function klik(w, el) { el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); }
 
 /* ---------- PDF: pustaka dan pembaca isi (jsPDF menyimpan operator halaman sebelum dikompres) ---------- */
-const PDF_LIB = ['assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'assets/js/pkl-laporan.js'];
+const PDF_LIB = ['assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'assets/js/pkl/laporan.js'];
 /** Mengganti save() agar PDF tidak diunduh, tetapi ditangkap di w._pdf = { nama, doc, halaman, kepala }. */
 function tangkapPdf(w) {
   w._pdf = null;

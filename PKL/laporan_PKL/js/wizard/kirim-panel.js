@@ -2,7 +2,7 @@
  * Panel Langkah 7: tombol "Kirim ke Pembimbing".
  * Hanya siswa yang sudah masuk (Supabase) yang bisa mengirim; alat laporan tetap
  * dipakai tanpa login. Mengirim: data laporan (JSON) + berkas Word. Foto tidak ikut.
- * Butuh: supabase-js, supabase-config.js, pkl-auth.js, pkl-data.js.
+ * Butuh: supabase-js, supabase-config.js, pkl/auth.js, pkl/data.js.
  */
 (function (PKL) {
   'use strict';

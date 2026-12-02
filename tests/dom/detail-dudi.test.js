@@ -16,9 +16,9 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
           return { error: null };
         }
       };
-      const r = await bukaHalaman({ file: html, url: 'https://situs.uji/PKL/dudi/?t=' + token, pengguna: { id: 'x', peran: 'admin' }, db, skrip: ['assets/js/pkl-kontrol.js'] });
+      const r = await bukaHalaman({ file: html, url: 'https://situs.uji/PKL/dudi/?t=' + token, pengguna: { id: 'x', peran: 'admin' }, db, skrip: ['assets/js/pkl/kontrol.js'] });
       r.w.supabase = { createClient: () => klienDudi };
-      r.w.eval(require('fs').readFileSync(H.ROOT + '/assets/js/pkl-dudi.js', 'utf8'));
+      r.w.eval(require('fs').readFileSync(H.ROOT + '/assets/js/pkl/dudi.js', 'utf8'));
       return r;
     };
     let r = await kunjungi('TOKEN_SAH_TOKEN_SAH_1234');

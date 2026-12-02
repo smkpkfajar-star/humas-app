@@ -1,7 +1,7 @@
 const H = require('./harness.js');
 const { cek, tunggu, tunda, buatDb, bukaHalaman, klik, ketik, hasil } = H;
 
-const SKRIP = ['assets/js/pkl-data.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-kontrol.js', 'assets/js/pkl-draf.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-saring.js', 'assets/js/pkl-walas.js', 'assets/js/pkl-rute.js', 'assets/js/pkl-grafik.js', 'assets/js/pkl-langkah.js', 'assets/js/pkl-checklist.js'];
+const SKRIP = ['assets/js/pkl/data.js', 'assets/js/pkl/monitor.js', 'assets/js/pkl/kontrol.js', 'assets/js/pkl/draf.js', 'assets/js/pkl/kepala.js', 'assets/js/pkl/saring.js', 'assets/js/pkl/walas.js', 'assets/js/pkl/rute.js', 'assets/js/pkl/grafik.js', 'assets/js/pkl/langkah.js', 'assets/js/pkl/checklist.js'];
 
 (async () => {
   const db = buatDb();

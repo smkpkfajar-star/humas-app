@@ -19,10 +19,10 @@
     <link rel="stylesheet" href="/assets/css/animasi.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/assets/js/supabase-config.js"></script>
-    <script src="/assets/js/pkl-auth.js"></script>
-    <script src="/assets/js/pkl-cache.js"></script>
-    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl-kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
-    <style>/* bar atas lama tidak pernah tampil: panel samping dipasang oleh pkl-kepala.js (kecuali bila panel gagal dipasang) */body:not(.panel-gagal)>header.top{display:none!important}html.panel-awal main,html.panel-awal footer.foot{visibility:hidden}</style>
+    <script src="/assets/js/pkl/auth.js"></script>
+    <script src="/assets/js/pkl/cache.js"></script>
+    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl/kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
+    <style>/* bar atas lama tidak pernah tampil: panel samping dipasang oleh pkl/kepala.js (kecuali bila panel gagal dipasang) */body:not(.panel-gagal)>header.top{display:none!important}html.panel-awal main,html.panel-awal footer.foot{visibility:hidden}</style>
 </head>
 
 <body>
@@ -80,7 +80,7 @@
                 <div id="ringkas" aria-label="Ringkasan" hidden></div>
 
                 <div id="pengaturan-area" hidden>
-                    <p class="notice" id="pengaturan-belum" role="status" hidden>Tabel pengaturan belum ada. Jalankan <strong>supabase/migrasi-kuota-kunjungan.sql</strong> di SQL Editor Supabase.</p>
+                    <p class="notice" id="pengaturan-belum" role="status" hidden>Tabel pengaturan belum ada. Jalankan <strong>supabase/migrasi/migrasi-kuota-kunjungan.sql</strong> di SQL Editor Supabase.</p>
                     <form class="pengaturan" id="form-pengaturan" novalidate hidden>
                         <section class="blok" aria-labelledby="blok-masa">
                             <header class="blok__kepala">
@@ -228,7 +228,7 @@
                 </div>
 
                 <div id="walas-area" hidden>
-                    <p class="notice" id="walas-belum" role="status" hidden>Tabel wali kelas belum ada. Jalankan <strong>supabase/migrasi-walas.sql</strong> di SQL Editor Supabase.</p>
+                    <p class="notice" id="walas-belum" role="status" hidden>Tabel wali kelas belum ada. Jalankan <strong>supabase/migrasi/migrasi-walas.sql</strong> di SQL Editor Supabase.</p>
                     <div id="walas-isi" hidden>
                         <p class="section-note" id="walas-ringkas" role="status"></p>
                         <div class="tabel-bungkus" id="walas-bungkus" tabindex="0" role="region" aria-label="Tabel wali kelas">
@@ -267,7 +267,7 @@
                 </div>
 
                 <div id="tabel-area" hidden>
-                    <p class="notice" id="riwayat-belum" role="status" hidden>Riwayat perubahan belum aktif. Jalankan <strong>supabase/migrasi-audit.sql</strong> di SQL Editor Supabase.</p>
+                    <p class="notice" id="riwayat-belum" role="status" hidden>Riwayat perubahan belum aktif. Jalankan <strong>supabase/migrasi/migrasi-audit.sql</strong> di SQL Editor Supabase.</p>
                     <div class="tabs-garis" id="tabs-saring" role="tablist" aria-label="Saring data" hidden></div>
                     <div class="saring saring--admin">
                         <div class="field">
@@ -309,14 +309,14 @@
 
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
-    <script src="/assets/js/pkl-kontrol.js"></script>
-    <script src="/assets/js/pkl-saring.js"></script>
-    <script src="/assets/js/pkl-halaman.js"></script>
-    <script src="/assets/js/pkl-tautan-dudi.js"></script>
-    <script src="/assets/js/pkl-kepala.js"></script>
-    <script src="/assets/js/pkl-laporan.js"></script>
-    <script src="/assets/js/pkl-grafik.js"></script>
-    <script src="/assets/js/pkl-admin.js"></script>
+    <script src="/assets/js/pkl/kontrol.js"></script>
+    <script src="/assets/js/pkl/saring.js"></script>
+    <script src="/assets/js/pkl/halaman.js"></script>
+    <script src="/assets/js/pkl/tautan-dudi.js"></script>
+    <script src="/assets/js/pkl/kepala.js"></script>
+    <script src="/assets/js/pkl/laporan.js"></script>
+    <script src="/assets/js/pkl/grafik.js"></script>
+    <script src="/assets/js/pkl/admin.js"></script>
 </body>
 
 </html>

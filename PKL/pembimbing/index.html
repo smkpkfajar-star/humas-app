@@ -19,10 +19,10 @@
     <link rel="stylesheet" href="/assets/css/animasi.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/assets/js/supabase-config.js"></script>
-    <script src="/assets/js/pkl-auth.js"></script>
-    <script src="/assets/js/pkl-cache.js"></script>
-    <script src="/assets/js/pkl-data.js"></script>
-    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl-kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
+    <script src="/assets/js/pkl/auth.js"></script>
+    <script src="/assets/js/pkl/cache.js"></script>
+    <script src="/assets/js/pkl/data.js"></script>
+    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl/kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
     <style>body:not(.panel-gagal)>header.top{display:none!important}</style>
 </head>
 
@@ -132,16 +132,16 @@
 
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="/assets/js/animasi.js"></script>
-    <script src="/assets/js/pkl-monitor.js"></script>
-    <script src="/assets/js/pkl-kontrol.js"></script>
-    <script src="/assets/js/pkl-draf.js"></script>
-    <script src="/assets/js/pkl-kepala.js"></script>
-    <script src="/assets/js/pkl-saring.js"></script>
-    <script src="/assets/js/pkl-walas.js"></script>
-    <script src="/assets/js/pkl-rute.js"></script>
-    <script src="/assets/js/pkl-grafik.js"></script>
-    <script src="/assets/js/pkl-langkah.js"></script>
-    <script src="/assets/js/pkl-checklist.js"></script>
+    <script src="/assets/js/pkl/monitor.js"></script>
+    <script src="/assets/js/pkl/kontrol.js"></script>
+    <script src="/assets/js/pkl/draf.js"></script>
+    <script src="/assets/js/pkl/kepala.js"></script>
+    <script src="/assets/js/pkl/saring.js"></script>
+    <script src="/assets/js/pkl/walas.js"></script>
+    <script src="/assets/js/pkl/rute.js"></script>
+    <script src="/assets/js/pkl/grafik.js"></script>
+    <script src="/assets/js/pkl/langkah.js"></script>
+    <script src="/assets/js/pkl/checklist.js"></script>
 </body>
 
 </html>

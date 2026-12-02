@@ -19,7 +19,9 @@ Kumpulan layanan Humas dalam satu situs statis (tanpa build), dideploy di Vercel
 │  │  ├─ rilis.js        Penjaga halaman belum rilis + mode pengembang (pasang paling atas di <head>)
 │  │  ├─ auth.js         Sesi login (MODE DEMO; sambungkan backend di bagian TODO BACKEND)
 │  │  ├─ masuk.js        Perilaku formulir halaman masuk + pop up berhasil
-│  │  └─ animasi.js      Menyisipkan & menggerakkan karakter: <img data-anim="…">
+│  │  ├─ animasi.js      Menyisipkan & menggerakkan karakter: <img data-anim="…">
+│  │  ├─ supabase-config.js  URL + anon key Supabase (publik)
+│  │  └─ pkl/            Modul layanan PKL (auth, data, admin, monitor, laporan, …)
 │  ├─ img/               Logo sekolah
 │  ├─ siswa/             Karakter SVG (DKV)
 │  ├─ ilustrasi/         Ilustrasi SVG (DKV)
@@ -27,6 +29,8 @@ Kumpulan layanan Humas dalam satu situs statis (tanpa build), dideploy di Vercel
 │
 ├─ PKL/                  Layanan PKL (aktif)
 │  └─ laporan_PKL/       Aplikasi Generator Laporan PKL (mandiri, punya css/js/assets sendiri)
+├─ supabase/             schema.sql, migrasi/ (migrasi-*.sql, jalankan berurutan), impor/ (skrip impor akun), tests/
+├─ tests/                unit/ (node --test, logika murni) dan dom/ (jsdom, lihat package.json)
 ├─ KI/                   Layanan Kunjungan Industri (belum rilis)
 │  └─ masuk/             Halaman masuk KI
 └─ Tracer/               Tracer Study Alumni (belum rilis)
@@ -69,7 +73,7 @@ lanjut). Keamanan ada di RLS database, bukan di halaman.
 **Pengaturan sekali di Supabase**
 1. Buat proyek; Authentication -> Providers -> Email: aktif, **Allow new users to sign up = OFF**,
    **Confirm email = OFF**.
-2. SQL Editor -> jalankan berurutan: `supabase/schema.sql`, lalu `supabase/migrasi-monitoring.sql`.
+2. SQL Editor -> jalankan berurutan: `supabase/schema.sql`, lalu `supabase/migrasi/migrasi-monitoring.sql`.
 3. Isi `assets/js/supabase-config.js` dengan Project URL dan anon public key (publik). Jangan pernah
    memakai `service_role key`.
 4. Akun dan siswa dibuat lewat impor Excel (bagian di bawah), bukan manual.
@@ -83,7 +87,7 @@ lanjut). Keamanan ada di RLS database, bukan di halaman.
 - Fitur laporan siswa (tombol "Kirim ke Pembimbing", halaman periksa laporan, tabel `laporan`,
   `catatan`, `bimbingan`) **disimpan tetapi disembunyikan**; aktifkan lagi bila siswa diberi akun.
 
-**Uji**: `node --test tests/*.test.js` (logika), `node supabase/tests/uji-api-monitoring.mjs`
+**Uji**: `node --test tests/unit/*.test.js` (logika), `node supabase/tests/uji-api-monitoring.mjs`
 (RLS nyata; butuh akun dan data uji buatan sendiri, berkas contohnya sudah tidak disertakan).
 
 ## Impor massal dari Excel (pembimbing = akun, siswa = data)

@@ -30,7 +30,7 @@ HURUF_SANDI = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
 SANDI_PANJANG = 12
 GELAR_DEPAN = {'drs', 'dra', 'dr', 'hj', 'h', 'ir', 'prof'}
 
-# Daftar pilihan: sama dengan check di supabase/migrasi-penerjunan.sql.
+# Daftar pilihan: sama dengan check di supabase/migrasi/migrasi-penerjunan.sql.
 OPSI = {
     'buku_jurnal': ('Sudah', 'Belum'),
     'penyerahan_resmi': ('Sudah', 'Belum'),

@@ -30,7 +30,7 @@ function periksa(d, nama) {
   {
     const db = buatDb();
     const { w, d } = await bukaHalaman({ file: 'PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: db.profil.find((p) => p.id === 'a1'), db,
-      skrip: ['assets/js/pkl-kontrol.js', 'assets/js/pkl-monitor.js', 'assets/js/pkl-halaman.js', 'assets/js/pkl-tautan-dudi.js', 'assets/js/pkl-kepala.js', 'assets/js/pkl-grafik.js', 'assets/js/pkl-admin.js'] });
+      skrip: ['assets/js/pkl/kontrol.js', 'assets/js/pkl/monitor.js', 'assets/js/pkl/halaman.js', 'assets/js/pkl/tautan-dudi.js', 'assets/js/pkl/kepala.js', 'assets/js/pkl/grafik.js', 'assets/js/pkl/admin.js'] });
     await tunggu(() => d.getElementById('memuat').hidden === true, 4000);
     for (const h of ['ringkasan', 'siswa', 'plot', 'pengaturan', 'bantuan', 'pengingat', 'rekap', 'dudi', 'riwayat']) {
       w.location.hash = '#' + h; w.dispatchEvent(new w.HashChangeEvent('hashchange')); await tunda(60);
