@@ -1,6 +1,6 @@
 # Rancangan: Halaman PKL dan login KI memakai skema terpadu (bagian 2)
 
-Tanggal: 2026-12-02. Status: menunggu persetujuan pemilik.
+Tanggal: 2026-12-02. Status: disetujui pemilik (data lama tidak dipindahkan).
 Lanjutan dari `2026-12-02-skema-terpadu-design.md` (bagian 1, selesai dibangun).
 
 ## Maksud dan alasan
