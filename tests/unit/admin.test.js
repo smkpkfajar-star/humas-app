@@ -23,7 +23,7 @@ test('cocok tidak menyambung dua sel menjadi satu kata', () => {
 });
 test('ringkasAdmin menghitung angka dan penanda perhatian', () => {
   const d = {
-    profil: [{ id: 'g1', peran: 'pembimbing' }, { id: 'g2', peran: 'pembimbing' }, { id: 'a', peran: 'admin' }],
+    profil: [{ id: 'g1', peran: 'guru' }, { id: 'g2', peran: 'guru' }, { id: 'a', peran: 'admin' }],
     siswa: [{ id: 's1', pembimbing_id: 'g1', tempat_id: 't1' }, { id: 's2', pembimbing_id: 'g1', tempat_id: null }],
     tempat: [{ id: 't1' }],
     kunjungan: [{ siswa_id: 's1' }],
@@ -40,7 +40,7 @@ test('ringkasAdmin menghitung angka dan penanda perhatian', () => {
 });
 test('barisTab mengisi nama pembimbing dan tempat dari konteks', () => {
   const d = {
-    profil: [{ id: 'g1', nama: 'Bu Ani', peran: 'pembimbing' }],
+    profil: [{ id: 'g1', nama: 'Bu Ani', peran: 'guru' }],
     tempat: [{ id: 't1', nama: 'CV Maju' }],
     siswa: [{ id: 's1', nama: 'Budi', kelas: 'XII RPL', pembimbing_id: 'g1', tempat_id: 't1' }]
   };
@@ -91,18 +91,18 @@ test('periksaForm: pilihan di luar daftar ditolak', () => {
 test('periksaForm: mode ubah melewati isian hanya-buat', () => {
   const r = A.periksaForm(ambil('profil'), { nama: 'Bu Ani' }, 'ubah');
   assert.deepEqual(r.galat, {});
-  assert.deepEqual(Object.keys(r.data).sort(), ['nama', 'prodi']);
+  assert.deepEqual(Object.keys(r.data).sort(), ['nama']);
 });
 test('periksaForm: akun baru butuh nama pengguna sah dan sandi minimal 8', () => {
-  const buruk = A.periksaForm(ambil('profil'), { nomor_induk: 'Budi Santoso', nama: 'B', peran: 'pembimbing', sandi: 'pendek' }, 'buat');
+  const buruk = A.periksaForm(ambil('profil'), { nomor_induk: 'Budi Santoso', nama: 'B', peran: 'guru', sandi: 'pendek' }, 'buat');
   assert.ok(buruk.galat.nomor_induk);
   assert.match(buruk.galat.sandi, /minimal 8/);
   const baik = A.periksaForm(ambil('profil'), { nomor_induk: 'Budi.S', nama: 'Budi', peran: 'admin', sandi: 'abcdefgh' }, 'buat');
   assert.deepEqual(baik.galat, {});
   assert.equal(baik.data.nomor_induk, 'budi.s');
 });
-test('definisiForm: pembimbing murid hanya berisi akun pembimbing, tanpa admin', () => {
-  const d = { ...kosongData, profil: [{ id: 'g1', nama: 'Bu Ani', peran: 'pembimbing' }, { id: 'a1', nama: 'Super', peran: 'admin' }] };
+test('definisiForm: pembimbing murid hanya berisi akun guru, tanpa admin', () => {
+  const d = { ...kosongData, profil: [{ id: 'g1', nama: 'Bu Ani', peran: 'guru' }, { id: 'a1', nama: 'Super', peran: 'admin' }] };
   const f = A.definisiForm('siswa', d).fields.find((x) => x.k === 'pembimbing_id');
   assert.deepEqual(f.opsi, [['g1', 'Bu Ani']]);
 });
@@ -110,10 +110,13 @@ test('definisiForm: tab tanpa formulir (laporan) mengembalikan null', () => {
   assert.equal(A.definisiForm('laporan', kosongData), null);
 });
 test('pesanGalat menerjemahkan galat umum', () => {
-  assert.match(A.pesanGalat({ code: '42501', message: 'x' }), /migrasi-admin\.sql/);
+  assert.match(A.pesanGalat({ code: '42501', message: 'x' }), /masuk sebagai admin/);
   assert.match(A.pesanGalat({ code: '23505', message: 'duplicate key value' }), /sudah ada/);
-  assert.match(A.pesanGalat({ code: 'P0001', message: 'Could not find the function public.admin_buat_akun' }), /migrasi-admin\.sql/);
-  assert.equal(A.pesanGalat({ code: '23503', message: 'Pembimbing ini masih membimbing 3 murid. Pindahkan dulu.' }), 'Pembimbing ini masih membimbing 3 murid. Pindahkan dulu.');
+  assert.equal(A.pesanGalat({ code: '23505', message: 'NIS sudah dipakai murid lain' }), 'NIS sudah dipakai murid lain');
+  assert.match(A.pesanGalat({ code: 'PGRST202', message: 'Could not find the function public.app_akun_buat' }), /skema database/);
+  assert.equal(A.pesanGalat({ code: '23503', message: 'Akun ini masih menjadi wali kelas atau pembimbing; alihkan dulu' }), 'Akun ini masih menjadi wali kelas atau pembimbing; alihkan dulu');
+  assert.equal(A.pesanGalat({ code: '23514', message: 'Pembimbing tidak boleh dikosongkan; pindahkan ke pembimbing lain' }), 'Pembimbing tidak boleh dikosongkan; pindahkan ke pembimbing lain');
+  assert.equal(A.pesanGalat({ code: 'P0002', message: 'Belum ada kelas PKL di tahun ajaran aktif' }), 'Belum ada kelas PKL di tahun ajaran aktif');
   assert.match(A.pesanGalat({ message: 'Tanggal kejadian tidak boleh di masa depan' }), /masa depan/);
   assert.match(A.pesanGalat(new Error('lain')), /belum bisa disimpan/);
 });
@@ -161,8 +164,8 @@ test('progresPembimbing: hanya pembimbing bermurid, yang paling tertinggal lebih
   const d = {
     periode: { maks_kunjungan: 10 },
     profil: [
-      { id: 'g1', nama: 'Bu Ani', peran: 'pembimbing' }, { id: 'g2', nama: 'Pak Budi', peran: 'pembimbing' },
-      { id: 'g3', nama: 'Tanpa Murid', peran: 'pembimbing' }, { id: 'a', nama: 'Admin', peran: 'admin' }
+      { id: 'g1', nama: 'Bu Ani', peran: 'guru' }, { id: 'g2', nama: 'Pak Budi', peran: 'guru' },
+      { id: 'g3', nama: 'Tanpa Murid', peran: 'guru' }, { id: 'a', nama: 'Admin', peran: 'admin' }
     ],
     siswa: [
       { id: 's1', pembimbing_id: 'g1' }, { id: 's2', pembimbing_id: 'g1' },
@@ -181,7 +184,7 @@ test('progresPembimbing: hanya pembimbing bermurid, yang paling tertinggal lebih
   assert.deepEqual([budi.diterjunkan, budi.ditarik, budi.belum], [1, 1, 0]);
 });
 test('progresPembimbing: tanpa tabel periode memakai batas 10', () => {
-  const d = { periode: null, profil: [{ id: 'g', nama: 'X', peran: 'pembimbing' }], siswa: [{ id: 's', pembimbing_id: 'g' }], kunjungan: [] };
+  const d = { periode: null, profil: [{ id: 'g', nama: 'X', peran: 'guru' }], siswa: [{ id: 's', pembimbing_id: 'g' }], kunjungan: [] };
   assert.equal(A.progresPembimbing(d)[0].kapasitas, 10);
 });
 
@@ -200,8 +203,8 @@ test('bandingkan: urutan naik lalu dibalik memberi hasil terbalik', () => {
   assert.deepEqual(data.slice().sort((a, b) => A.bandingkan(a, b, 'desc')), ['33', '10', '2', '1']);
 });
 test('hitungTab dan SARING: jumlah per nilai untuk tab saring', () => {
-  const baris = [{ peran: 'admin' }, { peran: 'pembimbing' }, { peran: 'pembimbing' }];
-  assert.deepEqual(A.hitungTab(baris, A.SARING.profil.ambil), { admin: 1, pembimbing: 2 });
+  const baris = [{ peran: 'admin' }, { peran: 'guru' }, { peran: 'guru' }];
+  assert.deepEqual(A.hitungTab(baris, A.SARING.profil.ambil), { admin: 1, guru: 2 });
   assert.deepEqual(A.hitungTab([{ jenis: 'penarikan' }, {}], A.SARING.kunjungan.ambil), { penarikan: 1, monitoring: 1 });
   for (const id of Object.keys(A.SARING)) assert.ok(A.SARING[id].opsi.length >= 2, id);
 });
@@ -209,7 +212,7 @@ test('hitungTab dan SARING: jumlah per nilai untuk tab saring', () => {
 /* ---------- fitur superadmin: bantuan, pengingat, rekap, riwayat ---------- */
 const dasar = () => ({
   periode: { mulai: '2026-11-23', selesai: '2027-05-23', maks_kunjungan: 10 },
-  profil: [{ id: 'g1', nama: 'Bu Ani, S.Pd.', peran: 'pembimbing' }, { id: 'g2', nama: 'Pak Budi', peran: 'pembimbing' }],
+  profil: [{ id: 'g1', nama: 'Bu Ani, S.Pd.', peran: 'guru' }, { id: 'g2', nama: 'Pak Budi', peran: 'guru' }],
   tempat: [{ id: 't1', nama: 'CV Maju' }, { id: 't2', nama: 'PT Sinar' }],
   siswa: [
     { id: 's1', nama: 'Andi', kelas: 'XII RPL 1', pembimbing_id: 'g1', tempat_id: 't1', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah', bpjs: 'Terdaftar' },
@@ -286,10 +289,10 @@ test('rekapMurid: satu baris per murid urut kelas lalu nama, memuat tanggal dan 
 });
 test('ringkasAudit: tambah, hapus, ganti sandi, dan ubah dengan nama pembimbing/tempat', () => {
   const kon = { profil: { g1: { nama: 'Bu Ani' }, g2: { nama: 'Pak Budi' } }, tempat: { t1: { nama: 'CV Maju' } } };
-  assert.equal(A.ringkasAudit({ aksi: 'INSERT', tabel: 'kunjungan' }, kon), 'Menambah kunjungan');
-  assert.equal(A.ringkasAudit({ aksi: 'DELETE', tabel: 'siswa' }, kon), 'Menghapus murid');
-  assert.equal(A.ringkasAudit({ aksi: 'SANDI', tabel: 'profil' }, kon), 'Kata sandi diganti');
-  const u = A.ringkasAudit({ aksi: 'UPDATE', tabel: 'siswa', perubahan: { pembimbing_id: ['g1', 'g2'], tempat_id: [null, 't1'], buku_jurnal: ['Belum', 'Sudah'] } }, kon);
+  assert.equal(A.ringkasAudit({ aksi: 'INSERT', tabel: 'pkl_kunjungan' }, kon), 'Menambah kunjungan');
+  assert.equal(A.ringkasAudit({ aksi: 'DELETE', tabel: 'murid' }, kon), 'Menghapus murid');
+  assert.equal(A.ringkasAudit({ aksi: 'SANDI', tabel: 'akun' }, kon), 'Kata sandi diganti');
+  const u = A.ringkasAudit({ aksi: 'UPDATE', tabel: 'pkl_penempatan', perubahan: { guru_id: ['g1', 'g2'], tempat_id: [null, 't1'], buku_jurnal: ['Belum', 'Sudah'] } }, kon);
   assert.match(u, /Pembimbing: Bu Ani → Pak Budi/);
   assert.match(u, /Tempat PKL: \(kosong\) → CV Maju/);
   assert.match(u, /Jurnal: Belum → Sudah/);
@@ -351,34 +354,95 @@ test('ringkasAdmin menghitung DUDI yang belum lengkap sebagai perlu ditindaklanj
   assert.equal(r[2], true);
 });
 
-test('daftarWalas: semua kelas dari murid + kelas lama yang masih punya wali, urut alami', () => {
-  const r = A.daftarWalas({
-    siswa: [{ kelas: 'XII RPL 2' }, { kelas: 'XII RPL 10' }, { kelas: 'XII RPL 2' }, { kelas: null }, { kelas: '  ' }],
-    walas: [{ kelas: 'XII RPL 2', wali_id: 'g1' }, { kelas: 'XI LAMA', wali_id: 'g2' }]
-  });
-  assert.deepEqual(r, [
-    { kelas: 'XI LAMA', jumlah: 0, wali_id: 'g2', varian: ['XI LAMA'] },
-    { kelas: 'XII RPL 2', jumlah: 2, wali_id: 'g1', varian: ['XII RPL 2'] },
-    { kelas: 'XII RPL 10', jumlah: 1, wali_id: '', varian: [] }
+/* ---------- skema terpadu: data, kelas, pengaturan ---------- */
+const mentah = () => ({
+  tahun: [{ id: 'ta', nama: '2026/2027' }],
+  akun: [{ id: 'g1', nama: 'Bu Ani', peran: 'guru' }, { id: 'a1', nama: 'Super', peran: 'admin' }],
+  kelas: [
+    { id: 'k1', nama: 'XII RPL 1', jurusan: 'RPL', wali_id: 'g1', program_kelas: [{ aktif: true, program: { kode: 'pkl' } }] },
+    { id: 'k2', nama: 'X RPL 1', jurusan: 'RPL', wali_id: null, program_kelas: [] }
+  ],
+  penempatan: [{ id: 'p1', murid_id: 'm1', kelas_id: 'k1', guru_id: 'g1', tempat_id: null, keanggotaan_kelas: { murid: { id: 'm1', nama: 'Budi' }, kelas: { id: 'k1', nama: 'XII RPL 1', jurusan: 'RPL' } } }],
+  anggota: [
+    { murid_id: 'm1', kelas_id: 'k1', murid: { id: 'm1', nama: 'Budi' }, kelas: { id: 'k1', nama: 'XII RPL 1', jurusan: 'RPL' } },
+    { murid_id: 'm2', kelas_id: 'k1', murid: { id: 'm2', nama: 'Citra' }, kelas: { id: 'k1', nama: 'XII RPL 1', jurusan: 'RPL' } },
+    { murid_id: 'm3', kelas_id: 'k2', murid: { id: 'm3', nama: 'Kelas Sepuluh' }, kelas: { id: 'k2', nama: 'X RPL 1', jurusan: 'RPL' } }
+  ],
+  tempat: [],
+  kunjungan: [{ id: 'v1', penempatan_id: 'p1', guru_id: 'g1', tanggal: '2026-12-01', jenis: 'penerjunan' }, { id: 'lama', penempatan_id: 'tahun-lalu', guru_id: 'g1' }],
+  kejadian: [],
+  programKelas: [{ kelas_id: 'k1', mulai: '2026-11-01', selesai: '2027-05-01', pengaturan: { maks_kunjungan: 6 } }],
+  jadwal: [], riwayat: [], tautan: []
+});
+
+test('susunData: murid tahun aktif, termasuk yang belum punya pembimbing; hanya kelas PKL', () => {
+  const d = A.susunData(mentah());
+  assert.deepEqual(d.siswa.map((s) => [s.id, s.nama, s.pembimbing_id]), [['p1', 'Budi', 'g1'], ['m2', 'Citra', null]]);
+  assert.deepEqual(d.kelas.map((k) => [k.id, k.pkl]), [['k1', true], ['k2', false]]);
+  assert.deepEqual(d.kunjungan.map((k) => [k.id, k.siswa_id]), [['v1', 'p1']]);
+  assert.equal(d.periode.maks_kunjungan, 6);
+  assert.equal(d.periodeKelas.k1.maks_kunjungan, 6);
+});
+
+test('murid tanpa pembimbing: terhitung di ringkasan, tidak bisa dipilih di form kunjungan dan kejadian', () => {
+  const d = A.susunData(mentah());
+  assert.equal(A.ringkasAdmin(d).find((x) => x[0] === 'Murid belum ada pembimbing')[1], 1);
+  for (const id of ['kunjungan', 'kejadian']) {
+    assert.deepEqual(A.definisiForm(id, d).fields.find((f) => f.k === 'siswa_id').opsi, [['p1', 'Budi (XII RPL 1)']], id);
+  }
+});
+
+test('form Murid: kelas dipilih dari kelas PKL dan wajib; pembimbing opsional', () => {
+  const fields = A.definisiForm('siswa', A.susunData(mentah())).fields;
+  const kelas = fields.find((f) => f.k === 'kelas_id');
+  assert.equal(kelas.wajib, true);
+  assert.deepEqual(kelas.opsi, [['k1', 'XII RPL 1']]);
+  assert.equal(fields.find((f) => f.k === 'pembimbing_id').wajib, undefined);
+  assert.ok(fields.some((f) => f.k === 'nis'));
+});
+
+test('argumenMurid: argumen pkl_murid_simpan; murid baru tanpa id', () => {
+  const a = A.argumenMurid({ nama: 'Citra', nis: null, prodi: 'RPL', kelas_id: 'k1', pembimbing_id: null, tempat_id: null, mou: 'Belum' }, null);
+  assert.deepEqual([a.p_murid_id, a.p_nama, a.p_jurusan, a.p_kelas_id, a.p_guru], [null, 'Citra', 'RPL', 'k1', null]);
+  assert.equal(a.p_kontrol.mou, 'Belum');
+  assert.equal(a.p_kontrol.ba, '');
+  assert.equal(A.argumenMurid({ nama: 'x', kelas_id: 'k1' }, { id: 'p1', murid_id: 'm1' }).p_murid_id, 'm1');
+});
+
+test('definisiTab: tanpa tab laporan; label riwayat memakai nama tabel baru', () => {
+  assert.equal(A.definisiTab().some((t) => t.id === 'laporan'), false);
+  const tab = A.definisiTab().find((t) => t.id === 'riwayat');
+  assert.equal(tab.kolom[3][1]({ tabel: 'pkl_penempatan' }), 'Penempatan');
+});
+
+test('aturan per kelas dipakai rekap: batas kunjungan murid mengikuti kelasnya', () => {
+  const d = A.susunData(mentah());
+  assert.equal(A.rekapMurid(d).baris[0][8], '1/6');
+});
+
+test('daftarWalas: kelas tahun aktif dengan jumlah murid dan wali, urut alami', () => {
+  assert.deepEqual(A.daftarWalas(A.susunData(mentah())), [
+    { kelas_id: 'k2', kelas: 'X RPL 1', jurusan: 'RPL', jumlah: 0, wali_id: '' },
+    { kelas_id: 'k1', kelas: 'XII RPL 1', jurusan: 'RPL', jumlah: 2, wali_id: 'g1' }
   ]);
   assert.deepEqual(A.daftarWalas({}), []);
 });
-test('tab Wali kelas ada di definisi tab admin', () => {
-  assert.ok(A.definisiTab().some((t) => t.id === 'walas' && t.judul === 'Wali kelas'));
+
+test('tab Kelas ada di definisi tab admin', () => {
+  assert.ok(A.definisiTab().some((t) => t.id === 'walas' && t.judul === 'Kelas'));
 });
 
-test('daftarWalas: penulisan kelas beda spasi/huruf besar-kecil dianggap satu kelas (seperti di database)', () => {
-  const r = A.daftarWalas({
-    siswa: [{ kelas: 'XII RPL 1' }, { kelas: 'XII RPL 1' }, { kelas: 'xii  rpl 1 ' }, { kelas: 'XII DKV 1' }],
-    walas: [{ kelas: 'xii rpl 1', wali_id: 'g9' }]
-  });
-  assert.deepEqual(r.map((x) => [x.kelas, x.jumlah, x.wali_id]), [['XII DKV 1', 1, ''], ['XII RPL 1', 3, 'g9']]);
-  assert.deepEqual(r[1].varian, ['xii rpl 1'], 'tulisan tersimpan dicatat agar bisa disatukan saat disimpan');
+test('argumenPengaturan: kelas kosong = semua; jadwal kosong tidak dikirim', () => {
+  const a = A.argumenPengaturan({ kelas_id: '', mulai: '2026-11-01', selesai: '2027-05-01', maks: 8, jadwal: { jadwal_penerjunan_mulai: null, jadwal_penerjunan_selesai: '', jadwal_penarikan_mulai: '2027-04-01', jadwal_penarikan_selesai: '2027-04-10' }, monitoring: [] });
+  assert.equal(a.p_kelas_id, null);
+  assert.deepEqual(a.p_jadwal, { jadwal_penarikan_mulai: '2027-04-01', jadwal_penarikan_selesai: '2027-04-10' });
+  assert.equal(a.p_maks, 8);
+  assert.equal(A.argumenPengaturan({ kelas_id: 'k1', jadwal: {} }).p_kelas_id, 'k1');
 });
 
-test('daftarWalas: dua penetapan untuk satu kelas (tulisan berbeda) tampil sebagai satu baris', () => {
-  const r = A.daftarWalas({ siswa: [{ kelas: 'K 1' }], walas: [{ kelas: 'K 1', wali_id: 'g1' }, { kelas: 'k  1', wali_id: 'g2' }] });
-  assert.equal(r.length, 1);
-  assert.equal(r[0].wali_id, 'g1');
-  assert.deepEqual(r[0].varian, ['K 1', 'k  1']);
+test('periodeBeda: true hanya bila antar kelas ada yang berbeda', () => {
+  const p = { mulai: 'a', selesai: 'b', maks_kunjungan: 10 };
+  assert.equal(A.periodeBeda({}), false);
+  assert.equal(A.periodeBeda({ k1: p, k2: Object.assign({}, p) }), false);
+  assert.equal(A.periodeBeda({ k1: p, k2: Object.assign({}, p, { maks_kunjungan: 6 }) }), true);
 });

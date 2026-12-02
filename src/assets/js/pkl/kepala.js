@@ -55,11 +55,11 @@
     return [
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
       { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'bantuan'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'dudi')] },
-      { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Wali kelas', 'walas'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
+      { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Kelas', 'walas'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
       { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'rekap'), d('ekspor', 'Ekspor PDF', 'ekspor'), d('riwayat', 'Riwayat perubahan', 'riwayat')] },
       { judul: 'Data layanan', item: [
         d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'siswa'), d('tempat', 'Tempat PKL', 'tempat'),
-        d('kunjungan', 'Kunjungan', 'kunjungan'), d('kejadian', 'Kejadian', 'kejadian'), d('laporan', 'Laporan siswa', 'laporan')
+        d('kunjungan', 'Kunjungan', 'kunjungan'), d('kejadian', 'Kejadian', 'kejadian')
       ] }
     ];
   }

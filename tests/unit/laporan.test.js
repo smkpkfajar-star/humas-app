@@ -6,8 +6,8 @@ const L = require('../../src/assets/js/pkl/laporan.js');
 const d = {
   profil: [
     { id: 'a1', nama: 'Super Admin', peran: 'admin' },
-    { id: 'g1', nama: 'Sumirah, S.Pd.', peran: 'pembimbing' },
-    { id: 'g2', nama: 'Pak Budi', peran: 'pembimbing' }
+    { id: 'g1', nama: 'Sumirah, S.Pd.', peran: 'guru' },
+    { id: 'g2', nama: 'Pak Budi', peran: 'guru' }
   ],
   tempat: [
     { id: 't1', nama: 'CV Maju', alamat: 'Jl. Kenanga 1', kontak: '081234567890', pendamping: 'Pak Joko' },
@@ -15,11 +15,11 @@ const d = {
     { id: 't3', nama: 'Bengkel Z', alamat: 'Jl. Z', kontak: '0274 123456', pendamping: 'Bu Y', jabatan_pendamping: 'Kepala bengkel' }
   ],
   siswa: [
-    { id: 's1', nama: 'Andi', kelas: 'XII RPL 1', pembimbing_id: 'g1', tempat_id: 't1', status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah', bpjs: 'Terdaftar', kendala: null },
-    { id: 's2', nama: 'Citra', kelas: 'XII RPL 2', pembimbing_id: 'g1', tempat_id: 't1', status_pkl: null, buku_jurnal: 'Belum', mou: 'Belum', ba: 'Belum', bpjs: 'Belum terdaftar', kendala: 'Jarak jauh' },
-    { id: 's3', nama: 'Dewi', kelas: 'XII DKV 1', pembimbing_id: 'g1', tempat_id: 't2', status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Belum', ba: 'Belum', bpjs: 'Terdaftar', kendala: null },
-    { id: 's4', nama: 'Eko', kelas: 'XII TKR 1', pembimbing_id: 'g2', tempat_id: 't3', status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah', bpjs: 'Terdaftar', kendala: null },
-    { id: 's5', nama: 'Fani', kelas: 'XII TKR 2', pembimbing_id: 'g2', tempat_id: null, status_pkl: null, buku_jurnal: null, mou: null, ba: null, bpjs: null, kendala: null }
+    { id: 's1', nama: 'Andi', kelas: 'XII RPL 1', kelas_id: 'k1', pembimbing_id: 'g1', tempat_id: 't1', status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah', bpjs: 'Terdaftar', kendala: null },
+    { id: 's2', nama: 'Citra', kelas: 'XII RPL 2', kelas_id: 'k2', pembimbing_id: 'g1', tempat_id: 't1', status_pkl: null, buku_jurnal: 'Belum', mou: 'Belum', ba: 'Belum', bpjs: 'Belum terdaftar', kendala: 'Jarak jauh' },
+    { id: 's3', nama: 'Dewi', kelas: 'XII DKV 1', kelas_id: 'k3', pembimbing_id: 'g1', tempat_id: 't2', status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Belum', ba: 'Belum', bpjs: 'Terdaftar', kendala: null },
+    { id: 's4', nama: 'Eko', kelas: 'XII TKR 1', kelas_id: 'k4', pembimbing_id: 'g2', tempat_id: 't3', status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah', bpjs: 'Terdaftar', kendala: null },
+    { id: 's5', nama: 'Fani', kelas: 'XII TKR 2', kelas_id: 'k5', pembimbing_id: 'g2', tempat_id: null, status_pkl: null, buku_jurnal: null, mou: null, ba: null, bpjs: null, kendala: null }
   ],
   kunjungan: [
     { id: 'k1', siswa_id: 's1', jenis: 'penerjunan', tanggal: '2026-11-23' },
@@ -33,8 +33,7 @@ const d = {
     { id: 'j1', siswa_id: 's2', pembimbing_id: 'g1', tanggal: '2026-12-02', kejadian: 'Sakit', tindakan: 'Izin', butuh_bantuan: true, status: 'Proses', tanggapan_panitia: '' },
     { id: 'j2', siswa_id: 's1', pembimbing_id: 'g1', tanggal: '2026-12-09', kejadian: 'Terlambat', tindakan: '', butuh_bantuan: false, status: 'Selesai', tanggapan_panitia: 'Ok' }
   ],
-  walas: [{ kelas: 'XII RPL 1', wali_id: 'g2' }],
-  walasAda: true,
+  kelas: [{ id: 'k1', nama: 'XII RPL 1', wali_id: 'g2', pkl: true }, { id: 'k2', nama: 'XII RPL 2', wali_id: null, pkl: true }, { id: 'k3', nama: 'XII DKV 1', wali_id: null, pkl: true }, { id: 'k4', nama: 'XII TKR 1', wali_id: null, pkl: true }, { id: 'k5', nama: 'XII TKR 2', wali_id: null, pkl: true }],
   periode: { mulai: '2026-11-23', selesai: '2027-05-23', maks_kunjungan: 10 }
 };
 const opsi = { hariIni: '2026-12-20' };
@@ -128,17 +127,6 @@ test('wali kelas: penetapan, murid, pembimbing per kelas, dan kelas tanpa wali',
   assert.deepEqual(dok.bagian[0].kartu.map((k) => k[1]), [5, '1 (20%)', 4]);
 });
 
-test('wali kelas: nama kelas penetapan beda spasi/huruf besar-kecil tetap cocok dengan murid', () => {
-  const dok = sus('walas', Object.assign({}, d, { walas: [{ kelas: ' xii  rpl 1', wali_id: 'g2' }] }));
-  const [perKelas] = tabelDari(dok);
-  assert.equal(perKelas.baris.find((b) => /rpl 1/i.test(b[0]))[1], '1');
-  assert.ok(perKelas.baris.find((b) => /rpl 1/i.test(b[0]))[3].includes('Sumirah'));
-});
-
-test('wali kelas: migrasi belum dijalankan -> catatan, bukan galat', () => {
-  const dok = sus('walas', Object.assign({}, d, { walasAda: false, walas: [] }));
-  assert.match(dok.bagian[0].kosong, /migrasi-walas\.sql/);
-});
 
 test('belum dikunjungi: hanya yang melewati batas, murid ditarik dikecualikan, diurut dari terlama', () => {
   const dok = sus('pengingat', d, { hariIni: '2027-01-20' });
@@ -197,7 +185,7 @@ test('paket lengkap memuat semua laporan sesuai urutan', () => {
 });
 
 test('data kosong tidak membuat galat: tiap laporan memberi pesan "belum ada data"', () => {
-  const kosong = { profil: [], siswa: [], tempat: [], kunjungan: [], kejadian: [], walas: [], walasAda: true, periode: null };
+  const kosong = { profil: [], siswa: [], tempat: [], kunjungan: [], kejadian: [], kelas: [], periode: null };
   for (const id of L.URUTAN_PAKET) {
     const dok = L.susun(id, kosong, opsi);
     assert.ok(dok.bagian.length > 0, id);

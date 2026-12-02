@@ -70,8 +70,9 @@
     d.profil.forEach(function (p) { profil[p.id] = p; });
     d.tempat.forEach(function (t) { tempat[t.id] = t; });
     d.kunjungan.forEach(function (k) { (perSiswa[k.siswa_id] = perSiswa[k.siswa_id] || []).push(k); });
-    var maks = (d.periode && d.periode.maks_kunjungan) || 10;
+    var maksKelas = function (m) { var p = (d.periodeKelas || {})[m.kelas_id] || d.periode; return (p && p.maks_kunjungan) || 10; };
     return d.siswa.map(function (m) {
+      var maks = maksKelas(m);
       var ks = perSiswa[m.id] || [];
       var tanggal = function (jenis) {
         return ks.filter(function (k) { return (k.jenis || 'monitoring') === jenis; }).map(function (k) { return String(k.tanggal).slice(0, 10); }).sort();
@@ -212,9 +213,6 @@
   }
 
   function susunWalas(d, opsi) {
-    if (d.walasAda === false) {
-      return dokumen('walas', 'Wali Kelas dan Penugasan Pembimbing', 'portrait', d, opsi, [{ kosong: 'Fitur wali kelas belum diaktifkan di database (migrasi-walas.sql belum dijalankan).' }]);
-    }
     var daftar = A.daftarWalas(d);
     var profil = {};
     d.profil.forEach(function (p) { profil[p.id] = p; });
@@ -231,7 +229,7 @@
     var kelasWali = {};
     daftar.forEach(function (b) { if (b.wali_id) (kelasWali[b.wali_id] = kelasWali[b.wali_id] || []).push(b.kelas); });
     var idPembimbing = {};
-    d.profil.filter(function (p) { return p.peran === 'pembimbing'; }).forEach(function (p) { idPembimbing[p.nama] = p.id; });
+    d.profil.filter(function (p) { return p.peran === 'guru'; }).forEach(function (p) { idPembimbing[p.nama] = p.id; });
     var bagian = [
       { kartu: [['Kelas', daftar.length], ['Sudah punya wali kelas', punya + ' (' + persen(punya, daftar.length) + ')'], ['Belum punya wali kelas', daftar.length - punya, daftar.length - punya > 0]] },
       {
