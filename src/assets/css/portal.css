@@ -2518,3 +2518,67 @@ body.panel-aktif .panel__isi #isi-halaman, body.panel-aktif .panel__isi .memuat_
 body.panel-aktif .panel__isi > main > .form-error, body.panel-aktif .panel__isi > main > .notice, body.panel-aktif .panel__isi > main > .kabar { max-width: none; }
 body.panel-aktif .panel__isi #isi-halaman { width: 100%; }
 body.panel-aktif .panel__isi .banner .admin-sub { max-width: 80ch; }
+
+/* ==========================================================================
+   Halaman masuk bergaya panel admin (body.login-page.panel-aktif) — dipakai /KI/masuk/.
+   Mengikuti tema panel admin di atas: kanvas putih/abu muda, teks arang, garis tipis, tombol hitam
+   persegi bersudut kecil, font Geist, fokus merah muda. Tanpa gradasi warna layanan.
+   Hanya berlaku bila body memakai kedua kelas; halaman masuk lain tidak berubah.
+   ========================================================================== */
+body.login-page.panel-aktif { background: var(--bg); }
+body.login-page.panel-aktif .login__aside {
+  background: #FAFAFA; color: var(--text); border-bottom: 1px solid var(--border);
+}
+body.login-page.panel-aktif .login__aside::before, body.login-page.panel-aktif .login__aside::after { display: none; }
+body.login-page.panel-aktif .login__brand img { border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+body.login-page.panel-aktif .login__brand span { color: var(--text-2); }
+body.login-page.panel-aktif .login__brand strong { color: var(--text); font-weight: 600; letter-spacing: -.01em; }
+body.login-page.panel-aktif .login__back {
+  background: #fff; color: var(--text); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--garis-tombol);
+}
+body.login-page.panel-aktif .login__back:hover { background: #F5F5F5; }
+body.login-page.panel-aktif .login__back:focus-visible, body.login-page.panel-aktif .login__brand:focus-visible { outline: 2px solid #EC4899; }
+body.login-page.panel-aktif .login__tag {
+  padding: 0; background: transparent; border-radius: 0; color: var(--text-2);
+  font-family: "Geist Mono", ui-monospace, monospace; font-size: .71875rem; font-weight: 500; letter-spacing: .08em;
+}
+body.login-page.panel-aktif .login__headline { font-weight: 600; letter-spacing: -.025em; }
+body.login-page.panel-aktif .login__lead { color: var(--text-2); opacity: 1; }
+body.login-page.panel-aktif .login__art { filter: none; }
+body.login-page.panel-aktif .login-chip {
+  background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: none; color: var(--text);
+}
+body.login-page.panel-aktif .login-chip__icon { background: #F5F5F5; color: var(--text); border-radius: 6px; }
+body.login-page.panel-aktif .login__credit { color: var(--text-2); opacity: 1; }
+
+body.login-page.panel-aktif .login__main { background: #fff; box-shadow: none; border-top: 1px solid var(--border); }
+body.login-page.panel-aktif .login__title { font-weight: 600; letter-spacing: -.025em; }
+body.login-page.panel-aktif .login__sub, body.login-page.panel-aktif .login__foot { color: var(--text-2); }
+
+body.login-page.panel-aktif .seg { border-radius: 8px; background: #F5F5F5; box-shadow: inset 0 0 0 1px var(--border); }
+body.login-page.panel-aktif .seg__opt span { border-radius: 6px; font-weight: 500; font-size: .90625rem; }
+body.login-page.panel-aktif .seg__opt input:checked + span { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--garis-tombol); }
+body.login-page.panel-aktif .seg__opt input:focus-visible + span { outline: 2px solid #EC4899; }
+
+body.login-page.panel-aktif .field__control > svg { color: #737373; }
+body.login-page.panel-aktif .field__input { background: #fff; }
+body.login-page.panel-aktif .field__input::placeholder { color: #A3A3A3; }
+body.login-page.panel-aktif .field__input:focus { background: #fff; }
+body.login-page.panel-aktif .field.is-invalid .field__input { border-color: var(--bahaya); }
+body.login-page.panel-aktif .btn-primary { font-weight: 500; }
+body.login-page.panel-aktif .demo-note { border-radius: 8px; }
+body.login-page.panel-aktif .form-error { border-radius: 8px; }
+
+/* Pop up berhasil masuk: monokrom */
+body.login-page.panel-aktif .sukses__card { border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
+body.login-page.panel-aktif .sukses__cincin { border-color: #171717; }
+body.login-page.panel-aktif .sukses__percik i { background: #171717; }
+body.login-page.panel-aktif .sukses__percik i:nth-child(even) { background: #EC4899; }
+body.login-page.panel-aktif .sukses__peran { border-radius: 4px; background: #F5F5F5; color: var(--text-2); }
+body.login-page.panel-aktif .sukses__bar span { background: #171717; }
+body.login-page.panel-aktif .sukses__btn { border-radius: 6px; }
+
+@media (min-width: 900px) {
+  body.login-page.panel-aktif .login__aside { border-bottom: 0; border-right: 1px solid var(--border); }
+  body.login-page.panel-aktif .login__main { border-top: 0; }
+}
