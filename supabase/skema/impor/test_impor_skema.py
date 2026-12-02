@@ -157,8 +157,8 @@ class Uji(unittest.TestCase):
         self.assertIn('if exists (select 1 from public.pkl_penempatan', sql)
         self.assertIn('on conflict', sql)
         # $$ berpasangan, satu blok do per langkah, tabel sementara dibuang
-        self.assertEqual(sql.count('do $$'), 6)
-        self.assertEqual(sql.count('end $$;'), 6)
+        self.assertEqual(sql.count('do $$'), 7)
+        self.assertEqual(sql.count('end $$;'), 7)
         self.assertEqual(sql.count('$$') % 2, 0)
         for t in ('_t_tahun', '_t_akun', '_t_kelas', '_t_murid', '_t_penempatan', '_laporan'):
             self.assertIn('drop table if exists %s;' % t, sql.split('do $$')[-1])
@@ -240,6 +240,24 @@ class Uji(unittest.TestCase):
         if os.path.isdir(bawaan):
             _, galat = I.validasi(I.baca_lembar(bawaan))
             self.assertEqual(galat, [])
+
+    def test_templat_memuat_akun_admin(self):
+        admin = [r for r in I.TEMPLAT['Akun'][1:] if r[2] == 'admin']
+        self.assertEqual(len(admin), 1, I.TEMPLAT['Akun'])
+        self.assertEqual(admin[0][0], 'admin.humas')
+        self.assertEqual(admin[0][3], '')  # sandi kosong -> acak
+        with open(os.path.join(AKAR, 'templat', 'Akun.csv'), encoding='utf-8-sig', newline='') as f:
+            self.assertIn(['admin.humas', admin[0][1], 'admin', ''], list(csv.reader(f)))
+
+    def test_sql_peringatan_bila_tanpa_admin(self):
+        data, _ = I.validasi(lembar_dasar())
+        sql = I.buat_sql(data)
+        blok = sql[sql.index('-- 7.'):sql.index('create temp table _laporan_akhir')]
+        self.assertIn('do $$', blok)
+        self.assertIn("if not exists (select 1 from public.akun a where a.peran = 'admin') then", blok)
+        self.assertIn("'peringatan'", blok)
+        self.assertIn('akun admin', blok)
+        self.assertLess(sql.index('-- 6.'), sql.index('-- 7.'))
 
     def test_baca_folder_csv_titik_koma_dan_alias(self):
         with tempfile.TemporaryDirectory() as d:

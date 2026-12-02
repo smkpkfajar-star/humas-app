@@ -5,7 +5,8 @@
 -- Isi   : jejak_audit + pemicu app_catat_jejak (jejak_<tabel>),
 --         app_akun_buat / app_akun_ganti_sandi / app_akun_hapus,
 --         pkl_progres, pkl_tabel_kontrol,
---         pkl_boleh_kelola_tempat, pkl_tautan_buat, pkl_tautan_cabut,
+--         pkl_boleh_kelola_tempat (+ policy baca guru pkl_tempat_tautan_guru_baca),
+--         pkl_tautan_buat, pkl_tautan_cabut,
 --         pkl_dudi_ambil, pkl_dudi_isi (halaman publik DUDI bertoken).
 -- Urutan: JALANKAN TERAKHIR, SETELAH 03-pkl.sql.
 -- Aman dijalankan berulang di Supabase SQL Editor (sebagai postgres).
@@ -361,8 +362,8 @@ as $$
   order by k.nama, m.nama
 $$;
 
--- Tabel kontrol (bergaya spreadsheet): hanya kolom kontrol penempatan.
--- Admin: semua; guru: hanya penempatan yang ia bimbing.
+-- Tabel kontrol (bergaya spreadsheet): hanya kolom kontrol penempatan di tahun
+-- ajaran aktif. Admin: semua; guru: hanya penempatan yang ia bimbing.
 create or replace function public.pkl_tabel_kontrol()
 returns table (
   id uuid, nama text, kelas text, jurusan text,
@@ -384,6 +385,7 @@ as $$
   from public.pkl_penempatan x
   join public.murid m on m.id = x.murid_id
   join public.kelas k on k.id = x.kelas_id
+  join public.tahun_ajaran ta on ta.id = k.tahun_ajaran_id and ta.aktif
   left join public.akun g on g.id = x.guru_id
   left join public.pkl_tempat t on t.id = x.tempat_id
   where public.app_peran() = 'admin'
@@ -417,6 +419,16 @@ as $$
       or (public.app_peran() = 'guru'
           and exists (select 1 from public.pkl_penempatan x where x.tempat_id = p_tempat and x.guru_id = auth.uid()))
 $$;
+
+-- pkl_tempat_tautan: selain admin (pkl_tempat_tautan_admin di 03-pkl), guru yang boleh
+-- mengelola tempat itu boleh membaca tautannya (status, kedaluwarsa). Dibuat di sini
+-- karena memakai pkl_boleh_kelola_tempat. Menulis tetap lewat pkl_tautan_buat/cabut.
+grant select on public.pkl_tempat_tautan to authenticated;
+
+drop policy if exists pkl_tempat_tautan_guru_baca on public.pkl_tempat_tautan;
+create policy pkl_tempat_tautan_guru_baca on public.pkl_tempat_tautan
+  for select to authenticated
+  using (public.pkl_boleh_kelola_tempat(tempat_id));
 
 create or replace function public.pkl_tautan_buat(p_tempat uuid, p_hari int default 14)
 returns table (token text, kedaluwarsa timestamptz)

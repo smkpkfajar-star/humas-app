@@ -46,6 +46,10 @@ Skrip tidak terhubung ke database dan tidak butuh `service_role`.
 | Murid | `nis` (boleh kosong), `nama`, `jurusan`, `kelas`, `akun` (nomor_induk akun siswa), `tahun_ajaran` (opsional) |
 | Penempatan | `nis_atau_nama`, `kelas`, `guru` (nomor_induk guru), `tempat`, `mulai`, `selesai`, `tahun_ajaran` (opsional) |
 
+- **Lembar Akun wajib memuat minimal satu akun admin saat pemasangan pertama** (peran `admin`,
+  contoh `admin.humas` di templat). Impor adalah satu-satunya jalan membuat admin pertama:
+  `app_akun_buat` hanya bisa dipanggil admin. Laporan impor memberi `peringatan` bila setelah impor
+  database belum punya akun admin.
 - Lembar yang tidak ada dianggap kosong, tetapi rujukan tetap diperiksa (wali/guru/akun harus ada
   di lembar Akun dengan peran yang benar; kelas harus ada di lembar Kelas). `tahun_ajaran` di Murid
   atau Penempatan hanya perlu bila nama kelas yang sama ada di beberapa tahun ajaran.

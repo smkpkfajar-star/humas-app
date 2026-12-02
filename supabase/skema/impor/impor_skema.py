@@ -11,8 +11,10 @@ Pemakaian:
 
 Lembar (semua boleh tidak ada / kosong; rujukan antarlembar tetap diperiksa):
     Akun       nomor_induk, nama, peran (admin/guru/siswa; kosong = siswa),
-               sandi (kosong = acak 10 karakter; minimal 8 bila diisi)
-    Kelas      tahun_ajaran (2026/2027), nama, tingkat (10/11/12), jurusan, wali (nomor_induk guru)
+               sandi (kosong = acak 10 karakter; minimal 8 bila diisi).
+               Saat pemasangan pertama lembar Akun wajib memuat minimal satu akun admin
+               (laporan impor memberi 'peringatan' bila database belum punya admin).
+    Kelas     tahun_ajaran (2026/2027), nama, tingkat (10/11/12), jurusan, wali (nomor_induk guru)
     Murid      nis (boleh kosong), nama, jurusan, kelas, akun (nomor_induk akun siswa), tahun_ajaran (opsional)
     Penempatan nis_atau_nama, kelas, guru (nomor_induk guru), tempat, mulai, selesai, tahun_ajaran (opsional)
 
@@ -686,6 +688,17 @@ begin
   end loop;
 end $$;
 
+-- 7. Pemeriksaan akhir: harus ada minimal satu akun admin di database (akun admin pertama
+--    hanya bisa dibuat lewat impor ini; app_akun_buat butuh admin yang sudah ada).
+do $$
+begin
+  if not exists (select 1 from public.akun a where a.peran = 'admin') then
+    insert into _laporan (no_langkah, langkah, status, detail)
+    values (8, 'akun', 'peringatan',
+            'belum ada akun admin di database: tambahkan baris peran admin di lembar Akun lalu impor ulang');
+  end if;
+end $$;
+
 -- Laporan akhir: ringkasan per langkah/status, lalu rincian semua yang BUKAN 'dibuat'.
 create temp table _laporan_akhir as
 select 0 as bagian, 0 as no_langkah, 0 as urutan, 'impor'::text as langkah, 'selesai'::text as status,
@@ -768,6 +781,7 @@ def tulis_daftar_sandi(path, data):
 
 TEMPLAT = {
     'Akun': [['nomor_induk', 'nama', 'peran', 'sandi'],
+             ['admin.humas', 'Admin Humas Contoh', 'admin', ''],
              ['guru.contoh', 'Guru Contoh S.Pd.', 'guru', ''],
              ['2627001', 'Siswa Contoh Satu', 'siswa', '']],
     'Kelas': [['tahun_ajaran', 'nama', 'tingkat', 'jurusan', 'wali'],

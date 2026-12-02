@@ -19,10 +19,15 @@
 -- "Konfirmasi hapus belum diberikan" sebelum menyentuh apa pun.
 --
 -- Cara memberi konfirmasi (PEMILIK mengetik sendiri baris ini dengan sengaja di SQL
--- Editor, pada tab/sesi yang sama, tepat di atas isi berkas ini; baris itu SENGAJA tidak
--- ditulis sebagai perintah di berkas ini):
+-- Editor, tepat di atas isi berkas ini; baris itu SENGAJA tidak ditulis sebagai perintah
+-- di berkas ini):
 --
---   select set_config('app.konfirmasi_hapus', 'YA-HAPUS-SKEMA-LAMA', false);
+--   select set_config('app.konfirmasi_hapus', 'YA-HAPUS-SKEMA-LAMA', true);
+--
+-- Konfirmasi itu hanya berlaku di transaksi yang sama (argumen ketiga true), jadi baris
+-- itu dan isi berkas ini harus dijalankan BERSAMA dalam satu kali Run. Bila baris itu
+-- dijalankan terpisah, konfirmasinya sudah hilang dan berkas ini berhenti tanpa
+-- menghapus apa pun (gagal tertutup); konfirmasi juga tidak tertinggal di sesi.
 --
 -- Jalankan sebagai postgres di Supabase SQL Editor. Semua penghapusan ada di dalam satu
 -- blok do; pernyataan pertamanya memeriksa konfirmasi. Bila ada galat di tengah, seluruh
@@ -41,7 +46,7 @@ begin
   -- Pernyataan pertama: konfirmasi pemilik. Tanpa ini tidak ada yang dihapus.
   if coalesce(current_setting('app.konfirmasi_hapus', true), '') <> 'YA-HAPUS-SKEMA-LAMA' then
     raise exception 'Konfirmasi hapus belum diberikan'
-      using hint = 'Baca supabase/skema/PERALIHAN.md. Pemilik mengetik sendiri set_config konfirmasi pada sesi yang sama.';
+      using hint = 'Baca supabase/skema/PERALIHAN.md. Pemilik mengetik sendiri set_config konfirmasi dan menjalankannya bersama berkas ini dalam satu Run.';
   end if;
 
   -- Pengaman tambahan: skema baru harus sudah terpasang.

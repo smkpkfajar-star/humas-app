@@ -13,7 +13,7 @@ const INVENTARIS = {
   },
   '02-program.sql': {
     tabel: ['program', 'program_kelas', 'program_bawaan_tingkat', 'kehadiran_program'],
-    fungsi: ['terapkan_program_bawaan', 'jaga_program_kelas', 'jaga_kehadiran_program']
+    fungsi: ['terapkan_program_bawaan', 'jaga_program_kelas', 'jaga_kehadiran_program', 'app_wali_program_murid']
   },
   '03-pkl.sql': {
     tabel: ['pkl_tempat', 'pkl_tempat_tautan', 'pkl_penempatan', 'pkl_kunjungan', 'pkl_jadwal', 'pkl_kejadian', 'pkl_laporan', 'pkl_catatan'],
@@ -387,7 +387,9 @@ test('99-hapus: seluruh isi satu blok do yang diawali pemeriksaan konfirmasi', (
 test('99-hapus: konfirmasi tidak di-set di dalam berkas (hanya di komentar)', () => {
   const mentah = bacaHapus();
   assert.doesNotMatch(bersih(mentah), /set_config\s*\(\s*'app\.konfirmasi_hapus'/i);
-  assert.match(mentah, /--.*set_config\('app\.konfirmasi_hapus',\s*'YA-HAPUS-SKEMA-LAMA',\s*false\)/);
+  assert.match(mentah, /--.*set_config\('app\.konfirmasi_hapus',\s*'YA-HAPUS-SKEMA-LAMA',\s*true\)/);
+  assert.doesNotMatch(mentah, /set_config\('app\.konfirmasi_hapus',\s*'YA-HAPUS-SKEMA-LAMA',\s*false\)/,
+    'konfirmasi harus lokal transaksi (true), bukan sepanjang sesi');
 });
 
 test('99-hapus: menyebut setiap tabel, fungsi, dan bucket lama dari DILARANG', () => {
@@ -426,4 +428,122 @@ test('04-fungsi: app_catat_jejak membuang isi dan tidak menyentuh auth.users', (
   const f = fungsiSql(bersih(baca('04-fungsi.sql')), 'app_catat_jejak');
   assert.match(f, /-\s*'isi'/);
   assert.doesNotMatch(f, /auth\.users|encrypted_password/i);
+});
+
+// ---- Perbaikan tinjauan akhir (final review) ----
+function badanFungsi(berkas, nama) { return fungsiSql(bersih(baca(berkas)), nama); }
+function policySql(sql, nama) {
+  const m = sql.match(new RegExp(String.raw`create\s+policy\s+${nama}\s+on\s+[^;]*;`, 'i'));
+  assert.ok(m, `policy ${nama} tidak ditemukan`);
+  return m[0];
+}
+
+test('02-program: terapkan_program_bawaan tidak dapat dipanggil authenticated (hanya lewat pemicu)', () => {
+  const s = bersih(baca('02-program.sql'));
+  assert.match(s, /revoke\s+all\s+on\s+function\s+public\.terapkan_program_bawaan\s*\(\s*uuid\s*\)\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i);
+  assert.doesNotMatch(s, /grant\s+execute\s+on\s+function\s+public\.terapkan_program_bawaan\b/i);
+  // pembungkus pemicu tetap security definer agar memanggilnya sebagai pemilik
+  assert.match(badanFungsi('02-program.sql', 'kelas_program_bawaan_pemicu'), /security\s+definer/i);
+});
+
+test('02-program: app_wali_program_murid lewat rantai keanggotaan -> kelas wali -> program_kelas aktif', () => {
+  const s = bersih(baca('02-program.sql'));
+  const f = badanFungsi('02-program.sql', 'app_wali_program_murid');
+  assert.match(f, /app_wali_program_murid\s*\(\s*p_program\s+uuid\s*,\s*p_murid\s+uuid\s*\)/i);
+  assert.match(f, /returns\s+boolean/i);
+  assert.match(f, /\bstable\b/i);
+  assert.match(f, /security\s+definer/i);
+  assert.match(f, /set\s+search_path/i);
+  for (const pola of [/keanggotaan_kelas/, /wali_id\s*=\s*auth\.uid\(\)/, /program_kelas/, /program_id\s*=\s*p_program/, /\.aktif\b/, /murid_id\s*=\s*p_murid/]) {
+    assert.match(f, pola);
+  }
+  assert.match(s, /revoke\s+all\s+on\s+function\s+public\.app_wali_program_murid\s*\(\s*uuid\s*,\s*uuid\s*\)\s+from\s+public\s*,\s*anon\s*;/i);
+  assert.match(s, /grant\s+execute\s+on\s+function\s+public\.app_wali_program_murid\s*\(\s*uuid\s*,\s*uuid\s*\)\s+to\s+authenticated\s*;/i);
+  // helper didefinisikan sebelum dipakai policy dan pemicu
+  assert.ok(s.search(/function\s+public\.app_wali_program_murid/i) < s.search(/function\s+public\.jaga_kehadiran_program/i));
+});
+
+test('02-program: policy wali kehadiran_program memakai app_wali_program_murid (bukan app_wali_murid)', () => {
+  const s = bersih(baca('02-program.sql'));
+  for (const nama of ['kehadiran_program_wali_baca', 'kehadiran_program_wali_tambah', 'kehadiran_program_wali_ubah']) {
+    const p = policySql(s, nama);
+    assert.doesNotMatch(p, /app_wali_murid/, nama);
+    const n = (p.match(/app_wali_program_murid\s*\(\s*program_id\s*,\s*murid_id\s*\)/gi) || []).length;
+    assert.equal(n, nama.endsWith('_ubah') ? 2 : 1, `${nama}: using dan with check`);
+  }
+  assert.match(policySql(s, 'kehadiran_program_siswa_baca'), /app_murid_id\(\)/);
+});
+
+test('02-program: jaga_kehadiran_program cek ulang hanya saat insert atau kunci berubah; non-admin lewat kelas walinya', () => {
+  const f = badanFungsi('02-program.sql', 'jaga_kehadiran_program');
+  assert.match(f, /tg_op\s*=\s*'INSERT'/);
+  for (const k of ['tanggal', 'murid_id', 'program_id']) {
+    assert.match(f, new RegExp(`new\\.${k}\\s+is\\s+distinct\\s+from\\s+old\\.${k}`, 'i'), k);
+  }
+  assert.match(f, /auth\.uid\(\)\s+is\s+null/i);
+  assert.match(f, /app_peran\(\)\s+is\s+not\s+distinct\s+from\s+'admin'|app_peran\(\)\s+is\s+distinct\s+from\s+'admin'/i);
+  assert.match(f, /wali_id\s*=\s*auth\.uid\(\)/i, 'jendela tanggal non-admin harus lewat kelas yang ia walikan');
+  assert.match(f, /app_wali_program_murid\s*\(\s*new\.program_id\s*,\s*new\.murid_id\s*\)/i);
+  assert.match(f, /new\.dicatat_oleh\s*:=\s*auth\.uid\(\)/i);
+  assert.match(f, /new\.dicatat_oleh\s*:=\s*old\.dicatat_oleh/i);
+});
+
+test('02-program: jaga_program_kelas memvalidasi jadwal penerjunan/penarikan tanpa galat cast mentah', () => {
+  const f = badanFungsi('02-program.sql', 'jaga_program_kelas');
+  for (const k of ['penerjunan', 'penarikan']) assert.ok(f.includes(`'${k}'`), k);
+  assert.match(f, /'jadwal_'\s*\|\|/);
+  assert.match(f, /'_mulai'/);
+  assert.match(f, /'_selesai'/);
+  assert.match(f, /\^\[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}\$/, 'format YYYY-MM-DD');
+  assert.match(f, /::date/);
+  assert.match(f, /exception\s+when\s+others\s+then/i, 'cast tanggal dibungkus sub-blok exception');
+  assert.match(f, /nullif\s*\(\s*new\.pengaturan\s*->>/i, 'string kosong = tidak ada (sama dengan pkl_jaga_kuota)');
+  assert.ok((f.match(/errcode\s*=\s*'23514'/g) || []).length >= 4);
+  assert.match(f, /YYYY-MM-DD/);
+});
+
+test('04-fungsi: pkl_tabel_kontrol hanya tahun ajaran aktif', () => {
+  const f = badanFungsi('04-fungsi.sql', 'pkl_tabel_kontrol');
+  assert.match(f, /join\s+public\.tahun_ajaran\s+ta\s+on\s+ta\.id\s*=\s*k\.tahun_ajaran_id\s+and\s+ta\.aktif/i);
+});
+
+test('04-fungsi: guru pengelola tempat boleh membaca pkl_tempat_tautan (policy setelah fungsinya dibuat)', () => {
+  const s = bersih(baca('04-fungsi.sql'));
+  const p = policySql(s, 'pkl_tempat_tautan_guru_baca');
+  assert.match(p, /on\s+public\.pkl_tempat_tautan\s+for\s+select\s+to\s+authenticated\s+using\s*\(\s*public\.pkl_boleh_kelola_tempat\s*\(\s*tempat_id\s*\)\s*\)/i);
+  const iFungsi = s.search(/create\s+or\s+replace\s+function\s+public\.pkl_boleh_kelola_tempat/i);
+  const iPolicy = s.search(/create\s+policy\s+pkl_tempat_tautan_guru_baca/i);
+  assert.ok(iFungsi >= 0 && iPolicy > iFungsi);
+  assert.match(s, /grant\s+select[^;]*\bon\s+public\.pkl_tempat_tautan\s+to\s+authenticated\s*;/i);
+  assert.doesNotMatch(bersih(baca('03-pkl.sql')), /create\s+policy\s+pkl_tempat_tautan_guru_baca/i);
+  assert.doesNotMatch(baca('03-pkl.sql'), /guru dan lainnya lewat fungsi/);
+});
+
+test('PERALIHAN: konfirmasi lokal transaksi, admin pertama, akun lama, NIS, tahun ajaran, rollback', () => {
+  const t = baca('PERALIHAN.md');
+  assert.match(t, /set_config\('app\.konfirmasi_hapus',\s*'YA-HAPUS-SKEMA-LAMA',\s*true\)/);
+  assert.doesNotMatch(t, /'YA-HAPUS-SKEMA-LAMA',\s*false\)/);
+  assert.match(t, /minimal satu akun admin/i);
+  assert.ok(t.includes('@pkl.humas.local') && t.includes('@ki.humas.local'));
+  assert.match(t, /Authentication/);
+  assert.match(t, /NIS/);
+  assert.match(t, /update\s+public\.tahun_ajaran\s+set\s+aktif\s*=\s*false\s+where\s+aktif\s*;/i);
+  assert.match(t, /update\s+public\.tahun_ajaran\s+set\s+aktif\s*=\s*true\s+where\s+nama\s*=\s*'[^']+'\s*;/i);
+  assert.ok(t.search(/set\s+aktif\s*=\s*false/i) < t.search(/set\s+aktif\s*=\s*true/i), 'nonaktifkan dulu, baru aktifkan');
+  assert.match(t, /current transaction is aborted/);
+  assert.match(t, /rollback;/);
+});
+
+test('README skema: lembar Akun wajib memuat minimal satu akun admin', () => {
+  assert.match(baca('README.md'), /minimal satu akun admin/i);
+});
+
+test('uji-rls: memuat uji mantan wali, terapkan_program_bawaan oleh siswa, dan tautan tempat', () => {
+  const s = bersih(bacaUji());
+  assert.match(s, /terapkan_program_bawaan/);
+  assert.match(s, /pkl_tempat_tautan/);
+  assert.ok(s.includes('a0000000-0000-4000-8000-000000000008'), 'guru E (mantan wali)');
+  assert.ok(s.includes('c0000000-0000-4000-8000-000000000021'), 'kelas tahun lalu guru E');
+  const mentah = bacaUji();
+  for (const kata of ['mantan wali', 'terapkan_program_bawaan ditolak (42501)', 'tautan']) assert.ok(mentah.includes(kata), kata);
 });

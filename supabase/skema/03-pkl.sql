@@ -557,7 +557,9 @@ create policy pkl_tempat_guru_ubah on public.pkl_tempat
     and exists (select 1 from public.pkl_penempatan x where x.tempat_id = pkl_tempat.id and x.guru_id = auth.uid())
   );
 
--- pkl_tempat_tautan: hanya admin lewat tabel; guru dan lainnya lewat fungsi (04-fungsi)
+-- pkl_tempat_tautan: admin semua di sini; guru pengelola tempat membaca lewat policy
+-- pkl_tempat_tautan_guru_baca di 04-fungsi (memakai pkl_boleh_kelola_tempat); membuat
+-- dan mencabut tautan lewat fungsi pkl_tautan_buat / pkl_tautan_cabut (04-fungsi)
 drop policy if exists pkl_tempat_tautan_admin on public.pkl_tempat_tautan;
 create policy pkl_tempat_tautan_admin on public.pkl_tempat_tautan
   for all to authenticated

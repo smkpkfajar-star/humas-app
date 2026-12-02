@@ -142,11 +142,13 @@ grant execute on function public.zz_uji_kembali() to public;
 -- Data uji (sebagai postgres, melewati RLS)
 --   akun  a...01 admin, a...02 guru A (wali XI & XII), a...03 guru B
 --         (pembimbing S1), a...04 guru C (tidak terkait), a...05 siswa S1,
---         a...06 siswa S2, a...07 guru D (tanpa keterikatan, untuk [9])
+--         a...06 siswa S2, a...07 guru D (tanpa keterikatan, untuk [9]),
+--         a...08 guru E (mantan wali S1: wali XI RPL 1 tahun lain, untuk [11])
 --   tahun e...01 aktif (hari ini +/- 60 hari), e...02 tahun lain
 --   kelas c...10 X RPL 1, c...11 XI RPL 1, c...12 XII RPL 1,
---         c...20 X RPL 1 (tahun lain)
---   murid d...01 S1 (XII), d...02 S2 (X), d...03 murid XI, d...04 murid [2]
+--         c...20 X RPL 1 (tahun lain), c...21 XI RPL 1 (tahun lain, wali guru E)
+--   murid d...01 S1 (XII; tahun lain di XI RPL 1 c...21), d...02 S2 (X),
+--         d...03 murid XI, d...04 murid [2]
 --   tempat f...01, f...02; penempatan b...01 (S1 -> guru B)
 -- ---------------------------------------------------------------------
 
@@ -169,7 +171,8 @@ from (values
   ('a0000000-0000-4000-8000-000000000004', 'zz-uji-guru-c@uji-rls.invalid'),
   ('a0000000-0000-4000-8000-000000000005', 'zz-uji-siswa-1@uji-rls.invalid'),
   ('a0000000-0000-4000-8000-000000000006', 'zz-uji-siswa-2@uji-rls.invalid'),
-  ('a0000000-0000-4000-8000-000000000007', 'zz-uji-guru-d@uji-rls.invalid')
+  ('a0000000-0000-4000-8000-000000000007', 'zz-uji-guru-d@uji-rls.invalid'),
+  ('a0000000-0000-4000-8000-000000000008', 'zz-uji-guru-e@uji-rls.invalid')
 ) as v(id, surel);
 
 insert into public.akun (id, nama, peran, nomor_induk) values
@@ -179,7 +182,8 @@ insert into public.akun (id, nama, peran, nomor_induk) values
   ('a0000000-0000-4000-8000-000000000004', 'ZZ Uji Guru C',  'guru',  'zz-uji-guru-c'),
   ('a0000000-0000-4000-8000-000000000005', 'ZZ Uji Siswa 1', 'siswa', 'zz-uji-siswa-1'),
   ('a0000000-0000-4000-8000-000000000006', 'ZZ Uji Siswa 2', 'siswa', 'zz-uji-siswa-2'),
-  ('a0000000-0000-4000-8000-000000000007', 'ZZ Uji Guru D',  'guru',  'zz-uji-guru-d');
+  ('a0000000-0000-4000-8000-000000000007', 'ZZ Uji Guru D',  'guru',  'zz-uji-guru-d'),
+  ('a0000000-0000-4000-8000-000000000008', 'ZZ Uji Guru E',  'guru',  'zz-uji-guru-e');
 
 -- Tahun ajaran aktif dibuat SEBELUM kelas (program bawaan memakai tanggalnya).
 insert into public.tahun_ajaran (id, nama, mulai, selesai, aktif) values
@@ -194,7 +198,9 @@ insert into public.kelas (id, tahun_ajaran_id, tingkat, jurusan, nama, wali_id) 
    'a0000000-0000-4000-8000-000000000002'),
   ('c0000000-0000-4000-8000-000000000012', 'e0000000-0000-4000-8000-000000000001', 12, 'RPL', 'XII RPL 1',
    'a0000000-0000-4000-8000-000000000002'),
-  ('c0000000-0000-4000-8000-000000000020', 'e0000000-0000-4000-8000-000000000002', 10, 'RPL', 'X RPL 1', null);
+  ('c0000000-0000-4000-8000-000000000020', 'e0000000-0000-4000-8000-000000000002', 10, 'RPL', 'X RPL 1', null),
+  ('c0000000-0000-4000-8000-000000000021', 'e0000000-0000-4000-8000-000000000002', 11, 'RPL', 'XI RPL 1',
+   'a0000000-0000-4000-8000-000000000008');
 
 insert into public.murid (id, nis, nama, jurusan, akun_id) values
   ('d0000000-0000-4000-8000-000000000001', 'ZZUJI-001', 'ZZ Uji Siswa 1', 'RPL', 'a0000000-0000-4000-8000-000000000005'),
@@ -206,7 +212,9 @@ insert into public.keanggotaan_kelas (murid_id, kelas_id, tahun_ajaran_id) value
   ('d0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000012', 'e0000000-0000-4000-8000-000000000001'),
   ('d0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000010', 'e0000000-0000-4000-8000-000000000001'),
   ('d0000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000011', 'e0000000-0000-4000-8000-000000000001'),
-  ('d0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-000000000010', 'e0000000-0000-4000-8000-000000000001');
+  ('d0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-000000000010', 'e0000000-0000-4000-8000-000000000001'),
+  -- S1 tahun lalu di XI RPL 1 (wali guru E): guru E mantan wali S1
+  ('d0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000021', 'e0000000-0000-4000-8000-000000000002');
 
 insert into public.pkl_tempat (id, nama) values
   ('f0000000-0000-4000-8000-000000000001', 'ZZ Uji Tempat 1'),
@@ -310,6 +318,11 @@ select public.zz_uji_cek('[3] siswa S1: update kelas ditolak', r like 'GALAT 425
 from (select public.zz_uji_jalan($q$
   update public.kelas set jurusan = 'TKJ' where id = 'c0000000-0000-4000-8000-000000000010'
 $q$) as r offset 0) s;
+-- [3] siswa memanggil terapkan_program_bawaan lewat RPC ditolak (hanya pemicu yang memanggilnya)
+select public.zz_uji_cek('[3] siswa S1: terapkan_program_bawaan ditolak (42501)', r like 'GALAT 42501%', r)
+from (select public.zz_uji_jalan($q$
+  select public.terapkan_program_bawaan('c0000000-0000-4000-8000-000000000010')
+$q$) as r offset 0) s;
 select public.zz_uji_kembali();
 
 -- [3] kelas X RPL 1 tetap RPL
@@ -365,6 +378,42 @@ select public.zz_uji_kembali();
 -- [5] bagian 2: aturan kunjungan (maks_kunjungan = 3, monitoring maks 1)
 -- ---------------------------------------------------------------------
 
+-- Jadwal penerjunan/penarikan di pengaturan PKL XII divalidasi jaga_program_kelas
+-- (sebagai postgres). Yang ditolak tidak mengubah data; yang lolos hanya string kosong
+-- (= tidak diisi), jadi aturan kunjungan di bawah tidak berubah.
+-- [5] tanggal mustahil ditolak dengan pesan jelas, bukan galat cast mentah (22008)
+select public.zz_uji_cek('[5] jadwal penerjunan 2027-02-30 ditolak (23514)', r like 'GALAT 23514%YYYY-MM-DD%', r)
+from (select public.zz_uji_jalan($q$
+  update public.program_kelas pk
+     set pengaturan = pk.pengaturan || '{"jadwal_penerjunan_mulai": "2027-02-30", "jadwal_penerjunan_selesai": "2027-03-10"}'::jsonb
+    from public.program p
+   where p.id = pk.program_id and p.kode = 'pkl' and pk.kelas_id = 'c0000000-0000-4000-8000-000000000012'
+$q$) as r offset 0) s;
+-- [5] jadwal tidak berpasangan ditolak
+select public.zz_uji_cek('[5] jadwal penarikan hanya mulai ditolak (23514)', r like 'GALAT 23514%sekaligus%', r)
+from (select public.zz_uji_jalan($q$
+  update public.program_kelas pk
+     set pengaturan = pk.pengaturan || '{"jadwal_penarikan_mulai": "2027-01-04", "jadwal_penarikan_selesai": ""}'::jsonb
+    from public.program p
+   where p.id = pk.program_id and p.kode = 'pkl' and pk.kelas_id = 'c0000000-0000-4000-8000-000000000012'
+$q$) as r offset 0) s;
+-- [5] selesai sebelum mulai ditolak
+select public.zz_uji_cek('[5] jadwal penarikan selesai sebelum mulai ditolak (23514)', r like 'GALAT 23514%sebelum mulai%', r)
+from (select public.zz_uji_jalan($q$
+  update public.program_kelas pk
+     set pengaturan = pk.pengaturan || '{"jadwal_penarikan_mulai": "2027-03-10", "jadwal_penarikan_selesai": "2027-03-01"}'::jsonb
+    from public.program p
+   where p.id = pk.program_id and p.kode = 'pkl' and pk.kelas_id = 'c0000000-0000-4000-8000-000000000012'
+$q$) as r offset 0) s;
+-- [5] string kosong = tidak diisi, diterima (dan pkl_jaga_kuota tetap berjalan di bawah)
+select public.zz_uji_cek('[5] jadwal penerjunan string kosong diterima', r = 'OK 1', r)
+from (select public.zz_uji_jalan($q$
+  update public.program_kelas pk
+     set pengaturan = pk.pengaturan || '{"jadwal_penerjunan_mulai": "", "jadwal_penerjunan_selesai": ""}'::jsonb
+    from public.program p
+   where p.id = pk.program_id and p.kode = 'pkl' and pk.kelas_id = 'c0000000-0000-4000-8000-000000000012'
+$q$) as r offset 0) s;
+
 select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000003');  -- guru B
 -- [5] penerjunan kedua ditolak
 select public.zz_uji_cek('[5] guru B: penerjunan kedua ditolak', r like 'GALAT 23514%penerjunan%sudah dicatat%', r)
@@ -414,7 +463,16 @@ select public.zz_uji_kembali();
 -- [6] Guru C (tidak terkait) tidak melihat apa pun tentang S1
 -- ---------------------------------------------------------------------
 
+-- Tautan DUDI untuk tempat S1 (f...01; pembimbingnya guru B), dibuat sebagai postgres.
+insert into public.pkl_tempat_tautan (id, tempat_id, token, kedaluwarsa) values
+  ('70000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',
+   'zz-uji-token-tempat-1', now() + interval '7 days');
+
 select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000004');  -- guru C
+-- [6] tautan tempat S1 tidak terlihat oleh guru yang tidak membimbing di tempat itu
+select public.zz_uji_cek('[6] guru C: tautan tempat S1 tidak terlihat',
+  public.zz_uji_nilai($q$select count(*) from public.pkl_tempat_tautan
+                         where tempat_id = 'f0000000-0000-4000-8000-000000000001'$q$) = 0);
 -- [6] penempatan tidak terlihat
 select public.zz_uji_cek('[6] guru C: penempatan S1 tidak terlihat',
   public.zz_uji_nilai($q$select count(*) from public.pkl_penempatan
@@ -439,6 +497,10 @@ select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000003');  -- guru B
 select public.zz_uji_cek('[6] kontrol: guru B (pembimbing) melihat tepat 1 baris S1 di pkl_progres',
   public.zz_uji_nilai($q$select count(*) from public.pkl_progres()
                          where murid_id = 'd0000000-0000-4000-8000-000000000001'$q$) = 1);
+-- [6] pembimbing melihat tautan tempat muridnya (kontrol positif uji tautan guru C)
+select public.zz_uji_cek('[6] kontrol: guru B (pembimbing) melihat tepat 1 tautan tempat S1',
+  public.zz_uji_nilai($q$select count(*) from public.pkl_tempat_tautan
+                         where tempat_id = 'f0000000-0000-4000-8000-000000000001'$q$) = 1);
 select public.zz_uji_kembali();
 
 select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000002');  -- guru A
@@ -572,13 +634,16 @@ select public.zz_uji_cek('[10] tempat_id berubah oleh admin',
 -- ---------------------------------------------------------------------
 -- [11] Kehadiran event: program uji jenis event untuk XII RPL 1 dan X RPL 1
 --      (bukan XI RPL 1). Guru A wali XI dan XII, bukan wali X.
+--      Masa event XII RPL 1 = hari ini +/- 60 hari; X RPL 1 tanpa batas.
+--      Guru E mantan wali S1 (XI RPL 1 tahun lain, c...21).
 -- ---------------------------------------------------------------------
 
 insert into public.program (id, kode, nama, jenis) values
   ('90000000-0000-4000-8000-000000000001', 'zz-uji-event', 'ZZ Uji Event', 'event');
-insert into public.program_kelas (program_id, kelas_id) values
-  ('90000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000012'),
-  ('90000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000010');
+insert into public.program_kelas (program_id, kelas_id, mulai, selesai) values
+  ('90000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000012',
+   public.zz_uji_hari() - 60, public.zz_uji_hari() + 60),
+  ('90000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000010', null, null);
 
 select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000002');  -- guru A
 -- [11] wali mencatat murid kelasnya
@@ -610,6 +675,96 @@ select public.zz_uji_cek('[11] dicatat_oleh = guru A',
     where program_id = '90000000-0000-4000-8000-000000000001'
       and murid_id = 'd0000000-0000-4000-8000-000000000001')
     = 'a0000000-0000-4000-8000-000000000002'::uuid);
+
+-- Mantan wali: guru E wali kelas S1 tahun lalu (c...21), yang tidak menjalankan event.
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000008');  -- guru E
+-- [11] mantan wali tidak dapat mencatat kehadiran S1 untuk kelas S1 tahun ini
+select public.zz_uji_cek('[11] guru E (mantan wali S1): catat kehadiran S1 ditolak (42501)', r like 'GALAT 42501%', r)
+from (select public.zz_uji_jalan($q$
+  insert into public.kehadiran_program (program_id, murid_id, tanggal, status)
+  values ('90000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001',
+          public.zz_uji_hari() - 2, 'hadir')
+$q$) as r offset 0) s;
+-- [11] mantan wali tidak melihat kehadiran S1
+select public.zz_uji_cek('[11] guru E (mantan wali S1): kehadiran S1 tidak terlihat',
+  public.zz_uji_nilai($q$select count(*) from public.kehadiran_program
+                         where murid_id = 'd0000000-0000-4000-8000-000000000001'$q$) = 0);
+select public.zz_uji_kembali();
+
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000002');  -- guru A
+-- [11] kontrol positif: wali sekarang melihat kehadiran S1
+select public.zz_uji_cek('[11] kontrol: guru A (wali sekarang) melihat tepat 1 kehadiran S1',
+  public.zz_uji_nilai($q$select count(*) from public.kehadiran_program
+                         where murid_id = 'd0000000-0000-4000-8000-000000000001'$q$) = 1);
+-- [11] kontrol positif: wali sekarang dapat mencatat hari lain
+select public.zz_uji_cek('[11] kontrol: guru A (wali sekarang) catat kehadiran S1 kemarin berhasil', r = 'OK 1', r)
+from (select public.zz_uji_jalan($q$
+  insert into public.kehadiran_program (program_id, murid_id, tanggal, status)
+  values ('90000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001',
+          public.zz_uji_hari() - 1, 'hadir')
+$q$) as r offset 0) s;
+select public.zz_uji_kembali();
+
+-- Event juga dijalankan kelas tahun lalu guru E, dengan masa tahun lalu.
+insert into public.program_kelas (program_id, kelas_id, mulai, selesai) values
+  ('90000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000021',
+   public.zz_uji_hari() - 425, public.zz_uji_hari() - 61);
+
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000008');  -- guru E
+-- [11] mantan wali tidak dapat mencatat tanggal tahun ini lewat kelas lamanya
+select public.zz_uji_cek('[11] guru E (mantan wali S1): catat di luar masa kelas lamanya ditolak (23514)',
+  r like 'GALAT 23514%di luar masa program%', r)
+from (select public.zz_uji_jalan($q$
+  insert into public.kehadiran_program (program_id, murid_id, tanggal, status)
+  values ('90000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001',
+          public.zz_uji_hari() - 2, 'hadir')
+$q$) as r offset 0) s;
+select public.zz_uji_kembali();
+
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000002');  -- guru A
+-- [11] wali sekarang tidak dapat memakai masa kelas lain (kelas tahun lalu guru E)
+select public.zz_uji_cek('[11] guru A: catat S1 di masa kelas tahun lalu (bukan kelasnya) ditolak (23514)',
+  r like 'GALAT 23514%di luar masa program%', r)
+from (select public.zz_uji_jalan($q$
+  insert into public.kehadiran_program (program_id, murid_id, tanggal, status)
+  values ('90000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001',
+          public.zz_uji_hari() - 100, 'hadir')
+$q$) as r offset 0) s;
+select public.zz_uji_kembali();
+
+-- Masa event XII RPL 1 berakhir kemarin: status/catatan tetap boleh dikoreksi,
+-- tetapi mengubah tanggal diperiksa ulang.
+update public.program_kelas set selesai = public.zz_uji_hari() - 1
+ where program_id = '90000000-0000-4000-8000-000000000001'
+   and kelas_id = 'c0000000-0000-4000-8000-000000000012';
+
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000002');  -- guru A
+-- [11] koreksi status setelah masa program berakhir berhasil
+select public.zz_uji_cek('[11] guru A: koreksi status kehadiran S1 setelah masa program berakhir berhasil', r = 'OK 1', r)
+from (select public.zz_uji_jalan($q$
+  update public.kehadiran_program set status = 'izin', catatan = 'koreksi'
+   where program_id = '90000000-0000-4000-8000-000000000001'
+     and murid_id = 'd0000000-0000-4000-8000-000000000001'
+     and tanggal = public.zz_uji_hari()
+$q$) as r offset 0) s;
+-- [11] mengubah tanggal ke luar masa program diperiksa ulang dan ditolak
+select public.zz_uji_cek('[11] guru A: ubah tanggal kehadiran S1 ke luar masa program ditolak (23514)',
+  r like 'GALAT 23514%di luar masa program%', r)
+from (select public.zz_uji_jalan($q$
+  update public.kehadiran_program set tanggal = public.zz_uji_hari() - 100
+   where program_id = '90000000-0000-4000-8000-000000000001'
+     and murid_id = 'd0000000-0000-4000-8000-000000000001'
+     and tanggal = public.zz_uji_hari() - 1
+$q$) as r offset 0) s;
+select public.zz_uji_kembali();
+
+-- [11] koreksi tersimpan, pencatat tidak berubah
+select public.zz_uji_cek('[11] koreksi: status izin, dicatat_oleh tetap guru A',
+  (select status = 'izin' and dicatat_oleh = 'a0000000-0000-4000-8000-000000000002'::uuid
+     from public.kehadiran_program
+    where program_id = '90000000-0000-4000-8000-000000000001'
+      and murid_id = 'd0000000-0000-4000-8000-000000000001'
+      and tanggal = public.zz_uji_hari()));
 
 -- ---------------------------------------------------------------------
 -- [12] jejak_audit: terisi, tanpa kata sandi, tidak terbaca guru
