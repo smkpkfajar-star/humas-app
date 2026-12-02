@@ -6,10 +6,11 @@
 -- Cara   : setelah 01-inti, 02-program, 03-pkl, 04-fungsi terpasang,
 --          tempel SELURUH berkas ini ke Supabase SQL Editor (peran postgres)
 --          lalu Run sekali. Hanya bisa dijalankan manusia di Supabase.
--- Hasil  : tabel ringkasan di akhir. Hasil yang benar: kolom hasil = '0 FAIL'
---          dan kolom gagal kosong. Bila ada FAIL, kolom gagal memuat nama
---          skenario dan galatnya (rinciannya juga di tab Messages:
---          baris 'LOLOS: ...' / 'FAIL: ...').
+-- Hasil  : muncul di area hasil sebagai pesan bergaya GALAT berjudul UJI-RLS
+--          (disengaja; galat itu juga membatalkan transaksi). Hasil yang
+--          benar: 'UJI-RLS SELESAI: 0 FAIL, N LOLOS (ini bukan galat; ...)'.
+--          Bila ada yang gagal: 'UJI-RLS GAGAL: n FAIL, ...' diikuti nama
+--          skenario [n] dan galatnya.
 -- Aman   : semuanya berjalan dalam SATU transaksi yang diakhiri rollback,
 --          jadi tidak ada data uji, fungsi bantu, atau perubahan yang
 --          tertinggal. Tahun ajaran aktif yang sudah ada dinonaktifkan
@@ -432,6 +433,21 @@ select public.zz_uji_cek('[6] guru C: pkl_progres tidak memuat S1',
                          where murid_id = 'd0000000-0000-4000-8000-000000000001'$q$) = 0);
 select public.zz_uji_kembali();
 
+-- Kontrol positif: pkl_progres memang memuat S1 bagi pembimbing dan wali.
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000003');  -- guru B
+-- [6] pembimbing melihat S1 di pkl_progres
+select public.zz_uji_cek('[6] kontrol: guru B (pembimbing) melihat tepat 1 baris S1 di pkl_progres',
+  public.zz_uji_nilai($q$select count(*) from public.pkl_progres()
+                         where murid_id = 'd0000000-0000-4000-8000-000000000001'$q$) = 1);
+select public.zz_uji_kembali();
+
+select public.zz_uji_sebagai('a0000000-0000-4000-8000-000000000002');  -- guru A
+-- [6] wali melihat S1 di pkl_progres
+select public.zz_uji_cek('[6] kontrol: guru A (wali) melihat tepat 1 baris S1 di pkl_progres',
+  public.zz_uji_nilai($q$select count(*) from public.pkl_progres()
+                         where murid_id = 'd0000000-0000-4000-8000-000000000001'$q$) = 1);
+select public.zz_uji_kembali();
+
 -- ---------------------------------------------------------------------
 -- [7] Siswa hanya melihat dirinya sendiri
 -- ---------------------------------------------------------------------
@@ -674,5 +690,26 @@ select count(*) filter (where ok)     as lolos,
        count(*) filter (where not ok) || ' FAIL' as hasil,
        coalesce(string_agg(nama || ' => ' || ket, E'\n' order by no) filter (where not ok), '') as gagal
   from pg_temp.zz_uji_hasil;
+
+-- Studio hanya menampilkan hasil pernyataan terakhir; galat selalu tampil.
+-- Maka ringkasan dilempar sebagai galat berjudul UJI-RLS (disengaja: ini juga
+-- membatalkan transaksi). Hasil yang benar memuat '0 FAIL'.
+do $$
+declare
+  n_ok   bigint;
+  n_fail bigint;
+  daftar text;
+begin
+  select count(*) filter (where ok), count(*) filter (where not ok),
+         coalesce(string_agg(nama || ' => ' || ket, ' | ' order by no) filter (where not ok), '')
+    into n_ok, n_fail, daftar
+    from pg_temp.zz_uji_hasil;
+  if n_fail = 0 then
+    raise exception 'UJI-RLS SELESAI: 0 FAIL, % LOLOS (ini bukan galat; transaksi sengaja dibatalkan)', n_ok;
+  else
+    raise exception 'UJI-RLS GAGAL: % FAIL, % LOLOS. Yang gagal: %', n_fail, n_ok, daftar;
+  end if;
+end;
+$$;
 
 rollback;

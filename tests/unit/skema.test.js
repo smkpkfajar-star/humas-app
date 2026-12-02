@@ -338,6 +338,14 @@ test('uji-rls: dimulai begin, diakhiri rollback, tanpa commit dan tanpa rahasia'
   assert.deepEqual(cekRahasia(bersih(mentah)), []);
 });
 
+test('uji-rls: ringkasan dilempar sebagai galat UJI-RLS tepat sebelum rollback (terlihat di Studio)', () => {
+  const s = bersih(bacaUji()).trim();
+  const m = s.match(/do\s+\$\$[\s\S]*?raise\s+exception\s+'UJI-RLS[\s\S]*?\$\$\s*;\s*rollback\s*;$/i);
+  assert.ok(m, 'blok do dengan raise exception \'UJI-RLS ...\' harus menjadi pernyataan sebelum rollback;');
+  assert.match(m[0], /0 FAIL/);
+  assert.match(m[0], /zz_uji_hasil/);
+});
+
 test('uji-rls: skenario [1] sampai [12] masing-masing menandai pemanggilan cek(', () => {
   const baris = bacaUji().split(/\r?\n/);
   const ada = new Set();

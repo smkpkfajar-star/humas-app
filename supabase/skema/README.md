@@ -14,9 +14,11 @@ Berkas `01` sampai `04` dijalankan sebagai postgres di SQL Editor; aman diulang 
 
 - Jalankan **setelah** `01 → 04` terpasang: tempel seluruh berkas ke SQL Editor (peran
   postgres) lalu Run sekali.
-- Hasil yang benar: tabel ringkasan di akhir menunjukkan `0 FAIL` (kolom `fail` = 0 dan
-  kolom `gagal` kosong). Bila ada yang gagal, kolom `gagal` memuat nama skenario `[n]` dan
-  galatnya; rincian `LOLOS:` / `FAIL:` juga ada di tab Messages.
+- Hasil muncul di area hasil sebagai pesan bergaya galat berjudul `UJI-RLS ...`. Ini
+  disengaja: Studio hanya menampilkan pernyataan terakhir, dan galat itu sekaligus
+  membatalkan transaksi. Hasil yang benar memuat `0 FAIL`, yaitu
+  `UJI-RLS SELESAI: 0 FAIL, N LOLOS (ini bukan galat; transaksi sengaja dibatalkan)`.
+  Bila ada yang gagal: `UJI-RLS GAGAL: n FAIL, ...` diikuti nama skenario `[n]` dan galatnya.
 - Uji ini hanya bisa dijalankan manusia di Supabase (butuh `auth.users`, peran
   `authenticated`/`anon`, dan `auth.uid()`); tidak ada uji otomatis yang menjalankannya.
 - Aman: semuanya berjalan dalam satu transaksi yang diakhiri `rollback`, jadi data uji,
