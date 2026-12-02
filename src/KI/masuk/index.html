@@ -23,7 +23,7 @@
     <script src="/assets/js/supabase-config.js"></script>
     <script src="/assets/js/ki/auth.js"></script>
     <script>
-        window.MASUK = {"kode": "KI", "dasar": "/KI/", "peranTetap": "siswa", "peran": {"siswa": {"nama": "Siswa", "label": "NIS", "ph": "Contoh: 2324101", "mode": "numeric"}}, "penyedia": KIAuth.penyedia};
+        window.MASUK = {"kode": "KI", "dasar": "/KI/", "peranTetap": "siswa", "peran": {"siswa": {"nama": "Siswa", "label": "Nama pengguna", "ph": "Contoh: nama.depan", "mode": "text"}}, "penyedia": KIAuth.penyedia};
         /* Sudah masuk? Langsung ke tujuan. */
         (function (a) { if (a.sesi()) location.replace(a.tujuan()); })(buatAuth(window.MASUK));
     </script>
@@ -73,11 +73,11 @@
                 <form class="login__form" id="form-masuk" novalidate>
 
                     <div class="field">
-                        <label class="field__label" for="f-id" id="l-id">NIS</label>
+                        <label class="field__label" for="f-id" id="l-id">Nama pengguna</label>
                         <div class="field__control">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-                            <input class="field__input" id="f-id" name="id" type="text" inputmode="numeric" autocomplete="username"
-                                placeholder="Contoh: 2324101" required aria-describedby="e-id">
+                            <input class="field__input" id="f-id" name="id" type="text" inputmode="text" autocomplete="username"
+                                placeholder="Contoh: nama.depan" required aria-describedby="e-id">
                         </div>
                         <p class="field__error" id="e-id" hidden></p>
                     </div>

@@ -6,7 +6,7 @@
     <!-- Belum rilis: dialihkan ke Home (lihat /assets/js/rilis.js) -->
     <script src="/assets/js/rilis.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Data Peserta KI — Layanan KI</title>
+    <title>Beranda Guru — Layanan KI</title>
     <meta name="description" content="Layanan Kunjungan Industri SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1D5FA8">
     <meta name="color-scheme" content="only light">
@@ -53,20 +53,21 @@
         </div>
     </header>
 
-    <main class="wrap">
+    <main class="wrap" data-peran="guru">
         <ol class="crumbs" aria-label="Lokasi halaman">
             <li><a href="/">Beranda</a></li>
-            <li><a href="/KI/">Layanan KI</a></li>
-            <li aria-current="page">Data Peserta KI</li>
+            <li>Layanan KI</li>
+            <li aria-current="page">Beranda Guru</li>
         </ol>
 
         <section class="section" aria-labelledby="h-peserta">
             <div class="section-head">
-                <h1 id="h-peserta" class="section-title">Data Peserta KI</h1>
+                <h1 id="h-peserta" class="section-title">Beranda Guru</h1>
                 <p class="section-note" id="ringkas" role="status">Memuat…</p>
             </div>
             <div class="notice" id="pesan" role="status" hidden></div>
             <div id="isi" hidden>
+                <p class="section-note">Pantau data diri siswa kelas yang Anda walikan. Ingatkan yang berstatus belum lengkap.</p>
                 <div class="saring saring--tiga">
                     <div class="field">
                         <label class="field__label" for="cari">Cari nama atau NIS</label>
@@ -87,11 +88,6 @@
                     <table class="tabel" id="tabel"></table>
                 </div>
                 <p class="section-note" id="kosong" role="status" hidden></p>
-                <div id="admin-area" hidden>
-                    <p class="section-note">Jumlah kaos (dari data yang lengkap, mengikuti saringan):</p>
-                    <p id="rekap"></p>
-                    <button type="button" class="tombol tombol--utama" id="unduh">Unduh CSV (sesuai saringan)</button>
-                </div>
             </div>
         </section>
     </main>

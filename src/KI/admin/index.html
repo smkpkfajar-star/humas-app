@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <!-- Belum rilis: dialihkan ke Home (lihat /assets/js/rilis.js) -->
+    <script src="/assets/js/rilis.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Beranda Admin — Layanan KI</title>
+    <meta name="description" content="Layanan Kunjungan Industri SMK Tamansiswa Jetis.">
+    <meta name="theme-color" content="#1D5FA8">
+    <meta name="color-scheme" content="only light">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <!-- Wajib login: belum masuk -> dialihkan ke /KI/masuk/ sebelum halaman tampil -->
+    <script src="/assets/js/auth.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/ki/auth.js"></script>
+    <script>var AUTH = buatAuth({ kode: 'KI', dasar: '/KI/', penyedia: KIAuth.penyedia }); AUTH.wajibMasuk();</script>
+</head>
+
+<body class="tema-biru">
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan KI</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <div class="user-chip" id="user-chip" hidden>
+                <span class="user-chip__avatar" data-user-initial aria-hidden="true">?</span>
+                <span class="user-chip__text">
+                    <span class="user-chip__name" data-user-name>—</span>
+                    <span class="user-chip__role" data-user-role>—</span>
+                </span>
+                <button type="button" class="btn-out" data-action="keluar" aria-label="Keluar dari Layanan KI">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+            <a class="top__back" href="/" aria-label="Kembali ke semua aplikasi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <span>Beranda</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="wrap" data-peran="admin">
+        <ol class="crumbs" aria-label="Lokasi halaman">
+            <li><a href="/">Beranda</a></li>
+            <li>Layanan KI</li>
+            <li aria-current="page">Beranda Admin</li>
+        </ol>
+
+        <section class="section" aria-labelledby="h-peserta">
+            <div class="section-head">
+                <h1 id="h-peserta" class="section-title">Beranda Admin</h1>
+                <p class="section-note" id="ringkas" role="status">Memuat…</p>
+            </div>
+            <div class="notice" id="pesan" role="status" hidden></div>
+            <div id="isi" hidden>
+                <div class="saring saring--tiga">
+                    <div class="field">
+                        <label class="field__label" for="cari">Cari nama atau NIS</label>
+                        <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="f-kelas">Kelas</label>
+                        <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="f-status">Kelengkapan</label>
+                        <select class="field__input field__input--polos" id="f-status">
+                            <option value="">Semua</option><option value="lengkap">Lengkap</option><option value="belum">Belum lengkap</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel peserta">
+                    <table class="tabel" id="tabel"></table>
+                </div>
+                <p class="section-note" id="kosong" role="status" hidden></p>
+                <div id="admin-area">
+                    <p class="section-note">Jumlah kaos (dari data yang lengkap, mengikuti saringan):</p>
+                    <p id="rekap"></p>
+                    <button type="button" class="tombol tombol--utama" id="unduh">Unduh CSV (sesuai saringan)</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" aria-labelledby="h-wali">
+            <div class="section-head">
+                <h2 id="h-wali" class="section-title">Wali kelas KI</h2>
+                <p class="section-note" id="wali-ket" role="status"></p>
+            </div>
+            <p class="section-note">Wali kelas dapat melihat data diri siswa kelasnya.</p>
+            <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel wali kelas">
+                <table class="tabel" id="wali"></table>
+            </div>
+        </section>
+    </main>
+
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/ki/data-diri.js"></script>
+    <script src="/assets/js/ki/halaman-peserta.js"></script>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+
+</html>

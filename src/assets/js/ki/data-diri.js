@@ -25,6 +25,11 @@
 
   function isi(v) { return String(v == null ? '' : v).trim(); }
 
+  /** Beranda tiap peran; peran tak dikenal -> halaman masuk. */
+  function beranda(peran) {
+    return { siswa: '/KI/siswa/', guru: '/KI/guru/', admin: '/KI/admin/' }[peran] || '/KI/masuk/';
+  }
+
   function rapikanNomor(s) { return isi(s).replace(/[\s.\-()]/g, ''); }
 
   /** -> { ok, galat: {kolom: pesan}, nilai: {kolom: nilai rapi} } */
@@ -110,6 +115,19 @@
 
   async function daftarPeserta(klien) { return hasil(await klien.rpc('ki_daftar_peserta')) || []; }
 
+  /** Kelas tahun ajaran aktif yang menjalankan program KI (untuk admin menetapkan wali). */
+  async function kelasKI(klien) {
+    var semua = hasil(await klien.from('kelas').select('id, nama, wali_id, tahun_ajaran!inner(aktif), program_kelas(aktif, program(kode))').eq('tahun_ajaran.aktif', true).order('nama')) || [];
+    return semua.filter(function (k) {
+      return (k.program_kelas || []).some(function (p) { return p.aktif && p.program && p.program.kode === 'ki'; });
+    });
+  }
+  async function daftarGuru(klien) { return hasil(await klien.from('akun').select('id, nama').eq('peran', 'guru').order('nama')) || []; }
+  async function setWali(klien, kelasId, guruId) {
+    var baris = hasil(await klien.from('kelas').update({ wali_id: guruId || null }).eq('id', kelasId).select('id'));
+    if (!baris || !baris.length) throw { code: '42501' };
+  }
+
   function pesanGalat(e) {
     var m = String((e && e.message) || ''), kode = e && e.code;
     if (kode === 'PGRST202' || kode === 'PGRST205' || kode === '42P01' || /schema cache/i.test(m)) return 'Fitur belum dipasang di database. Hubungi Humas.';
@@ -121,6 +139,7 @@
   }
 
   return {
+    beranda: beranda, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
     saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat
   };

@@ -1,4 +1,4 @@
-/* Halaman /KI/data-diri/ : siswa peserta KI mengisi data dirinya. Butuh: ki/auth.js, ki/data-diri.js. */
+/* Halaman /KI/siswa/ : siswa peserta KI mengisi data dirinya. Butuh: ki/auth.js, ki/data-diri.js. */
 (function (root) {
   'use strict';
   var K = root.KIData;
@@ -52,7 +52,7 @@
     try {
       var saya = await root.KIAuth.profil();
       if (!saya) { pesan('Sesi berakhir. Silakan keluar lalu masuk lagi.'); return; }
-      if (saya.peran !== 'siswa') { pindah('/KI/peserta/'); return; }
+      if (saya.peran !== 'siswa') { pindah(K.beranda(saya.peran)); return; }
       var h = await K.muatSaya(root.KIAuth.klien());
       if (!h.peserta) { pesan('Anda belum terdaftar sebagai peserta Kunjungan Industri tahun ajaran ini. Hubungi wali kelas atau Humas.'); return; }
       murid = h.murid;

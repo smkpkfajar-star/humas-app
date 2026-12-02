@@ -115,3 +115,21 @@ test('pesanGalat: database belum dipasang, tidak berhak, dan lainnya', () => {
   assert.match(K.pesanGalat({ message: 'Failed to fetch' }), /koneksi/);
   assert.match(K.pesanGalat(new Error('x')), /Coba lagi/);
 });
+
+test('beranda: tiap peran punya rute sendiri', () => {
+  assert.equal(K.beranda('siswa'), '/KI/siswa/');
+  assert.equal(K.beranda('guru'), '/KI/guru/');
+  assert.equal(K.beranda('admin'), '/KI/admin/');
+  assert.equal(K.beranda(''), '/KI/masuk/');
+});
+
+test('halaman KI: /KI/ mengarahkan menurut peran; login siswa memakai nama pengguna dan keyboard huruf', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const baca = (f) => fs.readFileSync(path.join(__dirname, '../../src/KI', f), 'utf8');
+  assert.match(baca('index.html'), /KIData\.beranda\(/);
+  const masuk = baca('masuk/index.html');
+  assert.match(masuk, /"label": "Nama pengguna"/);
+  assert.doesNotMatch(masuk, /"mode": "numeric"/);
+  assert.doesNotMatch(masuk, /inputmode="numeric"/, 'keyboard angka menghalangi nama pengguna berhuruf');
+  for (const lama of ['data-diri', 'peserta']) assert.equal(fs.existsSync(path.join(__dirname, '../../src/KI', lama)), false, lama);
+});
