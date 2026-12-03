@@ -24,6 +24,7 @@
     laporan: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8',
     mata: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     rumah: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    pindah: 'M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16',
     menu: 'M3 12h18M3 6h18M3 18h18',
     plot: 'M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4',
     pengaturan: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4',
@@ -89,7 +90,14 @@
     return '';
   }
 
-  var api = { menuAdmin: menuAdmin, menuPembimbing: menuPembimbing, itemAktif: itemAktif, pasang: function () {}, lencana: function () {}, tandaiWalas: function () {} };
+  /** Menu tambahan untuk guru yang merangkap admin. peran = yang berlaku di panel ini. */
+  function menuRangkap(peran) {
+    if (peran === 'admin') return [{ id: 'ke-guru', label: 'Panel Pembimbing', ikon: 'pindah', href: '/PKL/pembimbing/' }];
+    return [{ id: 'ke-admin', label: 'Panel Super Admin', ikon: 'pindah', href: '/PKL/admin/' },
+      { id: 'ke-akun', label: 'Kelola akun', ikon: 'akun', href: '/PKL/admin/#profil' }];
+  }
+
+  var api = { menuRangkap: menuRangkap, menuAdmin: menuAdmin, menuPembimbing: menuPembimbing, itemAktif: itemAktif, pasang: function () {}, lencana: function () {}, tandaiWalas: function () {} };
   if (typeof document === 'undefined') return api;
 
   /* ---------- Bagian browser ---------- */
@@ -253,6 +261,17 @@
         nav.appendChild(a);
       });
     });
+    if (profil.rangkap) {
+      nav.appendChild(el('p', 'rel__grup', 'Hak admin'));
+      menuRangkap(profil.peran).forEach(function (it) {
+        var a = el('a', 'rel__item');
+        a.href = it.href;
+        a.title = it.label;
+        a.appendChild(ikon(it.ikon));
+        a.appendChild(el('span', 'rel__label', it.label));
+        nav.appendChild(a);
+      });
+    }
     rel.appendChild(nav);
     ref.nav = nav;
 

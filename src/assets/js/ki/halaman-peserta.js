@@ -458,8 +458,8 @@
       if (guru && adaAkses && !a.nonaktif) {
         var beri = !a.rangkap;
         duaLangkah(kiri, beri ? 'Beri akses admin' : 'Cabut akses admin', '',
-          beri ? a.nama + ' akan bisa membuka panel admin KI: melihat data pribadi dan kesehatan semua siswa serta mengelola semua akun, termasuk akun admin. Ia tetap guru.'
-            : a.nama + ' tidak bisa membuka panel admin KI lagi. Akun gurunya tetap seperti biasa.',
+          beri ? a.nama + ' akan bisa membuka panel admin KI dan superadmin PKL: melihat data pribadi dan kesehatan semua siswa serta mengelola semua akun, termasuk akun admin. Ia tetap guru.'
+            : a.nama + ' tidak bisa membuka panel admin lagi. Akun gurunya tetap seperti biasa.',
           beri ? 'Ya, beri akses' : 'Ya, cabut', function (ya) {
             jalankan(ya, K.aturAksesAdmin(root.KIAuth.klien(), a.id, beri), 'Akses admin ' + a.nama + (beri ? ' diberikan. Ia membukanya lewat tautan Panel Admin di panel guru.' : ' dicabut.'));
           });
@@ -682,7 +682,10 @@
       if (saya.peran !== PERAN_HALAMAN) { pindah(K.beranda(saya.peran)); return; }
       admin = PERAN_HALAMAN === 'admin';
       sayaId = saya.id;
-      if (saya.rangkap) P.tautan(admin ? 'Panel Guru' : 'Panel Admin', admin ? '/KI/guru/' : '/KI/admin/');
+      if (saya.rangkap) {
+        P.tautan(admin ? 'Panel Guru' : 'Panel Admin', admin ? '/KI/guru/' : '/KI/admin/');
+        if (!admin) P.tautan('Kelola Akun', '/KI/admin/#akun');
+      }
       await muat();
       if (admin) {
         await muatWali();

@@ -128,9 +128,9 @@ Bila `05-ki.sql` dijalankan ulang, jalankan `09` lagi.
 ### Guru merangkap admin (`10-ki-akses.sql`)
 
 Jalankan `10-ki-akses.sql` setelah `09`, lalu `tests/uji-ki-akses.sql` (hasil benar: `UJI-KI-AKSES SELESAI: 0 FAIL`).
-Guru yang diberi akses tetap berperan guru; ia dihitung admin hanya dari panel admin KI (penanda `x-humas-panel`),
-tidak di panel guru maupun PKL. Status aktif/nonaktif berlaku untuk semua peran, kecuali akun sendiri.
-Bila `01` atau `09` dijalankan ulang, jalankan `10` lagi.
+Guru yang diberi akses tetap berperan guru; ia dihitung admin hanya dari panel admin KI dan superadmin PKL
+(penanda `x-humas-panel`), tidak di panel guru maupun pembimbing. Status aktif/nonaktif berlaku untuk semua peran, kecuali akun sendiri.
+Bila `01`, `03`, atau `09` dijalankan ulang, jalankan `10` lagi.
 
 ### Mengimpor kelas XI (peserta KI)
 

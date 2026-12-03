@@ -119,3 +119,52 @@ test('keluar: cache data (pkl-cache:*) ikut terhapus dari sessionStorage dan mem
   assert.deepEqual(globalThis.localStorage._kunci(), ['tema']);
   pasang('PKLCache', undefined);
 });
+
+/* ---------- guru yang merangkap admin ---------- */
+function muatPkl(alamat, { peran = 'guru', akses = null, galatAkses = null } = {}) {
+  const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+  const kode = fs.readFileSync(path.join(__dirname, '../../src/assets/js/pkl/auth.js'), 'utf8');
+  const simpan = new Map(), panggilan = [];
+  let opsi = null, ditanya = 0;
+  const klien = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'g1' } } } }) },
+    from: (t) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => { if (t === 'ki_akses_admin') { ditanya++; return { data: akses, error: galatAkses }; } return { data: { id: 'g1', nama: 'Bu Guru', peran }, error: null }; } }) }) })
+  };
+  const root = {
+    location: { pathname: alamat }, Headers, PKL_SUPABASE: { url: 'https://x.supabase.co', anonKey: 'k' },
+    PKLCache: { baca: (u, n) => (simpan.has(n) ? { data: simpan.get(n) } : null), tulis: (u, n, d) => simpan.set(n, d) },
+    fetch: async (u, o) => { panggilan.push(o); return 'ok'; },
+    supabase: { createClient: (u, k, o) => { opsi = o; return klien; } }
+  };
+  root.window = root;
+  vm.runInNewContext(kode, root);
+  return { A: root.PKLAuth, root, panggilan, opsi: () => opsi, ditanya: () => ditanya };
+}
+
+test('PKL: guru berakses admin menjadi admin hanya di superadmin PKL, juga saat profil diambil dari cache', async () => {
+  const m = muatPkl('/PKL/pembimbing/', { akses: { akun_id: 'g1' } });
+  const a = await m.A.profil();
+  assert.equal(a.peran + '|' + a.rangkap, 'guru|true');
+  m.root.location.pathname = '/PKL/admin/';
+  assert.equal((await m.A.profil()).peran, 'admin');
+  m.root.location.pathname = '/PKL/pembimbing/';
+  assert.equal((await m.A.profil()).peran, 'guru');
+});
+
+test('PKL: guru tanpa hak tetap guru; galat saat memeriksa hak tidak memberi hak', async () => {
+  assert.equal((await muatPkl('/PKL/admin/', {}).A.profil()).peran, 'guru');
+  assert.equal((await muatPkl('/PKL/admin/', { galatAkses: { code: 'X' } }).A.profil()).peran, 'guru');
+});
+
+test('PKL: penanda panel admin hanya dari /PKL/admin/ dan hanya untuk data', async () => {
+  const kirim = async (alamat, url) => { const m = muatPkl(alamat); m.A.klien(); await m.opsi().global.fetch(url, { headers: {} }); return new Headers(m.panggilan[0].headers).get('x-humas-panel'); };
+  assert.equal(await kirim('/PKL/admin/', 'https://x.supabase.co/rest/v1/akun'), 'admin');
+  assert.equal(await kirim('/PKL/pembimbing/', 'https://x.supabase.co/rest/v1/akun'), null);
+  assert.equal(await kirim('/PKL/admin/', 'https://x.supabase.co/auth/v1/token'), null);
+});
+
+test('PKL: menu tambahan guru rangkap menuju panel lain dan kelola akun', () => {
+  const K = require('../../src/assets/js/pkl/kepala.js');
+  assert.deepEqual(K.menuRangkap('guru').map((x) => x.href), ['/PKL/admin/', '/PKL/admin/#profil']);
+  assert.deepEqual(K.menuRangkap('admin').map((x) => x.href), ['/PKL/pembimbing/']);
+});

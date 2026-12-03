@@ -231,9 +231,10 @@
       { id: 'ekspor', judul: 'Ekspor PDF' },
       { id: 'profil', judul: 'Akun', kolom: [
         ['Nama', function (r) { return r.nama; }],
-        ['Peran', function (r) { return r.peran === 'guru' ? 'pembimbing' : r.peran; }, 'peran'],
+        ['Peran', function (r) { return r.peran === 'guru' ? (r.rangkap ? 'pembimbing + admin' : 'pembimbing') : r.peran; }, 'peran'],
         ['Nama pengguna', function (r) { return r.nomor_induk; }],
-        ['Jumlah murid', function (r, c) { return c.jmlMurid[r.id] || 0; }]
+        ['Jumlah murid', function (r, c) { return c.jmlMurid[r.id] || 0; }],
+        ['Status', function (r) { return r.nonaktif ? 'Nonaktif' : 'Aktif'; }, 'status_akun']
       ] },
       { id: 'siswa', judul: 'Murid', kolom: [
         ['Nama', function (r) { return r.nama; }],
@@ -672,7 +673,8 @@
   }
 
   var LENCANA = {
-    peran: { admin: 'info', pembimbing: 'netral', guru: 'netral' },
+    peran: { admin: 'info', pembimbing: 'netral', 'pembimbing + admin': 'info', guru: 'netral' },
+    status_akun: { Aktif: 'ok', Nonaktif: 'warn' },
     aksi_audit: { Tambah: 'ok', Ubah: 'info', Hapus: 'bahaya', 'Ganti sandi': 'warn' },
     jenis_kunjungan: { Penerjunan: 'info', Monitoring: 'netral', Penarikan: 'warn' },
     status_pkl: { 'Sudah mulai PKL': 'ok', 'Mengundurkan diri': 'bahaya' },
@@ -767,6 +769,11 @@
     mentah.riwayat = rw.error ? [] : rw.data;
     var d = susunData(mentah);
     d.riwayatAda = !rw.error;
+    /* status dan akses admin (09 dan 10); bila SQL-nya belum dipasang, tombolnya tidak ditawarkan */
+    var hak = await Promise.all([t('ki_akun_nonaktif').select('akun_id'), t('ki_akses_admin').select('akun_id')]);
+    var ada = function (r, id) { return !r.error && (r.data || []).some(function (x) { return x.akun_id === id; }); };
+    d.profil.forEach(function (p) { p.nonaktif = ada(hak[0], p.id); p.rangkap = p.peran === 'guru' && ada(hak[1], p.id); });
+    d.bisaStatus = !hak[0].error && !hak[1].error;
     return d;
   }
 
@@ -1084,9 +1091,31 @@
     });
   }
 
+  /** Status aktif dan akses admin sebuah akun (bukan akun sendiri); database memeriksa ulang. */
+  function aksiHak(baris) {
+    function tanya(label, judul, teks, ya, bahaya, fungsi, argumen, kabarnya) {
+      return { label: label, bahaya: bahaya, onKlik: function () {
+        konfirmasi({ judul: judul, teks: teks, tombol: ya, bahaya: bahaya,
+          onYa: function () { return panggil(fungsi, argumen).then(function () { return selesai(kabarnya); }); } });
+      } };
+    }
+    var a = [baris.nonaktif
+      ? tanya('Aktifkan lagi', 'Aktifkan akun?', baris.nama + ' bisa masuk lagi.', 'Ya, aktifkan', false, 'ki_akun_aktifkan', { p_akun: baris.id, p_aktif: true }, 'Akun diaktifkan lagi.')
+      : tanya('Nonaktifkan', 'Nonaktifkan akun?', baris.nama + ' tidak bisa masuk lagi, di KI maupun PKL. Datanya tidak dihapus.', 'Ya, nonaktifkan', true, 'ki_akun_aktifkan', { p_akun: baris.id, p_aktif: false }, 'Akun dinonaktifkan.')];
+    if (baris.peran === 'guru' && !baris.nonaktif) {
+      var beri = !baris.rangkap;
+      a.push(tanya(beri ? 'Beri akses admin' : 'Cabut akses admin', beri ? 'Beri akses admin?' : 'Cabut akses admin?',
+        beri ? baris.nama + ' akan bisa membuka panel admin KI dan superadmin PKL: melihat data pribadi semua siswa dan mengelola semua akun. Ia tetap guru.'
+          : baris.nama + ' tidak bisa membuka panel admin lagi. Akun gurunya tetap seperti biasa.',
+        beri ? 'Ya, beri akses' : 'Ya, cabut', true, 'ki_atur_akses_admin', { p_akun: baris.id, p_beri: beri }, beri ? 'Akses admin diberikan.' : 'Akses admin dicabut.'));
+    }
+    return a;
+  }
+
   function aksiBaris(id, baris) {
     var a = [];
     if (id === 'profil') a.push({ label: 'Ganti sandi', onKlik: function () { dialogSandi(baris); } });
+    if (id === 'profil' && data.bisaStatus && profilAdmin && baris.id !== profilAdmin.id) a = a.concat(aksiHak(baris));
     if (id === 'tempat') a.push({ label: 'Tautan DUDI', onKlik: function () { root.PKLTautanDudi.buka({ tempat: baris }); } });
     a.push({ label: 'Hapus', bahaya: true, onKlik: function () { dialogHapus(id, baris); } });
     return a;

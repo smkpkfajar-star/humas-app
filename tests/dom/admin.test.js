@@ -4,9 +4,10 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
 (async () => {
   const db = buatDb();
   const admin = db.akun.find((p) => p.id === 'a1');
-  const { w, d, galat } = await bukaHalaman({
+  const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/halaman.js', 'src/assets/js/pkl/tautan-dudi.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/saring.js', 'public/assets/vendor/jspdf/jspdf.umd.min.js', 'public/assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'src/assets/js/pkl/laporan.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/admin.js'];
+  const { w, d, galat, klien } = await bukaHalaman({
     file: 'src/PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: admin, db,
-    skrip: ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/kontrol.js', 'src/assets/js/pkl/monitor.js', 'src/assets/js/pkl/halaman.js', 'src/assets/js/pkl/tautan-dudi.js', 'src/assets/js/pkl/kepala.js', 'src/assets/js/pkl/saring.js', 'public/assets/vendor/jspdf/jspdf.umd.min.js', 'public/assets/vendor/jspdf/jspdf.plugin.autotable.min.js', 'src/assets/js/pkl/laporan.js', 'src/assets/js/pkl/grafik.js', 'src/assets/js/pkl/admin.js']
+    skrip: SKRIP
   });
   const siap = await tunggu(() => d.getElementById('memuat').hidden === true && d.getElementById('panel').hidden === false, 4000);
   cek('panel admin selesai memuat', siap);
@@ -309,6 +310,53 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   ketik(w, fa.querySelector('#fld-nama'), 'Guru Baru');
   fa.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
   cek('akun baru dibuat', await tunggu(() => db.akun.some((p) => p.nomor_induk === 'guru.baru' && p.peran === 'guru'), 2500));
+
+  /* ---- Akun: status dan akses admin ---- */
+  {
+    const panggilan = [];
+    const asli = klien.rpc;
+    klien.rpc = (f, a) => { if (f === 'ki_akun_aktifkan' || f === 'ki_atur_akses_admin') { panggilan.push([f, a]); return Promise.resolve({ data: null, error: null }); } return asli(f, a); };
+    await buka('#profil');
+    const kepala = [...d.querySelectorAll('#tabel thead th')].map((x) => x.textContent.replace(/[↑↓↕]/g, '')).join('|');
+    cek('Akun: ada kolom Status', /Status/.test(kepala), kepala);
+    const guru = db.akun.find((p) => p.peran === 'guru');
+    const bukaAkun = (nama) => klik(w, [...d.querySelectorAll('#tabel tbody tr')].find((tr) => tr.children[0].textContent === nama));
+    const dlg = () => [...d.querySelectorAll('dialog.dlg[open]')].pop();
+    const tekan = (t) => { const b = dlg() && [...dlg().querySelectorAll('button')].find((x) => x.textContent === t); if (!b) throw new Error('tombol ' + t + ': ' + (dlg() ? dlg().textContent : 'tanpa dialog')); klik(w, b); };
+    bukaAkun(guru.nama);
+    tekan('Beri akses admin');
+    cek('Akun: memberi akses meminta konfirmasi dulu', panggilan.length === 0 && /data pribadi/.test(dlg().textContent), dlg().textContent);
+    tekan('Ya, beri akses');
+    cek('Akun: akses admin diberikan lewat fungsi', await tunggu(() => panggilan.some((x) => x[0] === 'ki_atur_akses_admin' && x[1].p_akun === guru.id && x[1].p_beri === true), 2000), JSON.stringify(panggilan));
+    await tunggu(() => !dlg(), 2000);
+    await tunda(120);
+    await buka('#profil');
+    bukaAkun(guru.nama);
+    tekan('Nonaktifkan');
+    tekan('Ya, nonaktifkan');
+    cek('Akun: dinonaktifkan lewat fungsi', await tunggu(() => panggilan.some((x) => x[0] === 'ki_akun_aktifkan' && x[1].p_akun === guru.id && x[1].p_aktif === false), 2000), JSON.stringify(panggilan));
+    await tunggu(() => !dlg(), 2000);
+    await tunda(120);
+    await buka('#profil');
+    bukaAkun(admin.nama);
+    cek('Akun: akun sendiri tidak ditawari nonaktif atau akses', !/Nonaktifkan|akses admin/i.test(dlg().textContent), dlg().textContent);
+    tekan('Batal');
+    klien.rpc = asli;
+  }
+  {
+    const db2 = buatDb();
+    const guru = db2.akun.find((p) => p.peran === 'guru');
+    db2.ki_akses_admin = [{ akun_id: guru.id }];
+    db2.ki_akun_nonaktif = [];
+    const x = await bukaHalaman({ file: 'src/PKL/admin/index.html', url: 'https://situs.uji/PKL/admin/', pengguna: Object.assign({}, guru, { peran: 'admin', rangkap: true }), db: db2, skrip: SKRIP });
+    await tunggu(() => x.d.getElementById('panel').hidden === false, 4000);
+    cek('rangkap: superadmin PKL menautkan kembali ke panel pembimbing', !!x.d.querySelector('#rel a[href="/PKL/pembimbing/"]'));
+    x.w.location.hash = '#profil';
+    x.w.dispatchEvent(new x.w.HashChangeEvent('hashchange'));
+    await tunda(80);
+    cek('rangkap: daftar akun menandai guru yang merangkap admin', /pembimbing \+ admin/.test(x.d.getElementById('tabel').textContent), x.d.getElementById('tabel').textContent.slice(0, 200));
+    cek('rangkap: tanpa galat JavaScript', x.galat.length === 0, x.galat.join(' || '));
+  }
 
   /* ---- Riwayat ---- */
   await buka('#riwayat');

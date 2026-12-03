@@ -1,11 +1,13 @@
 -- =====================================================================
 -- 10-ki-akses.sql  --  Guru merangkap admin, dan status akun untuk semua peran
 --
--- Isi   : ki_akses_admin, app_peran versi baru, fungsi ki_atur_akses_admin,
---         dan ki_akun_aktifkan versi baru (siswa, guru, maupun admin).
+-- Isi   : ki_akses_admin, app_peran versi baru, app_punya_admin, fungsi
+--         ki_atur_akses_admin, ki_akun_aktifkan versi baru (siswa, guru, maupun
+--         admin), dan kebijakan foto bukti PKL untuk guru berakses admin.
+-- Berlaku di panel admin KI dan superadmin PKL.
 -- Urutan: JALANKAN SETELAH 01-inti.sql .. 09-ki-kelola.sql.
---         Bila 01-inti.sql atau 09-ki-kelola.sql dijalankan ulang, jalankan
---         juga berkas ini lagi.
+--         Bila 01-inti.sql, 03-pkl.sql, atau 09-ki-kelola.sql dijalankan
+--         ulang, jalankan juga berkas ini lagi.
 -- Aman dijalankan berulang di Supabase SQL Editor (sebagai postgres).
 -- =====================================================================
 
@@ -40,6 +42,36 @@ as $$
   end
   from public.akun a where a.id = auth.uid();
 $$;
+
+-- Apakah pemanggil memegang hak admin sama sekali, tanpa melihat panelnya.
+-- Dipakai penyimpanan berkas, yang permintaannya tidak membawa penanda panel.
+create or replace function public.app_punya_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.akun a
+     where a.id = auth.uid()
+       and not exists (select 1 from public.ki_akun_nonaktif n where n.akun_id = a.id)
+       and (a.peran = 'admin'
+            or (a.peran = 'guru' and exists (select 1 from public.ki_akses_admin x where x.akun_id = a.id)))
+  );
+$$;
+
+drop policy if exists pkl_bukti_baca on storage.objects;
+create policy pkl_bukti_baca on storage.objects
+  for select to authenticated
+  using (bucket_id = 'pkl-bukti'
+         and ((storage.foldername(name))[1] = auth.uid()::text or public.app_punya_admin()));
+
+drop policy if exists pkl_bukti_hapus on storage.objects;
+create policy pkl_bukti_hapus on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'pkl-bukti'
+         and ((storage.foldername(name))[1] = auth.uid()::text or public.app_punya_admin()));
 
 drop policy if exists ki_akses_baca on public.ki_akses_admin;
 create policy ki_akses_baca on public.ki_akses_admin
@@ -139,8 +171,10 @@ end;
 $$;
 
 revoke all on function public.app_peran() from public, anon;
+revoke all on function public.app_punya_admin() from public, anon;
 revoke all on function public.ki_atur_akses_admin(uuid, boolean) from public, anon;
 revoke all on function public.ki_akun_aktifkan(uuid, boolean) from public, anon;
 grant execute on function public.app_peran() to authenticated;
+grant execute on function public.app_punya_admin() to authenticated;
 grant execute on function public.ki_atur_akses_admin(uuid, boolean) to authenticated;
 grant execute on function public.ki_akun_aktifkan(uuid, boolean) to authenticated;

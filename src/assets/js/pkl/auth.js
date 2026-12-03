@@ -41,13 +41,34 @@
   }
 
   /* ---------- Bagian yang butuh Supabase (hanya jalan di browser) ---------- */
+
+  /* Guru yang diberi akses admin (10-ki-akses.sql) dihitung admin hanya bila permintaan data
+     membawa penanda ini, dan penanda hanya dikirim dari superadmin PKL. */
+  function diPanelAdmin() { return /^\/PKL\/admin(\/|$)/i.test((root.location && root.location.pathname) || ''); }
+  function ambil(url, opsi) {
+    if (diPanelAdmin() && String((url && url.url) || url).indexOf('/rest/v1/') !== -1) {
+      var kepala = new root.Headers((opsi && opsi.headers) || {});
+      kepala.set('x-humas-panel', 'admin');
+      opsi = Object.assign({}, opsi, { headers: kepala });
+    }
+    return root.fetch(url, opsi);
+  }
+  /** Profil dengan peran yang berlaku di halaman ini. */
+  function berlaku(p) { return p && p.rangkap && diPanelAdmin() ? Object.assign({}, p, { peran: 'admin' }) : p; }
+  /** Menandai guru yang punya akses admin. Bila pemeriksaan gagal, hak tidak diberikan. */
+  async function periksaAkses(c, p) {
+    if (!p || p.peran !== 'guru') return p;
+    var a = await c.from('ki_akses_admin').select('akun_id').eq('akun_id', p.id).maybeSingle();
+    return Object.assign({}, p, { rangkap: !a.error && !!a.data });
+  }
+
   function klien() {
     if (klienTunggal) return klienTunggal;
     var cfg = root.PKL_SUPABASE;
     if (!root.supabase || !cfg || !cfg.url || !cfg.anonKey) {
       throw new Error('Supabase belum dikonfigurasi');
     }
-    klienTunggal = root.supabase.createClient(cfg.url, cfg.anonKey);
+    klienTunggal = root.supabase.createClient(cfg.url, cfg.anonKey, { global: { fetch: ambil } });
     return klienTunggal;
   }
 
@@ -60,12 +81,14 @@
     /* profil jarang berubah: dipakai ulang dari cache sesi (30 menit) agar pindah halaman tidak menunggu jaringan */
     var cache = root.PKLCache;
     var hit = cache ? cache.baca(sesi.user.id, 'profil') : null;
-    if (hit && hit.data) return hit.data;
+    /* guru yang membuka superadmin selalu diperiksa ulang: aksesnya bisa baru diberikan atau dicabut */
+    if (hit && hit.data && !(hit.data.peran === 'guru' && diPanelAdmin())) return berlaku(hit.data);
     var r = await c.from('akun').select('id, nama, peran, nomor_induk')
       .eq('id', sesi.user.id).maybeSingle();
     if (r.error) throw r.error;
-    if (cache && r.data) cache.tulis(sesi.user.id, 'profil', r.data);
-    return r.data;
+    var p = await periksaAkses(c, r.data);
+    if (cache && p) cache.tulis(sesi.user.id, 'profil', p);
+    return berlaku(p);
   }
 
   async function masuk(id, sandi) {

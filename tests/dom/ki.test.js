@@ -618,6 +618,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru', rangkap: true });
     await tunggu(() => !r.d.getElementById('isi').hidden);
     cek('rangkap: panel guru menautkan ke panel admin', !!r.d.querySelector('.rel a[href="/KI/admin/"]'));
+    cek('rangkap: panel guru punya jalan pintas Kelola Akun', !!r.d.querySelector('.rel a[href="/KI/admin/#akun"]'));
     r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru' });
     await tunggu(() => !r.d.getElementById('isi').hidden);
     cek('guru biasa tidak melihat panel admin', !r.d.querySelector('.rel a[href="/KI/admin/"]'));

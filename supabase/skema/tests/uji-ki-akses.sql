@@ -147,6 +147,13 @@ select public.zz_ki_sebagai('9a000000-0000-4000-8000-000000000002');
 select public.zz_ki_cek('guru lain tidak melihat daftar akses', public.zz_ki_nilai($q$select count(*) from public.ki_akses_admin$q$) = 0);
 select public.zz_ki_kembali();
 
+select public.zz_ki_sebagai('9a000000-0000-4000-8000-000000000003');
+select public.zz_ki_cek('penyimpanan foto mengenali guru berakses admin', public.zz_ki_nilai($q$select count(*) where public.app_punya_admin() = true$q$) = 1);
+select public.zz_ki_kembali();
+select public.zz_ki_sebagai('9a000000-0000-4000-8000-000000000011');
+select public.zz_ki_cek('penyimpanan foto tidak memberi siswa hak admin', public.zz_ki_nilai($q$select count(*) where public.app_punya_admin() = false$q$) = 1);
+select public.zz_ki_kembali();
+
 -- ---------------------------------------------------------------- status akun
 select public.zz_ki_sebagai('9a000000-0000-4000-8000-000000000001');
 select public.zz_ki_cek('admin menonaktifkan guru', public.zz_ki_jalan($q$select public.ki_akun_aktifkan('9a000000-0000-4000-8000-000000000002', false)$q$) = 'OK 1');
@@ -170,6 +177,7 @@ select public.zz_ki_cek('admin mencabut akses', public.zz_ki_jalan($q$select pub
 select public.zz_ki_kembali();
 select public.zz_ki_sebagai('9a000000-0000-4000-8000-000000000003');
 select set_config('request.headers', '{"x-humas-panel":"admin"}', true);
+select public.zz_ki_cek('setelah dicabut hak foto ikut hilang', public.zz_ki_nilai($q$select count(*) where public.app_punya_admin() = false$q$) = 1);
 select public.zz_ki_cek('setelah dicabut ia guru kembali', public.zz_ki_nilai($q$select count(*) where public.app_peran() = 'guru'$q$) = 1);
 select public.zz_ki_kembali();
 select set_config('request.headers', '', true);

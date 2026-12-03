@@ -47,7 +47,7 @@ const INVENTARIS = {
   },
   '10-ki-akses.sql': {
     tabel: ['ki_akses_admin'],
-    fungsi: ['app_peran', 'ki_atur_akses_admin', 'ki_akun_aktifkan']
+    fungsi: ['app_peran', 'app_punya_admin', 'ki_atur_akses_admin', 'ki_akun_aktifkan']
   }
 };
 
@@ -802,4 +802,11 @@ test('10: akses admin hanya ditulis lewat fungsi; peran guru berubah hanya denga
   }
   assert.match(f('ki_akun_aktifkan'), /a\.peran = 'admin' and a\.id <> p_akun/i, 'minimal satu admin aktif');
   assert.deepEqual(ifBerCaseTanpaKurung(baca('10-ki-akses.sql')), []);
+});
+
+test('10: foto bukti PKL terbuka untuk guru berakses admin (penyimpanan tidak membawa penanda panel)', () => {
+  const s = bersih(baca('10-ki-akses.sql'));
+  assert.match(s, /create or replace function public\.app_punya_admin\(\)/i);
+  assert.match(s, /grant execute on function public\.app_punya_admin\(\) to authenticated;/i);
+  for (const n of ['pkl_bukti_baca', 'pkl_bukti_hapus']) assert.match(s, new RegExp('create policy ' + n + ' on storage\\.objects[\\s\\S]*?app_punya_admin\\(\\)', 'i'), n);
 });
