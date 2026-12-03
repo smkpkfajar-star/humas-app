@@ -114,6 +114,11 @@ Jalankan `07-ki-sandi.sql` setelah `06`, lalu `tests/uji-ki-sandi.sql` (hasil be
 Saat pertama dipasang semua akun siswa ditandai wajib ganti, termasuk yang sudah pernah mengganti.
 Bila `04-fungsi.sql` dijalankan ulang, jalankan `07` lagi.
 
+### Info KI (`08-ki-info.sql`)
+
+Jalankan `08-ki-info.sql` setelah `07`, lalu `tests/uji-ki-info.sql` (hasil benar: `UJI-KI-INFO SELESAI: 0 FAIL`).
+Satu info per tahun ajaran: ditulis admin, dibaca siswa peserta KI.
+
 ### Mengimpor kelas XI (peserta KI)
 
     python supabase/skema/impor/buat_templat_ki.py "C:\lokasi\kelas-xi.xlsx"

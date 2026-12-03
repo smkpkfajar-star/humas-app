@@ -95,6 +95,11 @@
                     <dl class="kp__info" id="info"></dl>
                     <p><a class="tombol tombol--utama" href="#data">Isi atau ubah data diri</a></p>
                 </section>
+                <section class="kp__bagian" data-menu="info" aria-labelledby="h-info" hidden>
+                    <h2 class="sr-only" id="h-info">Info KI</h2>
+                    <p class="section-note" id="info-ket" role="status">Memuat info…</p>
+                    <dl class="kp__info kp__info--teks" id="info-ki"></dl>
+                </section>
                 <section class="kp__bagian" data-menu="data" aria-labelledby="h-data" hidden>
                     <h2 class="sr-only" id="h-data">Data Diri</h2>
                     <form class="ki-form" id="form-data" novalidate hidden>
@@ -173,6 +178,7 @@
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/ki/data-diri.js"></script>
     <script src="/assets/js/ki/panel.js"></script>
+    <script src="/assets/js/ki/info.js"></script>
     <script src="/assets/js/ki/halaman-data-diri.js"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>

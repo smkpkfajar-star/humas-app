@@ -86,6 +86,50 @@
                         <div class="kp__grafik" id="g-setuju"></div>
                     </div>
                 </section>
+                <section class="kp__bagian" data-menu="info" aria-labelledby="h-info" hidden>
+                    <h2 class="sr-only" id="h-info">Info KI</h2>
+                    <p class="section-note">Dibaca semua siswa peserta KI tahun ajaran ini. Kolom yang dikosongkan tidak ditampilkan. Jangan menulis data pribadi atau sandi di sini.</p>
+                    <form class="ki-form" id="form-info" novalidate>
+                        <div class="field">
+                            <label class="field__label" for="i-tujuan">Tujuan</label>
+                            <input class="field__input field__input--polos" id="i-tujuan" type="text" maxlength="200" autocomplete="off" aria-describedby="ei-tujuan">
+                            <p class="field__error" id="ei-tujuan" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="i-tanggal_berangkat">Tanggal berangkat</label>
+                            <input class="field__input field__input--polos" id="i-tanggal_berangkat" type="date" aria-describedby="ei-tanggal_berangkat">
+                            <p class="field__error" id="ei-tanggal_berangkat" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="i-tanggal_pulang">Tanggal pulang</label>
+                            <input class="field__input field__input--polos" id="i-tanggal_pulang" type="date" aria-describedby="ei-tanggal_pulang">
+                            <p class="field__error" id="ei-tanggal_pulang" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="i-jam_kumpul">Jam berkumpul</label>
+                            <input class="field__input field__input--polos" id="i-jam_kumpul" type="time" aria-describedby="ei-jam_kumpul">
+                            <p class="field__error" id="ei-jam_kumpul" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="i-tempat_kumpul">Tempat berkumpul</label>
+                            <input class="field__input field__input--polos" id="i-tempat_kumpul" type="text" maxlength="200" autocomplete="off" aria-describedby="ei-tempat_kumpul">
+                            <p class="field__error" id="ei-tempat_kumpul" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="i-barang_bawaan">Barang bawaan</label>
+                            <textarea class="field__input field__input--polos field__input--teks" id="i-barang_bawaan" maxlength="2000" placeholder="Satu barang per baris" aria-describedby="ei-barang_bawaan"></textarea>
+                            <p class="field__error" id="ei-barang_bawaan" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="i-pengumuman">Pengumuman</label>
+                            <textarea class="field__input field__input--polos field__input--teks" id="i-pengumuman" maxlength="2000" placeholder="Pengumuman terbaru untuk siswa" aria-describedby="ei-pengumuman"></textarea>
+                            <p class="field__error" id="ei-pengumuman" hidden></p>
+                        </div>
+                        <p class="form-error" id="info-galat" role="alert" hidden></p>
+                        <p class="notice" id="info-ok" role="status" hidden></p>
+                        <button type="submit" class="tombol tombol--utama" id="info-simpan" disabled>Simpan info</button>
+                    </form>
+                </section>
                 <section class="kp__bagian" data-menu="peserta" aria-labelledby="h-peserta" hidden>
                     <h2 class="sr-only" id="h-peserta">Peserta</h2>
                     <div class="saring saring--tiga">
@@ -241,7 +285,9 @@
     <script src="/assets/js/ki/data-diri.js"></script>
     <script src="/assets/js/ki/panel.js"></script>
     <script src="/assets/js/ki/excel.js"></script>
+    <script src="/assets/js/ki/info.js"></script>
     <script src="/assets/js/ki/halaman-peserta.js"></script>
+    <script src="/assets/js/ki/halaman-info.js"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
 

@@ -1,11 +1,11 @@
-/* Halaman /KI/siswa/ : siswa peserta KI mengisi data dirinya. Butuh: ki/auth.js, ki/data-diri.js. */
+/* Halaman /KI/siswa/ : siswa peserta KI mengisi data dirinya. Butuh: ki/auth.js, ki/data-diri.js, ki/info.js. */
 (function (root) {
   'use strict';
   var K = root.KIData;
   var P = root.KIPanel;
   var $ = function (id) { return document.getElementById(id); };
   var pindah = root.KIPindah || function (url) { root.location.replace(url); };
-  var murid = null, kelas = '', tersimpan = null;
+  var murid = null, kelas = '', tersimpan = null, infoKI = null;
 
   function el(tag, teks) { var e = document.createElement(tag); e.textContent = teks; return e; }
   function rincian(id, pasangan) {
@@ -15,11 +15,27 @@
   }
   function gambarRingkas() {
     var status = K.lengkap(tersimpan) ? 'Lengkap' : 'Belum lengkap';
-    rincian('info', [['Nama', murid.nama], ['Kelas', kelas], ['Data diri', status]]);
+    var jadwal = root.KIInfo.rincian(infoKI).filter(function (x) { return x[0] === 'Tujuan' || x[0] === 'Berangkat'; });
+    rincian('info', [['Nama', murid.nama], ['Kelas', kelas], ['Data diri', status]].concat(jadwal));
     rincian('kartu-isi', [['Nama', murid.nama], ['Kelas', kelas]].concat(K.KOLOM.map(function (f) {
       var v = tersimpan && tersimpan[f.k];
       return [f.label, f.jenis === 'nomor' ? K.nomorTampil(v) : v];
     })));
+  }
+
+  /** Info KI dimuat tersendiri: bila gagal, pengisian data diri tetap jalan. */
+  async function muatInfo() {
+    var ket = $('info-ket');
+    try {
+      infoKI = (await root.KIInfo.muat(root.KIAuth.klien())).info;
+      var isi = root.KIInfo.rincian(infoKI);
+      if (!isi.length) { ket.textContent = 'Info KI belum diisi Humas. Cek lagi nanti.'; return; }
+      rincian('info-ki', isi);
+      ket.textContent = infoKI.diperbarui_pada ? 'Diperbarui ' + K.waktuTampil(infoKI.diperbarui_pada) + '.' : '';
+      gambarRingkas();
+    } catch (e) {
+      ket.textContent = 'Info KI gagal dimuat. Periksa koneksi lalu muat ulang halaman.';
+    }
   }
 
   function pesan(teks) {
@@ -202,6 +218,7 @@
       K.KOLOM.forEach(function (f) { $('f-' + f.k).value = (h.data && h.data[f.k]) || ''; });
       tandaiStatus(h.data);
       $('form-data').hidden = false;
+      await muatInfo();
     } catch (e) {
       pesan(K.pesanGalat(e));
     }

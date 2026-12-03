@@ -11,12 +11,13 @@
   'use strict';
 
   var MENU = {
-    siswa: [['beranda', 'Beranda'], ['data', 'Data Diri'], ['kartu', 'Kartu Saya'], ['sandi', 'Ganti Sandi']],
+    siswa: [['beranda', 'Beranda'], ['info', 'Info KI'], ['data', 'Data Diri'], ['kartu', 'Kartu Saya'], ['sandi', 'Ganti Sandi']],
     guru: [['ringkasan', 'Ringkasan'], ['peserta', 'Siswa Saya'], ['belum', 'Belum Mengisi'], ['kesehatan', 'Catatan Kesehatan'], ['cetak', 'Cetak Daftar']],
-    admin: [['ringkasan', 'Ringkasan'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun'], ['unduh', 'Unduh Data']]
+    admin: [['ringkasan', 'Ringkasan'], ['info', 'Info KI'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun'], ['unduh', 'Unduh Data']]
   };
   /* ikon garis, gaya sama dengan panel PKL */
   var IKON = {
+    info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 8h.01',
     beranda: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
     data: 'M12 20h9M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z',
     kartu: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 10h.01M7 15a3 3 0 0 1 6 0M15 9h3M15 13h3',

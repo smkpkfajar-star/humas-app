@@ -36,6 +36,10 @@ const INVENTARIS = {
   '07-ki-sandi.sql': {
     tabel: ['ki_wajib_sandi'],
     fungsi: ['ki_tandai_wajib_sandi', 'ki_ganti_sandi']
+  },
+  '08-ki-info.sql': {
+    tabel: ['ki_info'],
+    fungsi: ['ki_info_waktu']
   }
 };
 
@@ -721,4 +725,27 @@ test('uji-ki-sandi: transaksi dibatalkan, ringkasan, tanpa commit, tanpa CASE di
   assert.doesNotMatch(mentah, /\bcommit\s*;/i);
   assert.deepEqual(ifBerCaseTanpaKurung(mentah), []);
   assert.deepEqual(ifBerCaseTanpaKurung(baca('07-ki-sandi.sql')), []);
+});
+
+// ---- Info KI (08-ki-info.sql) ----
+test('08: info hanya ditulis admin; siswa peserta membaca tahun aktif', () => {
+  const s = bersih(baca('08-ki-info.sql'));
+  assert.match(s, /enable row level security/i);
+  assert.match(s, /revoke all on table public\.ki_info from anon, authenticated;/i);
+  assert.match(s, /create policy ki_info_admin on public\.ki_info\s+for all to authenticated\s+using \(public\.app_peran\(\) = 'admin'\)/i);
+  const siswa = s.match(/create policy ki_info_siswa_baca[\s\S]*?;/i)[0];
+  assert.match(siswa, /for select/i);
+  assert.match(siswa, /ki_peserta_aktif\(public\.app_murid_id\(\)\)/i);
+  assert.match(siswa, /t\.aktif/i);
+  assert.doesNotMatch(s, /create policy ki_info_(?!admin)\w+[^;]*for (all|insert|update|delete)/i);
+});
+
+test('uji-ki-info: transaksi dibatalkan, ringkasan, tanpa commit, tanpa CASE di syarat if', () => {
+  const mentah = baca('tests/uji-ki-info.sql');
+  const s = bersih(mentah).trim();
+  assert.match(s, /^begin\s*;/i);
+  assert.match(s, /raise\s+exception\s+'UJI-KI-INFO[\s\S]*?\$\$\s*;\s*rollback\s*;$/i);
+  assert.doesNotMatch(mentah, /\bcommit\s*;/i);
+  assert.deepEqual(ifBerCaseTanpaKurung(mentah), []);
+  assert.deepEqual(ifBerCaseTanpaKurung(baca('08-ki-info.sql')), []);
 });

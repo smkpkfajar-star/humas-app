@@ -15,14 +15,14 @@ const PESERTA = [
   { murid_id: 'm2', nis: '12', nama: 'Budi', kelas: 'XI RPL 2', lengkap: false }
 ];
 
-async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null, daftar = PESERTA, galat = null, wajib = null } = {}) {
+async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null, daftar = PESERTA, galat = null, wajib = null, info = null } = {}) {
   const galatJs = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => galatJs.push(e.message));
   vc.on('error', (...a) => galatJs.push(a.map(String).join(' ')));
   const dom = new JSDOM(baca(file), { url: 'https://situs.uji/' + file.replace(/^src\//, '').replace('index.html', ''), runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window;
-  const catatan = { gantiDb: [], setuju: 0, akunBaru: [], urutan: [], upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
+  const catatan = { info: [], gantiDb: [], setuju: 0, akunBaru: [], urutan: [], upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
   const klien = {
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'ani.contoh@humas.local' } } } }),
@@ -45,7 +45,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
       const q = { aksi: 'select' };
       const b = {};
       b.select = (k) => { if (q.aksi === 'select') q.kolom = k; return b; }; b.eq = (k, v) => { q.id = v; return b; }; b.maybeSingle = () => b;
-      b.upsert = (isi) => { q.aksi = 'upsert'; catatan.urutan.push('simpan'); catatan.upsert.push(isi); return b; };
+      b.upsert = (isi) => { q.aksi = 'upsert'; if (tabel === 'ki_info') { catatan.info.push(isi); return b; } catatan.urutan.push('simpan'); catatan.upsert.push(isi); return b; };
       b.delete = () => { q.aksi = 'delete'; return b; };
       b.update = (isi) => { q.aksi = 'update'; q.isi = isi; return b; };
       b.order = () => b;
@@ -59,6 +59,8 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
           const baris = wajib.map((id) => ({ akun_id: id }));
           return { data: q.id ? (baris.find((x) => x.akun_id === q.id) || null) : baris, error: null };
         }
+        if (tabel === 'ki_info') return info === 'belum' ? { data: null, error: { code: 'PGRST205' } } : { data: info, error: null };
+        if (tabel === 'tahun_ajaran') return { data: { id: 't1' }, error: null };
         if (tabel === 'ki_persetujuan') return { data: [{ murid_id: 'm1', disetujui_pada: '2026-12-03T03:00:00Z' }], error: null };
         if (tabel === 'kelas' && /^nama, wali_id/.test(q.kolom || '')) return { data: [{ nama: 'XI RPL 1', wali_id: 'g1' }], error: null };
         if (tabel === 'akun' && q.id === 'guru' && /nomor_induk/.test(q.kolom || '')) return { data: [{ id: 'g1', nama: 'Bu Guru', nomor_induk: 'bu.guru' }, { id: 'g2', nama: 'Pak Baru', nomor_induk: 'pak.baru' }], error: null };
@@ -84,8 +86,8 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
   for (const s of skrip) w.eval(baca(s));
   return { w, d: w.document, catatan, galatJs };
 }
-const SISWA = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/halaman-data-diri.js'];
-const GURU = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/excel.js', 'src/assets/js/ki/halaman-peserta.js'];
+const SISWA = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/halaman-data-diri.js'];
+const GURU = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/excel.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/halaman-peserta.js', 'src/assets/js/ki/halaman-info.js'];
 const tampil = (d) => [...d.querySelectorAll('[data-menu]')].filter((x) => !x.hidden).map((x) => x.getAttribute('data-menu')).join(',');
 const menu = async (r, h) => { r.w.location.hash = '#' + h; r.w.dispatchEvent(new r.w.HashChangeEvent('hashchange')); await tunda(30); };
 const isi = (w, id, v) => { const el = w.document.getElementById(id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -131,7 +133,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   cek('siswa: tombol menu membuka sidebar di layar kecil', r.d.body.classList.contains('rel-buka'));
   r.d.querySelector('.rel__latar').click();
   cek('siswa: judul mengikuti menu aktif', r.d.getElementById('judul').textContent === 'Beranda');
-  cek('siswa: panel dengan empat menu, awalnya Beranda', r.d.querySelectorAll('.rel__item').length === 4 && tampil(r.d) === 'beranda', tampil(r.d));
+  cek('siswa: panel dengan lima menu, awalnya Beranda', r.d.querySelectorAll('.rel__item').length === 5 && tampil(r.d) === 'beranda', tampil(r.d));
   cek('siswa: beranda memuat nama dan kelas', /Ani/.test(r.d.getElementById('info').textContent) && /XI RPL 1/.test(r.d.getElementById('info').textContent), r.d.getElementById('info').textContent);
   await menu(r, 'data');
   cek('siswa: menu Data Diri menampilkan formulir', tampil(r.d) === 'data' && r.d.querySelector('.rel__item[aria-current="page"]').getAttribute('href') === '#data');
@@ -195,7 +197,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     await tunggu(() => !g('form-data').hidden);
     cek('wajib: siswa bersandi awal langsung diarahkan ke Ganti Sandi', tampil(r.d) === 'sandi' && !g('wajib-sandi').hidden && /sandi sendiri/i.test(g('wajib-sandi').textContent), tampil(r.d));
     await menu(r, 'data');
-    cek('wajib: menu lain tidak bisa dibuka', tampil(r.d) === 'sandi' && g('judul').textContent === 'Ganti Sandi' && r.d.querySelectorAll('.rel__item[aria-disabled="true"]').length === 3, tampil(r.d));
+    cek('wajib: menu lain tidak bisa dibuka', tampil(r.d) === 'sandi' && g('judul').textContent === 'Ganti Sandi' && r.d.querySelectorAll('.rel__item[aria-disabled="true"]').length === 4, tampil(r.d));
     const ganti = async (a, b) => { isi(r.w, 's-lama', a); isi(r.w, 's-baru', b); isi(r.w, 's-ulang', b); g('form-sandi').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(40); };
     await ganti('salah-1234', 'baru-5678');
     cek('wajib: sandi sekarang salah, tetap terkunci', /sekarang salah/.test(g('s-galat').textContent) && tampil(r.d) === 'sandi' && !g('wajib-sandi').hidden);
@@ -240,6 +242,48 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     cek('admin: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
   }
 
+  /* ---- info KI ---- */
+  {
+    const INFO = { tujuan: 'Bali <b>', tanggal_berangkat: '2027-02-08', tanggal_pulang: '2027-02-11', jam_kumpul: '05:30', tempat_kumpul: 'Halaman sekolah', barang_bawaan: 'Seragam\nObat pribadi', pengumuman: 'Lunasi sebelum Januari', diperbarui_pada: '2026-12-03T03:00:00Z' };
+    r = await buka('src/KI/siswa/index.html', SISWA, { info: INFO });
+    const g = (id) => r.d.getElementById(id);
+    await tunggu(() => g('info-ki').children.length > 0);
+    await menu(r, 'info');
+    const teks = () => g('info-ki').textContent;
+    cek('info siswa: menu Info KI menampilkan isinya', tampil(r.d) === 'info' && g('judul').textContent === 'Info KI' && /Bali/.test(teks()) && /8 Februari 2027/.test(teks()) && /05\.30/.test(teks()) && /Obat pribadi/.test(teks()) && /Lunasi/.test(teks()), teks());
+    cek('info siswa: teks tidak menjadi HTML', !g('info-ki').querySelector('b'));
+    cek('info siswa: kapan diperbarui', /Diperbarui/.test(g('info-ket').textContent) && /2026/.test(g('info-ket').textContent), g('info-ket').textContent);
+    cek('info siswa: tujuan dan tanggal ikut tampil di Beranda', /Tujuan/.test(g('info').textContent) && /8 Februari 2027/.test(g('info').textContent), g('info').textContent);
+    cek('info siswa: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
+
+    for (const [nama, nilai] of [['kosong', null], ['SQL belum dipasang', 'belum']]) {
+      r = await buka('src/KI/siswa/index.html', SISWA, { info: nilai });
+      await tunggu(() => !r.d.getElementById('form-data').hidden);
+      await tunggu(() => /belum diisi/.test(r.d.getElementById('info-ket').textContent));
+      cek('info siswa: ' + nama + ' diberi pesan, data diri tetap jalan', /belum diisi/.test(r.d.getElementById('info-ket').textContent) && !r.d.getElementById('form-data').hidden && r.d.getElementById('info-ki').children.length === 0);
+    }
+
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', info: INFO });
+    const a = (id) => r.d.getElementById(id);
+    await tunggu(() => a('i-tujuan').value !== '');
+    await menu(r, 'info');
+    cek('info admin: formulir terisi data tersimpan', tampil(r.d) === 'info' && a('i-tujuan').value === 'Bali <b>' && a('i-tanggal_berangkat').value === '2027-02-08' && a('i-jam_kumpul').value === '05:30' && /Obat pribadi/.test(a('i-barang_bawaan').value), tampil(r.d));
+    const kirimInfo = async () => { a('form-info').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(60); };
+    isi(r.w, 'i-tanggal_pulang', '2027-02-01');
+    await kirimInfo();
+    cek('info admin: tanggal pulang salah tidak disimpan', r.catatan.info.length === 0 && !a('ei-tanggal_pulang').hidden);
+    isi(r.w, 'i-tanggal_pulang', '2027-02-12');
+    isi(r.w, 'i-pengumuman', 'Kumpul lebih awal');
+    await kirimInfo();
+    cek('info admin: disimpan untuk tahun ajaran aktif', r.catatan.info.length === 1 && r.catatan.info[0].tahun_ajaran_id === 't1' && r.catatan.info[0].pengumuman === 'Kumpul lebih awal' && /disimpan/i.test(a('info-ok').textContent) && !a('info-ok').hidden, JSON.stringify(r.catatan.info));
+    cek('info admin: panel admin tidak menampilkan pesan galat', a('pesan').hidden, a('pesan').textContent);
+    cek('info admin: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
+
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', info: 'belum' });
+    await tunggu(() => !r.d.getElementById('info-galat').hidden);
+    cek('info admin: SQL 08 belum dipasang diberi tahu, tombol simpan mati', /08-ki-info/.test(r.d.getElementById('info-galat').textContent) && r.d.getElementById('info-simpan').disabled);
+  }
+
   r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru' });
   await tunggu(() => r.d.querySelectorAll('#tabel tbody tr').length === 2);
   cek('wali: dua baris dari fungsi database', r.d.querySelectorAll('#tabel tbody tr').length === 2);
@@ -278,7 +322,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   cek('admin: menetapkan wali menyimpan ke kelas', await tunggu(() => r.catatan.wali.length >= 1) && r.catatan.wali[0][0] === 'k1' && r.catatan.wali[0][1] === 'g1', JSON.stringify(r.catatan.wali));
   const total = [...r.d.querySelectorAll('#rekap tbody tr')].pop();
   cek('admin: rekap ukuran kaos per kelas dengan total', !!total && total.cells[0].textContent === 'Total' && total.cells[3].textContent === '1' && total.cells[total.cells.length - 1].textContent === '1', total && total.textContent);
-  cek('admin: tujuh menu', r.d.querySelectorAll('.rel__item').length === 7);
+  cek('admin: delapan menu', r.d.querySelectorAll('.rel__item').length === 8);
   {
     const g = (id) => r.d.getElementById(id);
     const batang = (id) => [...g(id).querySelectorAll('.kp__batang')].map((b) => b.firstElementChild.textContent + '=' + b.lastElementChild.textContent).join(',');
