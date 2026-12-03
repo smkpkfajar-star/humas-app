@@ -67,6 +67,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
         if (tabel === 'kelas' && /^nama, wali_id/.test(q.kolom || '')) return { data: [{ nama: 'XI RPL 1', wali_id: 'g1' }], error: null };
         if (tabel === 'akun' && q.id === 'guru' && /nomor_induk/.test(q.kolom || '')) return { data: [{ id: 'g1', nama: 'Bu Guru', nomor_induk: 'bu.guru' }, { id: 'g2', nama: 'Pak Baru', nomor_induk: 'pak.baru' }], error: null };
         if (tabel === 'kelas') return { data: KELAS, error: null };
+        if (tabel === 'akun' && q.id === 'admin') return { data: [{ id: 'a1', nama: 'Admin Satu', nomor_induk: 'admin.satu' }], error: null };
         if (tabel === 'akun') return { data: q.id === 'siswa' ? SISWA_AKUN : GURU_AKUN, error: null };
         if (tabel === 'keanggotaan_kelas' && /murid\(/.test(q.kolom || '')) return { data: [{ kelas: { nama: 'XI RPL 1' }, murid: { akun_id: 's1' } }, { kelas: { nama: 'XI DKV' }, murid: { akun_id: 's2' } }], error: null };
         if (tabel === 'keanggotaan_kelas') return { data: { kelas: { nama: 'XI RPL 1' } }, error: null };
@@ -443,7 +444,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   const f = (id) => r.d.getElementById(id);
   const tambah = async (o) => { for (const k of Object.keys(o)) isi(r.w, 'tambah-' + k, o[k]); f('form-akun').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(60); };
   await tunggu(() => f('tambah-kelas').options.length > 1);
-  cek('admin: formulir tambah akun hanya siswa atau guru, kelas hanya kelas KI', [...f('tambah-peran').options].map((o) => o.value).join(',') === 'siswa,guru' && [...f('tambah-kelas').options].map((o) => o.textContent).join(',') === '— pilih kelas —,XI RPL 1');
+  cek('admin: formulir tambah akun siswa, guru, atau admin; kelas hanya kelas KI', [...f('tambah-peran').options].map((o) => o.value).join(',') === 'siswa,guru,admin' && [...f('tambah-kelas').options].map((o) => o.textContent).join(',') === '— pilih kelas —,XI RPL 1');
   isi(r.w, 'tambah-nama', 'Cici Contoh');
   cek('admin: nama pengguna disarankan dari nama', f('tambah-pengguna').value === 'cici.contoh');
   await tambah({ sandi: 'pendek' });
@@ -468,6 +469,25 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   await tunggu(() => !r.d.getElementById('akun-hasil').hidden);
   cek('admin: sandi baru dikirim untuk akun itu dan ditampilkan', r.catatan.sandi.length === 1 && r.catatan.sandi[0].p_id === 's2' && r.catatan.sandi[0].p_sandi.length === 10 && r.d.getElementById('akun-hasil').textContent.includes(r.catatan.sandi[0].p_sandi) && /budi\.contoh/.test(r.d.getElementById('akun-hasil').textContent));
   isi(r.w, 'akun-cari', '');
+  {
+    isi(r.w, 'akun-jenis', 'admin');
+    const kep = [...r.d.querySelectorAll('#akun-tabel thead th')].map((x) => x.textContent).join('|');
+    cek('admin baru: daftar akun admin bisa dilihat', kep === 'Nama|Nama pengguna|Aksi' && /admin.satu/.test(f('akun-tabel').textContent) && f('akun-kelas').closest('.field').hidden && f('pdf-blok').hidden && f('akun-status-blok').hidden && f('akun-sandi-blok').hidden, kep);
+    const sebelum = r.catatan.akunBaru.length;
+    isi(r.w, 'tambah-peran', 'admin');
+    cek('admin baru: ada peringatan hak penuh, tanpa pilihan kelas', !f('tambah-admin-ket').hidden && /KI dan PKL/.test(f('tambah-admin-ket').textContent) && f('tambah-kelas').closest('.field').hidden);
+    await tambah({ nama: 'Admin Dua', pengguna: 'admin.dua', sandi: 'rahasia-9876' });
+    cek('admin baru: kirim pertama hanya meminta konfirmasi', r.catatan.akunBaru.length === sebelum && /Ya, buat admin/.test(f('tambah-kirim').textContent), f('tambah-kirim').textContent);
+    isi(r.w, 'tambah-nama', 'Admin Tiga');
+    cek('admin baru: mengubah isian membatalkan konfirmasi', f('tambah-kirim').textContent === 'Tambah akun');
+    await tambah({});
+    await tambah({});
+    const kirim = r.catatan.akunBaru.at(-1);
+    cek('admin baru: setelah konfirmasi akun dibuat sebagai admin', r.catatan.akunBaru.length === sebelum + 1 && kirim[0] === 'app_akun_buat' && kirim[1].p_peran === 'admin' && /Akun admin Admin Tiga dibuat/.test(f('tambah-ok').textContent) && f('tambah-kirim').textContent === 'Tambah akun', f('tambah-ok').textContent);
+    isi(r.w, 'tambah-peran', 'siswa');
+    isi(r.w, 'akun-jenis', 'siswa');
+    cek('admin baru: kembali ke siswa, pilihan kelas muncul lagi', !f('akun-kelas').closest('.field').hidden && f('tambah-admin-ket').hidden);
+  }
   r.d.getElementById('unduh-excel').click();
   cek('admin: unduhan Excel dibuat', !!r.catatan.unduh && r.catatan.unduh.size > 1000 && /^ki-data-peserta-\d{4}-\d{2}-\d{2}\.xlsx$/.test(r.catatan.nama), r.catatan.nama);
   cek('admin: pilihan kelas pada menu unduh', r.d.getElementById('unduh-kelas').options.length === 3);

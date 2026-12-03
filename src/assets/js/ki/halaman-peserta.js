@@ -7,7 +7,7 @@
   var P = root.KIPanel;
   var $ = function (id) { return document.getElementById(id); };
   var pindah = root.KIPindah || function (url) { root.location.replace(url); };
-  var daftar = [], akun = [], akunPer = { siswa: [], guru: [] }, admin = false, adaPersetujuan = false;
+  var daftar = [], akun = [], akunPer = { siswa: [], guru: [], admin: [] }, admin = false, adaPersetujuan = false;
   var PERAN_HALAMAN = document.querySelector('main').getAttribute('data-peran');
 
   function el(tag, kelas, teks) {
@@ -236,11 +236,12 @@
     var s = $('akun-kelas'), ada = {};
     var pilihan = function (nilai, teks) { var o = el('option', null, teks); o.value = nilai; s.appendChild(o); };
     var guru = $('akun-jenis').value === 'guru', nama = [], tanpa = false;
+    s.closest('.field').hidden = $('akun-jenis').value === 'admin';
     s.textContent = '';
     pilihan('', 'Semua kelas');
     akun.forEach(function (a) {
       var punya = a.daftarKelas || (a.kelas ? [a.kelas] : []);
-      if (!punya.length) tanpa = true;
+      if (!punya.length && $('akun-jenis').value !== 'admin') tanpa = true;
       punya.forEach(function (n) { if (!ada[n]) { ada[n] = true; nama.push(n); } });
     });
     nama.sort(function (x, y) { return x.localeCompare(y, 'id', { numeric: true }); }).forEach(function (n) { pilihan(n, n); });
@@ -321,11 +322,12 @@
 
   function gambarAkun() {
     var cocok = K.saringAkun(akun, { kata: $('akun-cari').value, kelas: $('akun-kelas').value });
-    var guru = $('akun-jenis').value === 'guru', status = adaWajib && !guru;
-    if (adaKelola && !guru && $('akun-status').value) cocok = K.saringAkun(cocok, { status: $('akun-status').value });
+    var jenis = $('akun-jenis').value, guru = jenis === 'guru', siswa = jenis === 'siswa', status = adaWajib && siswa;
+    if (adaKelola && siswa && $('akun-status').value) cocok = K.saringAkun(cocok, { status: $('akun-status').value });
     var saringSandi = status ? $('akun-sandi').value : '';
     if (saringSandi) cocok = cocok.filter(function (a) { return a.wajib === (saringSandi === 'belum'); });
-    var judul = ['Nama', guru ? 'Wali kelas' : 'Kelas', 'Nama pengguna'].concat(status ? ['Sandi'] : [], ['Aksi']);
+    var kolomKelas = jenis !== 'admin';
+    var judul = ['Nama'].concat(kolomKelas ? [guru ? 'Wali kelas' : 'Kelas'] : [], ['Nama pengguna'], status ? ['Sandi'] : [], ['Aksi']);
     tabel('akun-tabel', judul, cocok.map(function (a) {
       var wadah = el('span');
       var ganti = tombol('Ganti sandi', 'tombol--kecil', function () {
@@ -347,12 +349,12 @@
       });
       ganti.setAttribute('aria-label', 'Ganti sandi ' + a.nama);
       wadah.appendChild(ganti);
-      if (adaKelola) {
+      if (adaKelola && jenis !== 'admin') {
         var ubah = tombol('Ubah', 'tombol--kecil', function () { dialogUbah(a, guru); });
         ubah.setAttribute('aria-label', 'Ubah akun ' + a.nama);
         wadah.appendChild(ubah);
       }
-      return [a.nonaktif ? a.nama + ' (nonaktif)' : a.nama, a.kelas || '—', a.nomor_induk].concat(status ? [a.wajib ? 'Belum diganti' : 'Sudah diganti'] : [], [wadah]);
+      return [a.nonaktif ? a.nama + ' (nonaktif)' : a.nama].concat(kolomKelas ? [a.kelas || '—'] : [], [a.nomor_induk], status ? [a.wajib ? 'Belum diganti' : 'Sudah diganti'] : [], [wadah]);
     }));
   }
 
@@ -462,7 +464,14 @@
     if (s.selectedIndex < 0) s.value = '';
   }
 
-  function aturPeran() { $('tambah-kelas').closest('.field').hidden = $('tambah-peran').value !== 'siswa'; }
+  /* Akun admin berkuasa penuh, jadi dibuat hanya setelah ditekan dua kali. */
+  var yakinAdmin = false;
+  function batalYakin() { yakinAdmin = false; $('tambah-kirim').textContent = 'Tambah akun'; }
+  function aturPeran() {
+    $('tambah-kelas').closest('.field').hidden = $('tambah-peran').value !== 'siswa';
+    $('tambah-admin-ket').hidden = $('tambah-peran').value !== 'admin';
+    batalYakin();
+  }
 
   function tambahAkun(ev) {
     ev.preventDefault();
@@ -476,7 +485,9 @@
     });
     $('tambah-galat').hidden = true;
     $('tambah-ok').hidden = true;
-    if (!h.ok) { $('tambah-' + Object.keys(h.galat)[0]).focus(); return; }
+    if (!h.ok) { batalYakin(); $('tambah-' + Object.keys(h.galat)[0]).focus(); return; }
+    if (h.nilai.peran === 'admin' && !yakinAdmin) { yakinAdmin = true; $('tambah-kirim').textContent = 'Ya, buat admin'; return; }
+    yakinAdmin = false;
     var tombolKirim = $('tambah-kirim');
     tombolKirim.disabled = true;
     tombolKirim.textContent = 'Menambahkan…';
@@ -486,7 +497,7 @@
       penggunaDiketik = false;
       $('akun-jenis').value = n.peran;
       $('akun-cari').value = '';
-      $('tambah-ok').textContent = 'Akun ' + (n.peran === 'siswa' ? 'siswa ' : 'guru ') + n.nama + ' dibuat. Nama pengguna: ' + n.pengguna + '.';
+      $('tambah-ok').textContent = 'Akun ' + n.peran + ' ' + n.nama + ' dibuat. Nama pengguna: ' + n.pengguna + '.';
       $('tambah-ok').hidden = false;
       return Promise.all([muat(), muatWali(), muatAkun()]).catch(function () {
         $('tambah-ok').textContent += ' Muat ulang halaman untuk melihat daftar terbaru.';
@@ -502,12 +513,12 @@
 
   async function muatAkun() {
     var klien = root.KIAuth.klien();
-    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien), K.daftarWajibSandi(klien), K.daftarNonaktif(klien)]);
+    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien), K.daftarWajibSandi(klien), K.daftarNonaktif(klien), K.akunAdmin(klien)]);
     adaWajib = !!dua[2];
     adaKelola = !!dua[3];
     dua[0].forEach(function (a) { a.nonaktif = adaKelola && dua[3].indexOf(a.id) !== -1; });
     dua[0].forEach(function (a) { a.wajib = adaWajib && dua[2].indexOf(a.id) !== -1; });
-    akunPer = { siswa: dua[0], guru: dua[1] };
+    akunPer = { siswa: dua[0], guru: dua[1], admin: dua[4] };
     tampilJenis();
   }
 
@@ -651,6 +662,7 @@
   if ($('unduh-excel')) $('unduh-excel').addEventListener('click', unduhExcel);
   if ($('form-akun')) {
     $('form-akun').addEventListener('submit', tambahAkun);
+    $('form-akun').addEventListener('input', batalYakin);
     $('tambah-peran').addEventListener('change', aturPeran);
     $('tambah-nama').addEventListener('input', function () { if (!penggunaDiketik) $('tambah-pengguna').value = K.saranPengguna($('tambah-nama').value); });
     $('tambah-pengguna').addEventListener('input', function () { penggunaDiketik = !!$('tambah-pengguna').value; });

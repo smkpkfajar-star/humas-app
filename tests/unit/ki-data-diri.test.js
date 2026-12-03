@@ -181,13 +181,14 @@ test('saranPengguna: dari nama menjadi huruf kecil bertitik', () => {
 });
 
 const akunSah = { peran: 'siswa', nama: 'Ani Contoh', pengguna: 'Ani.Contoh', kelas: 'k1', sandi: 'awal-1234' };
-test('validasiAkun: siswa wajib berkelas, guru tidak; peran admin ditolak', () => {
+test('validasiAkun: siswa wajib berkelas, guru dan admin tidak; peran lain ditolak', () => {
   const h = K.validasiAkun(akunSah);
   assert.equal(h.ok, true);
   assert.equal(h.nilai.pengguna, 'ani.contoh');
   assert.ok(K.validasiAkun(Object.assign({}, akunSah, { kelas: '' })).galat.kelas);
   assert.equal(K.validasiAkun(Object.assign({}, akunSah, { peran: 'guru', kelas: '' })).ok, true);
-  assert.ok(K.validasiAkun(Object.assign({}, akunSah, { peran: 'admin' })).galat.peran);
+  assert.equal(K.validasiAkun(Object.assign({}, akunSah, { peran: 'admin', kelas: '' })).ok, true);
+  assert.ok(K.validasiAkun(Object.assign({}, akunSah, { peran: 'kepala' })).galat.peran);
   assert.deepEqual(Object.keys(K.validasiAkun({ peran: 'siswa', nama: ' ', pengguna: 'a b', sandi: 'pendek' }).galat).sort(), ['kelas', 'nama', 'pengguna', 'sandi']);
 });
 
@@ -198,6 +199,9 @@ test('tambahAkun: siswa lewat ki_tambah_siswa, guru lewat app_akun_buat', async 
   await K.tambahAkun(klien, K.validasiAkun(Object.assign({}, akunSah, { peran: 'guru' })).nilai);
   assert.deepEqual(panggilan[0], ['ki_tambah_siswa', { p_nama: 'Ani Contoh', p_pengguna: 'ani.contoh', p_sandi: 'awal-1234', p_kelas: 'k1' }]);
   assert.deepEqual(panggilan[1], ['app_akun_buat', { p_nomor_induk: 'ani.contoh', p_nama: 'Ani Contoh', p_peran: 'guru', p_sandi: 'awal-1234' }]);
+  await K.tambahAkun(klien, K.validasiAkun(Object.assign({}, akunSah, { peran: 'admin' })).nilai);
+  assert.equal(panggilan[2][0], 'app_akun_buat');
+  assert.equal(panggilan[2][1].p_peran, 'admin');
   assert.match(K.pesanGalatAkun({ code: '23505' }), /sudah dipakai/);
 });
 

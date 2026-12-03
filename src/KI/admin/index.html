@@ -187,9 +187,10 @@
                         <form class="ki-form" id="form-akun" novalidate>
                         <div class="field">
                             <label class="field__label" for="tambah-peran">Jenis akun</label>
-                            <select class="field__input field__input--polos" id="tambah-peran" aria-describedby="et-peran"><option value="siswa">Siswa</option><option value="guru">Guru</option></select>
+                            <select class="field__input field__input--polos" id="tambah-peran" aria-describedby="et-peran"><option value="siswa">Siswa</option><option value="guru">Guru</option><option value="admin">Admin</option></select>
                             <p class="field__error" id="et-peran" hidden></p>
                         </div>
+                        <p class="section-note" id="tambah-admin-ket" hidden><strong>Admin berkuasa penuh</strong> atas KI dan PKL: melihat data pribadi dan kesehatan semua siswa serta mengelola semua akun. Buat hanya untuk orang yang dipercaya, dengan sandi yang berbeda dari sandi awal siswa.</p>
                         <div class="field">
                             <label class="field__label" for="tambah-nama">Nama lengkap</label>
                             <input class="field__input field__input--polos" id="tambah-nama" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="et-nama" maxlength="120">
@@ -215,11 +216,11 @@
                         </form>
                         <p class="notice" id="tambah-ok" role="status" hidden></p>
                     </details>
-                    <p class="section-note">Untuk yang lupa sandi, tekan Ganti sandi; sandi baru hanya ditampilkan sekali. Akun guru juga dipakai untuk masuk PKL.</p>
+                    <p class="section-note">Untuk yang lupa sandi, tekan Ganti sandi; sandi baru hanya ditampilkan sekali. Akun guru dan admin juga dipakai untuk masuk PKL.</p>
                     <div class="saring saring--tiga">
                         <div class="field">
                             <label class="field__label" for="akun-jenis">Jenis akun</label>
-                            <select class="field__input field__input--polos" id="akun-jenis"><option value="siswa">Siswa</option><option value="guru">Guru</option></select>
+                            <select class="field__input field__input--polos" id="akun-jenis"><option value="siswa">Siswa</option><option value="guru">Guru</option><option value="admin">Admin</option></select>
                         </div>
                         <div class="field">
                             <label class="field__label" for="akun-cari">Cari nama atau nama pengguna</label>

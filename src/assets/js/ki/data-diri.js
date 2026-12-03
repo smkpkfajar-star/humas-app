@@ -179,6 +179,7 @@
     });
     return hasilnya;
   }
+  async function akunAdmin(klien) { return hasil(await klien.from('akun').select('id, nama, nomor_induk').eq('peran', 'admin').order('nama')) || []; }
   /** Semua akun siswa berikut kelasnya di tahun ajaran aktif. */
   async function akunSiswa(klien) {
     var akun = hasil(await klien.from('akun').select('id, nama, nomor_induk').eq('peran', 'siswa').order('nama')) || [];
@@ -276,7 +277,7 @@
   function validasiAkun(isian) {
     var x = isian || {}, g = {};
     var n = { peran: x.peran, nama: isi(x.nama), pengguna: isi(x.pengguna).toLowerCase(), kelas: x.kelas || '', sandi: String(x.sandi || '') };
-    if (n.peran !== 'siswa' && n.peran !== 'guru') g.peran = 'Pilih siswa atau guru.';
+    if (['siswa', 'guru', 'admin'].indexOf(n.peran) === -1) g.peran = 'Pilih siswa, guru, atau admin.';
     if (!n.nama) g.nama = 'Nama wajib diisi.';
     if (!POLA_PENGGUNA.test(n.pengguna)) g.pengguna = 'Nama pengguna 2 sampai 41 karakter: huruf kecil, angka, titik, garis bawah, atau strip.';
     if (n.peran === 'siswa' && !n.kelas) g.kelas = 'Pilih kelas.';
@@ -285,7 +286,7 @@
   }
   async function tambahAkun(klien, n) {
     if (n.peran === 'siswa') hasil(await klien.rpc('ki_tambah_siswa', { p_nama: n.nama, p_pengguna: n.pengguna, p_sandi: n.sandi, p_kelas: n.kelas }));
-    else hasil(await klien.rpc('app_akun_buat', { p_nomor_induk: n.pengguna, p_nama: n.nama, p_peran: 'guru', p_sandi: n.sandi }));
+    else hasil(await klien.rpc('app_akun_buat', { p_nomor_induk: n.pengguna, p_nama: n.nama, p_peran: n.peran, p_sandi: n.sandi }));
   }
   function pesanGalatAkun(e) {
     if (e && e.code === '23505') return 'Nama pengguna sudah dipakai. Ganti dengan yang lain.';
@@ -311,7 +312,7 @@
 
   return {
     validasiSandi: validasiSandi, gantiSandiSendiri: gantiSandiSendiri,
-    TANPA_KELAS: TANPA_KELAS, gabungWali: gabungWali, akunGuru: akunGuru, gabungKelas: gabungKelas, saringAkun: saringAkun,
+    TANPA_KELAS: TANPA_KELAS, gabungWali: gabungWali, akunGuru: akunGuru, akunAdmin: akunAdmin, gabungKelas: gabungKelas, saringAkun: saringAkun,
     catatPersetujuan: catatPersetujuan, daftarPersetujuan: daftarPersetujuan, waktuTampil: waktuTampil,
     saranPengguna: saranPengguna, validasiAkun: validasiAkun, tambahAkun: tambahAkun, pesanGalatAkun: pesanGalatAkun,
     daftarNonaktif: daftarNonaktif, ubahAkun: ubahAkun, aktifkanAkun: aktifkanAkun, pesanGalatUbah: pesanGalatUbah,
