@@ -160,8 +160,6 @@ select public.zz_ki_cek('keanggotaan lama sudah tidak ada', public.zz_ki_nilai($
 select public.zz_ki_cek('sebelum dinonaktifkan ada di daftar', public.zz_ki_nilai($q$select count(*) from public.ki_daftar_peserta() where murid_id = '9d000000-0000-4000-8000-000000000011'$q$) = 1);
 select public.zz_ki_cek('admin menonaktifkan siswa', public.zz_ki_jalan($q$select public.ki_akun_aktifkan('9a000000-0000-4000-8000-000000000011', false)$q$) = 'OK 1');
 select public.zz_ki_cek('keluar dari daftar peserta', public.zz_ki_nilai($q$select count(*) from public.ki_daftar_peserta() where murid_id = '9d000000-0000-4000-8000-000000000011'$q$) = 0);
-select public.zz_ki_cek('guru tidak bisa dinonaktifkan', public.zz_ki_jalan($q$select public.ki_akun_aktifkan('9a000000-0000-4000-8000-000000000002', false)$q$) = 'GALAT 23503');
-select public.zz_ki_cek('admin tidak bisa dinonaktifkan', public.zz_ki_jalan($q$select public.ki_akun_aktifkan('9a000000-0000-4000-8000-000000000001', false)$q$) = 'GALAT 23503');
 select public.zz_ki_cek('admin melihat penanda nonaktif', public.zz_ki_nilai($q$select count(*) from public.ki_akun_nonaktif where akun_id = '9a000000-0000-4000-8000-000000000011'$q$) = 1);
 select public.zz_ki_kembali();
 select public.zz_ki_cek('masuknya diblokir', public.zz_ki_nilai($q$select count(*) from auth.users where id = '9a000000-0000-4000-8000-000000000011' and banned_until > now()$q$) = 1);

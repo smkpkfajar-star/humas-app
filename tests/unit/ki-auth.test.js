@@ -104,3 +104,43 @@ test('profil: akun yang sedang masuk; tanpa sesi -> null; klien tersedia untuk h
   k.auth.getSession = async () => ({ data: { session: null } });
   assert.equal(await m.A.profil(), null);
 });
+
+function muatDi(alamat, { peran = 'guru', akses = null } = {}) {
+  const panggilan = [];
+  const jawab = { akun: { data: { id: 'u1', nama: 'Bu Guru', peran }, error: null }, ki_akses_admin: akses ? { data: akses, error: null } : { data: null, error: null } };
+  const klien = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) },
+    from: (tabel) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => jawab[tabel] }) }) })
+  };
+  let opsi = null;
+  const root = {
+    location: { pathname: alamat }, Headers, PKL_SUPABASE: { url: 'https://ki.supabase.co', anonKey: 'k' },
+    fetch: async (u, o) => { panggilan.push([String(u), o]); return 'ok'; },
+    supabase: { createClient: (u, k, o) => { opsi = o; return klien; } }
+  };
+  root.window = root;
+  vm.runInNewContext(KODE, root);
+  root.KIAuth.klien();
+  return { A: root.KIAuth, panggilan, opsi };
+}
+const penanda = async (alamat, url) => {
+  const m = muatDi(alamat);
+  await m.opsi.global.fetch(url, { headers: { apikey: 'k' } });
+  return new Headers(m.panggilan[0][1].headers);
+};
+
+test('penanda panel admin hanya dikirim dari /KI/admin/ dan hanya ke data (bukan layanan masuk)', async () => {
+  const h = await penanda('/KI/admin/', 'https://ki.supabase.co/rest/v1/akun');
+  assert.equal(h.get('x-humas-panel'), 'admin');
+  assert.equal(h.get('apikey'), 'k');
+  assert.equal((await penanda('/KI/guru/', 'https://ki.supabase.co/rest/v1/akun')).get('x-humas-panel'), null);
+  assert.equal((await penanda('/KI/admin/', 'https://ki.supabase.co/auth/v1/token')).get('x-humas-panel'), null);
+});
+
+test('profil: guru berakses admin menjadi admin hanya di panel admin; peran aslinya tidak berubah di tempat lain', async () => {
+  const baca = async (alamat, o) => { const p = await muatDi(alamat, o).A.profil(); return p.peran + (p.rangkap ? '+rangkap' : ''); };
+  assert.equal(await baca('/KI/admin/', { akses: { akun_id: 'u1' } }), 'admin+rangkap');
+  assert.equal(await baca('/KI/guru/', { akses: { akun_id: 'u1' } }), 'guru+rangkap');
+  assert.equal(await baca('/KI/admin/', {}), 'guru');
+  assert.equal(await baca('/KI/admin/', { peran: 'siswa', akses: { akun_id: 'u1' } }), 'siswa');
+});

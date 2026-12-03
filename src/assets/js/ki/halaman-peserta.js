@@ -316,6 +316,7 @@
   }
 
   var adaWajib = false; /* true bila 07-ki-sandi.sql terpasang */
+  var adaAkses = false, sayaId = null; /* adaAkses: true bila 10-ki-akses.sql terpasang */
 
   function tampilStatusSandi() {
     var tampil = adaWajib && $('akun-jenis').value === 'siswa';
@@ -331,14 +332,14 @@
     akun = akunPer[$('akun-jenis').value];
     isiKelasAkun();
     tampilStatusSandi();
-    $('akun-status-blok').hidden = !(adaKelola && $('akun-jenis').value === 'siswa');
+    $('akun-status-blok').hidden = !(adaKelola && ($('akun-jenis').value === 'siswa' || adaAkses));
     gambarAkun();
   }
 
   function gambarAkun() {
     var cocok = K.saringAkun(akun, { kata: $('akun-cari').value, kelas: $('akun-kelas').value });
     var jenis = $('akun-jenis').value, guru = jenis === 'guru', siswa = jenis === 'siswa', status = adaWajib && siswa;
-    if (adaKelola && siswa && $('akun-status').value) cocok = K.saringAkun(cocok, { status: $('akun-status').value });
+    if (!$('akun-status-blok').hidden && $('akun-status').value) cocok = K.saringAkun(cocok, { status: $('akun-status').value });
     var saringSandi = status ? $('akun-sandi').value : '';
     if (saringSandi) cocok = cocok.filter(function (a) { return a.wajib === (saringSandi === 'belum'); });
     var kolomKelas = jenis !== 'admin';
@@ -364,12 +365,13 @@
       });
       ganti.setAttribute('aria-label', 'Ganti sandi ' + a.nama);
       wadah.appendChild(ganti);
-      if (adaKelola && jenis !== 'admin') {
-        var ubah = tombol('Ubah', 'tombol--kecil', function () { dialogUbah(a, guru); });
+      if (adaKelola && (a.peranAkun !== 'admin' || bisaStatus(a))) {
+        var ubah = tombol('Ubah', 'tombol--kecil', function () { dialogUbah(a); });
         ubah.setAttribute('aria-label', 'Ubah akun ' + a.nama);
         wadah.appendChild(ubah);
       }
-      return [a.nonaktif ? a.nama + ' (nonaktif)' : a.nama].concat(kolomKelas ? [a.kelas || '—'] : [], [a.nomor_induk], status ? [a.wajib ? 'Belum diganti' : 'Sudah diganti'] : [], [wadah]);
+      var tanda = (a.rangkap ? (jenis === 'admin' ? ' (guru merangkap)' : ' (+ admin)') : '') + (a.nonaktif ? ' (nonaktif)' : '');
+      return [a.nama + tanda].concat(kolomKelas ? [a.kelas || '—'] : [], [a.nomor_induk], status ? [a.wajib ? 'Belum diganti' : 'Sudah diganti'] : [], [wadah]);
     }));
   }
 
@@ -393,7 +395,11 @@
     return w;
   }
 
-  function dialogUbah(a, guru) {
+  /** Status guru dan admin baru bisa diubah setelah 10-ki-akses.sql, dan tidak untuk akun sendiri. */
+  function bisaStatus(a) { return adaKelola && (a.peranAkun === 'siswa' || (adaAkses && a.id !== sayaId)); }
+
+  function dialogUbah(a) {
+    var guru = a.peranAkun === 'guru', siswa = a.peranAkun === 'siswa', bernama = a.peranAkun !== 'admin';
     var dlg = el('dialog', 'dlg kp-ubah');
     dlg.setAttribute('aria-label', 'Ubah akun ' + a.nama);
     var kep = el('div', 'dlg__kepala');
@@ -403,9 +409,9 @@
     form.noValidate = true;
     var nama = el('input', 'field__input field__input--polos');
     nama.type = 'text'; nama.maxLength = 120; nama.autocomplete = 'off'; nama.value = a.nama;
-    form.appendChild(bidang('u-nama', 'Nama', nama));
+    if (bernama) form.appendChild(bidang('u-nama', 'Nama', nama));
     var kelas = null, awal = '';
-    if (!guru) {
+    if (siswa) {
       kelas = el('select', 'field__input field__input--polos');
       var kosong = el('option', null, '— tidak dipindah —'); kosong.value = ''; kelas.appendChild(kosong);
       daftarKelasKI.forEach(function (k) { var o = el('option', null, k.nama); o.value = k.id; kelas.appendChild(o); if (k.nama === a.kelas) awal = k.id; });
@@ -422,12 +428,22 @@
     form.appendChild(tanya);
     var kaki = el('div', 'dlg__kaki');
     function gagal(teks) { galat.textContent = teks; galat.hidden = false; }
-    function jalankan(b, janji, berhasil) {
+    function jalankan(b, janji, berhasil, pesanGalat) {
       galat.hidden = true;
       b.disabled = true;
-      janji.then(function () { dlg.close(); return muatUlang(berhasil); }).catch(function (err) { gagal(K.pesanGalatUbah(err)); b.disabled = false; });
+      janji.then(function () { dlg.close(); return muatUlang(berhasil); }).catch(function (err) { gagal((pesanGalat || K.pesanGalatStatus)(err)); b.disabled = false; });
     }
-    if (!guru) {
+    /** Tombol yang baru bekerja setelah ditekan lagi sesudah penjelasannya tampil. */
+    function duaLangkah(wadah, teks, kelasTombol, penjelasan, teksYakin, kerja) {
+      var awalnya = tombol(teks, kelasTombol, function () {
+        tanya.textContent = penjelasan;
+        tanya.hidden = false;
+        var ya = tombol(teksYakin, 'tombol--bahaya', function () { kerja(ya); });
+        wadah.replaceChild(ya, awalnya);
+      });
+      wadah.appendChild(awalnya);
+    }
+    if (bisaStatus(a)) {
       var kiri = el('span', 'dlg__kiri');
       if (a.nonaktif) {
         var aktifkan = tombol('Aktifkan lagi', '', function () {
@@ -435,29 +451,33 @@
         });
         kiri.appendChild(aktifkan);
       } else {
-        var mati = tombol('Nonaktifkan akun', 'tombol--bahaya-teks', function () {
-          tanya.textContent = a.nama + ' tidak bisa masuk lagi dan keluar dari daftar peserta KI. Datanya tidak dihapus, dan akun bisa diaktifkan lagi.';
-          tanya.hidden = false;
-          var ya = tombol('Ya, nonaktifkan', 'tombol--bahaya', function () {
-            jalankan(ya, K.aktifkanAkun(root.KIAuth.klien(), a.id, false), 'Akun ' + a.nama + ' dinonaktifkan.');
+        duaLangkah(kiri, 'Nonaktifkan akun', 'tombol--bahaya-teks',
+          a.nama + (siswa ? ' tidak bisa masuk lagi dan keluar dari daftar peserta KI.' : ' tidak bisa masuk lagi, di KI maupun PKL.') + ' Datanya tidak dihapus, dan akun bisa diaktifkan lagi.',
+          'Ya, nonaktifkan', function (ya) { jalankan(ya, K.aktifkanAkun(root.KIAuth.klien(), a.id, false), 'Akun ' + a.nama + ' dinonaktifkan.'); });
+      }
+      if (guru && adaAkses && !a.nonaktif) {
+        var beri = !a.rangkap;
+        duaLangkah(kiri, beri ? 'Beri akses admin' : 'Cabut akses admin', '',
+          beri ? a.nama + ' akan bisa membuka panel admin KI: melihat data pribadi dan kesehatan semua siswa serta mengelola semua akun, termasuk akun admin. Ia tetap guru.'
+            : a.nama + ' tidak bisa membuka panel admin KI lagi. Akun gurunya tetap seperti biasa.',
+          beri ? 'Ya, beri akses' : 'Ya, cabut', function (ya) {
+            jalankan(ya, K.aturAksesAdmin(root.KIAuth.klien(), a.id, beri), 'Akses admin ' + a.nama + (beri ? ' diberikan. Ia membukanya lewat tautan Panel Admin di panel guru.' : ' dicabut.'));
           });
-          kiri.replaceChild(ya, mati);
-        });
-        kiri.appendChild(mati);
       }
       kaki.appendChild(kiri);
     }
     kaki.appendChild(tombol('Tutup', '', function () { dlg.close(); }));
     var simpan = el('button', 'tombol tombol--utama', 'Simpan');
     simpan.type = 'submit';
-    kaki.appendChild(simpan);
+    if (bernama) kaki.appendChild(simpan);
     form.appendChild(kaki);
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
+      if (!bernama) return;
       var baru = nama.value.trim();
       if (!baru) { gagal('Nama wajib diisi.'); nama.focus(); return; }
       var pindahKe = kelas && kelas.value !== awal ? kelas.value : '';
-      jalankan(simpan, K.ubahAkun(root.KIAuth.klien(), a.id, baru, pindahKe), 'Perubahan akun ' + baru + ' disimpan.');
+      jalankan(simpan, K.ubahAkun(root.KIAuth.klien(), a.id, baru, pindahKe), 'Perubahan akun ' + baru + ' disimpan.', K.pesanGalatUbah);
     });
     dlg.appendChild(form);
     dlg.addEventListener('close', function () { dlg.remove(); });
@@ -528,12 +548,19 @@
 
   async function muatAkun() {
     var klien = root.KIAuth.klien();
-    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien), K.daftarWajibSandi(klien), K.daftarNonaktif(klien), K.akunAdmin(klien)]);
+    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien), K.daftarWajibSandi(klien), K.daftarNonaktif(klien), K.akunAdmin(klien), K.daftarAksesAdmin(klien)]);
     adaWajib = !!dua[2];
     adaKelola = !!dua[3];
-    dua[0].forEach(function (a) { a.nonaktif = adaKelola && dua[3].indexOf(a.id) !== -1; });
+    adaAkses = adaKelola && !!dua[5];
+    [['siswa', dua[0]], ['guru', dua[1]], ['admin', dua[4]]].forEach(function (x) {
+      x[1].forEach(function (a) {
+        a.peranAkun = x[0];
+        a.nonaktif = adaKelola && dua[3].indexOf(a.id) !== -1;
+        a.rangkap = adaAkses && x[0] === 'guru' && dua[5].indexOf(a.id) !== -1;
+      });
+    });
     dua[0].forEach(function (a) { a.wajib = adaWajib && dua[2].indexOf(a.id) !== -1; });
-    akunPer = { siswa: dua[0], guru: dua[1], admin: dua[4] };
+    akunPer = { siswa: dua[0], guru: dua[1], admin: dua[4].concat(dua[1].filter(function (a) { return a.rangkap; })) };
     tampilJenis();
   }
 
@@ -654,6 +681,8 @@
       if (!saya) { pesan('Sesi berakhir. Silakan keluar lalu masuk lagi.'); $('ringkas').textContent = ''; return; }
       if (saya.peran !== PERAN_HALAMAN) { pindah(K.beranda(saya.peran)); return; }
       admin = PERAN_HALAMAN === 'admin';
+      sayaId = saya.id;
+      if (saya.rangkap) P.tautan(admin ? 'Panel Guru' : 'Panel Admin', admin ? '/KI/guru/' : '/KI/admin/');
       await muat();
       if (admin) {
         await muatWali();

@@ -56,12 +56,25 @@
     return !!(cfg && cfg.url && cfg.anonKey && root.supabase);
   }
 
+  /* Guru yang diberi akses admin (10-ki-akses.sql) dihitung admin hanya bila permintaan data
+     membawa penanda ini, dan penanda hanya dikirim dari panel admin. Tanpa hak, penanda tidak berarti apa-apa. */
+  function diPanelAdmin() { return /^\/KI\/admin(\/|$)/i.test((root.location && root.location.pathname) || ''); }
+  function ambil(url, opsi) {
+    if (diPanelAdmin() && String((url && url.url) || url).indexOf('/rest/v1/') !== -1) {
+      var kepala = new root.Headers((opsi && opsi.headers) || {});
+      kepala.set('x-humas-panel', 'admin');
+      opsi = Object.assign({}, opsi, { headers: kepala });
+    }
+    return root.fetch(url, opsi);
+  }
+
   function klien() {
     if (klienTunggal) return klienTunggal;
     var cfg = root.PKL_SUPABASE;
     if (!terkonfigurasi()) throw new Error('Layanan masuk KI belum dikonfigurasi. Hubungi Humas.');
     klienTunggal = root.supabase.createClient(cfg.url, cfg.anonKey, {
-      auth: { storage: gudang, storageKey: KUNCI_SESI }
+      auth: { storage: gudang, storageKey: KUNCI_SESI },
+      global: { fetch: ambil }
     });
     return klienTunggal;
   }
@@ -99,7 +112,7 @@
     return { peran: profil.peran, id: data.id, nama: profil.nama || data.id };
   }
 
-  /** Akun yang sedang masuk: { id, nama, peran } atau null. */
+  /** Akun yang sedang masuk: { id, nama, peran, rangkap } atau null. peran = yang berlaku di halaman ini. */
   async function profil() {
     var c = klien();
     var s = await c.auth.getSession();
@@ -107,7 +120,10 @@
     if (!sesi) return null;
     var r = await c.from('akun').select('id, nama, peran').eq('id', sesi.user.id).maybeSingle();
     if (r.error) throw r.error;
-    return r.data;
+    if (!r.data || r.data.peran !== 'guru') return r.data;
+    var a = await c.from('ki_akses_admin').select('akun_id').eq('akun_id', sesi.user.id).maybeSingle();
+    if (a.error || !a.data) return r.data; /* termasuk bila 10-ki-akses.sql belum dipasang */
+    return Object.assign({}, r.data, { rangkap: true, peran: diPanelAdmin() ? 'admin' : 'guru' });
   }
 
   return {

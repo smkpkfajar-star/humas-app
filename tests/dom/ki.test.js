@@ -15,7 +15,7 @@ const PESERTA = [
   { murid_id: 'm2', nis: '12', nama: 'Budi', kelas: 'XI RPL 2', lengkap: false }
 ];
 
-async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null, daftar = PESERTA, galat = null, wajib = null, info = null, nonaktif = null } = {}) {
+async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null, daftar = PESERTA, galat = null, wajib = null, info = null, nonaktif = null, akses = null, rangkap = false } = {}) {
   const galatJs = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => galatJs.push(e.message));
@@ -36,7 +36,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
         catatan.gantiDb.push(arg);
         return { data: null, error: arg.p_lama === 'lama-1234' ? null : { code: '28P01' } };
       }
-      if (fn === 'ki_akun_ubah' || fn === 'ki_akun_aktifkan') { catatan.kelola.push([fn, arg]); return { data: null, error: arg.p_nama === 'Gagal' ? { code: '23503' } : null }; }
+      if (fn === 'ki_akun_ubah' || fn === 'ki_akun_aktifkan' || fn === 'ki_atur_akses_admin') { catatan.kelola.push([fn, arg]); return { data: null, error: arg.p_nama === 'Gagal' ? { code: '23503' } : null }; }
       if (fn === 'ki_setujui') { catatan.setuju++; catatan.urutan.push('setuju'); return { data: null, error: null }; }
       if (fn === 'ki_tambah_siswa' || fn === 'app_akun_buat') { catatan.akunBaru.push([fn, arg]); return arg.p_pengguna === 'sudah.ada' ? { data: null, error: { code: '23505' } } : { data: 'baru', error: null }; }
       if (fn === 'app_akun_ganti_sandi') { catatan.sandi.push(arg); return { data: null, error: null }; }
@@ -60,6 +60,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
           const baris = wajib.map((id) => ({ akun_id: id }));
           return { data: q.id ? (baris.find((x) => x.akun_id === q.id) || null) : baris, error: null };
         }
+        if (tabel === 'ki_akses_admin') return akses ? { data: akses.map((id) => ({ akun_id: id })), error: null } : { data: null, error: { code: 'PGRST205' } };
         if (tabel === 'ki_akun_nonaktif') return nonaktif ? { data: nonaktif.map((id) => ({ akun_id: id })), error: null } : { data: null, error: { code: 'PGRST205' } };
         if (tabel === 'ki_info') return info === 'belum' ? { data: null, error: { code: 'PGRST205' } } : { data: info, error: null };
         if (tabel === 'tahun_ajaran') return { data: { id: 't1' }, error: null };
@@ -76,7 +77,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
       return b;
     }
   };
-  w.KIAuth = { klien: () => klien, profil: async () => ({ id: 'u1', nama: 'Pengguna', peran }) };
+  w.KIAuth = { klien: () => klien, profil: async () => ({ id: 'u1', nama: 'Pengguna', peran, rangkap }) };
   w.AUTH = { pasangKartuPengguna: () => {}, keluar: () => { catatan.keluar = true; }, sesi: () => ({ peran, nama: 'Pengguna Uji' }) };
   w.KIPindah = (u) => { catatan.pindah = u; };
   w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
@@ -575,6 +576,55 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     g('s-lihat').click();
     cek(peran + ': sandi bisa ditampilkan', g('s-baru').type === 'text');
     cek(peran + ': ganti sandi tanpa galat JavaScript', x.galatJs.length === 0, x.galatJs.join(' || '));
+  }
+
+  {
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: ['g2'], akses: ['g1'] });
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    const g = (id) => r.d.getElementById(id);
+    const baris = () => [...r.d.querySelectorAll('#akun-tabel tbody tr')].map((tr) => tr.children[0].textContent).join(',');
+    const ubahBaris = (nama) => [...r.d.querySelectorAll('#akun-tabel tbody tr')].find((tr) => tr.children[0].textContent.startsWith(nama)).querySelectorAll('button')[1].click();
+    const dlg = () => r.d.querySelector('dialog[open]');
+    const tekan = (t) => { const b = [...dlg().querySelectorAll('button')].find((x) => x.textContent === t); if (!b) throw new Error('tombol ' + t + ': ' + dlg().textContent); b.click(); };
+    isi(r.w, 'akun-jenis', 'guru');
+    cek('akses: daftar guru menandai yang merangkap admin dan yang nonaktif', baris() === 'Bu Guru (+ admin),Pak Baru (nonaktif)' && !g('akun-status-blok').hidden, baris());
+    isi(r.w, 'akun-status', 'nonaktif');
+    cek('akses: guru bisa disaring menurut status', baris() === 'Pak Baru (nonaktif)', baris());
+    isi(r.w, 'akun-status', '');
+    ubahBaris('Pak Baru');
+    cek('akses: guru nonaktif ditawari aktifkan, belum bisa diberi akses', /Aktifkan lagi/.test(dlg().textContent) && !/akses admin/i.test(dlg().textContent), dlg().textContent);
+    tekan('Aktifkan lagi');
+    cek('akses: status guru diubah lewat fungsi', await tunggu(() => r.catatan.kelola.some((x) => x[0] === 'ki_akun_aktifkan' && x[1].p_akun === 'g2' && x[1].p_aktif === true)));
+    await tunggu(() => !dlg());
+    await tunda(60);
+    ubahBaris('Bu Guru');
+    tekan('Cabut akses admin');
+    cek('akses: mencabut meminta konfirmasi dulu', !r.catatan.kelola.some((x) => x[0] === 'ki_atur_akses_admin'));
+    tekan('Ya, cabut');
+    cek('akses: akses admin dicabut', await tunggu(() => r.catatan.kelola.some((x) => x[0] === 'ki_atur_akses_admin' && x[1].p_akun === 'g1' && x[1].p_beri === false)));
+    await tunggu(() => !dlg());
+    await tunda(60);
+    isi(r.w, 'akun-jenis', 'admin');
+    cek('akses: daftar admin menyertakan guru yang merangkap', /Admin Satu/.test(baris()) && /Bu Guru \(guru merangkap\)/.test(baris()), baris());
+    ubahBaris('Admin Satu');
+    cek('akses: akun admin hanya bisa diubah statusnya', !g('u-nama') && /Nonaktifkan akun/.test(dlg().textContent) && !/Simpan/.test(dlg().textContent) && !/akses admin/i.test(dlg().textContent), dlg().textContent);
+    tekan('Tutup');
+    cek('akses: admin biasa tidak melihat tautan pindah panel', !/Panel Guru/.test(r.d.querySelector('.rel').textContent));
+    cek('akses: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
+
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: [], akses: ['u1'], rangkap: true });
+    await tunggu(() => !r.d.getElementById('isi').hidden);
+    cek('rangkap: panel admin menautkan kembali ke panel guru', !!r.d.querySelector('.rel a[href="/KI/guru/"]'));
+    r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru', rangkap: true });
+    await tunggu(() => !r.d.getElementById('isi').hidden);
+    cek('rangkap: panel guru menautkan ke panel admin', !!r.d.querySelector('.rel a[href="/KI/admin/"]'));
+    r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru' });
+    await tunggu(() => !r.d.getElementById('isi').hidden);
+    cek('guru biasa tidak melihat panel admin', !r.d.querySelector('.rel a[href="/KI/admin/"]'));
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: [] });
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    isi(r.w, 'akun-jenis', 'guru');
+    cek('akses: sebelum SQL 10, status guru dan akses tidak ditawarkan', r.d.getElementById('akun-status-blok').hidden && !/\+ admin/.test(r.d.getElementById('akun-tabel').textContent));
   }
 
   for (const [halaman, peran, tujuan] of [['guru', 'siswa', '/KI/siswa/'], ['guru', 'admin', '/KI/admin/'], ['admin', 'guru', '/KI/guru/'], ['admin', 'siswa', '/KI/siswa/']]) {

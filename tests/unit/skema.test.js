@@ -44,6 +44,10 @@ const INVENTARIS = {
   '09-ki-kelola.sql': {
     tabel: ['ki_akun_nonaktif'],
     fungsi: ['ki_akun_ubah', 'ki_akun_aktifkan']
+  },
+  '10-ki-akses.sql': {
+    tabel: ['ki_akses_admin'],
+    fungsi: ['app_peran', 'ki_atur_akses_admin', 'ki_akun_aktifkan']
   }
 };
 
@@ -777,4 +781,25 @@ test('uji-ki-kelola: transaksi dibatalkan, ringkasan, tanpa commit, tanpa CASE d
   assert.doesNotMatch(mentah, /\bcommit\s*;/i);
   assert.deepEqual(ifBerCaseTanpaKurung(mentah), []);
   assert.deepEqual(ifBerCaseTanpaKurung(baca('09-ki-kelola.sql')), []);
+});
+
+// ---- Guru merangkap admin (10-ki-akses.sql) ----
+test('10: akses admin hanya ditulis lewat fungsi; peran guru berubah hanya dengan hak dan penanda panel', () => {
+  const s = bersih(baca('10-ki-akses.sql'));
+  assert.match(s, /enable row level security/i);
+  assert.match(s, /revoke all on table public\.ki_akses_admin from anon, authenticated;/i);
+  assert.match(s, /grant select on public\.ki_akses_admin to authenticated;/i);
+  assert.doesNotMatch(s, /grant [^;]*\b(insert|update|delete)\b[^;]*on public\.ki_akses_admin/i);
+  const f = (n) => s.match(new RegExp('create or replace function public\\.' + n + '\\([\\s\\S]*?\\$\\$[\\s\\S]*?\\$\\$', 'i'))[0];
+  const peran = f('app_peran');
+  assert.match(peran, /x-humas-panel/);
+  assert.match(peran, /a\.peran = 'guru'[\s\S]*ki_akses_admin[\s\S]*then 'admin'/i);
+  assert.match(peran, /ki_akun_nonaktif[\s\S]*then null/i, 'akun nonaktif langsung kehilangan hak');
+  for (const n of ['ki_atur_akses_admin', 'ki_akun_aktifkan']) {
+    assert.match(f(n), /app_peran\(\) is distinct from 'admin'/i, n);
+    assert.match(f(n), /p_akun = auth\.uid\(\)/i, n + ' menolak akun sendiri');
+    assert.match(f(n), /jejak_audit/i, n + ' tercatat');
+  }
+  assert.match(f('ki_akun_aktifkan'), /a\.peran = 'admin' and a\.id <> p_akun/i, 'minimal satu admin aktif');
+  assert.deepEqual(ifBerCaseTanpaKurung(baca('10-ki-akses.sql')), []);
 });

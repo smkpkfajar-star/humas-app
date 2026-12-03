@@ -303,3 +303,13 @@ test('gantiSandiSendiri: guru dan admin (ditolak fungsi siswa) mengganti lewat p
   await K.gantiSandiSendiri(klien, 'lama-1234', 'baru-5678');
   assert.deepEqual(panggilan, [{ password: 'baru-5678' }]);
 });
+
+test('akses admin: daftar null bila SQL 10 belum dipasang; beri/cabut lewat fungsi', async () => {
+  const dari = (r) => ({ from: () => ({ select: async () => r }) });
+  assert.equal(await K.daftarAksesAdmin(dari({ data: null, error: { code: 'PGRST205' } })), null);
+  assert.deepEqual(await K.daftarAksesAdmin(dari({ data: [{ akun_id: 'g1' }], error: null })), ['g1']);
+  const panggilan = [];
+  await K.aturAksesAdmin({ rpc: async (f, a) => { panggilan.push([f, a]); return { error: null }; } }, 'g1', true);
+  assert.deepEqual(panggilan, [['ki_atur_akses_admin', { p_akun: 'g1', p_beri: true }]]);
+  assert.match(K.pesanGalatStatus({ code: '23514' }), /satu admin/);
+});

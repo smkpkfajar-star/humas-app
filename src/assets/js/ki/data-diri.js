@@ -251,6 +251,19 @@
     return pesanGalat(e);
   }
 
+  /* ---- guru merangkap admin (10-ki-akses.sql) ---- */
+  /** Id akun guru yang diberi akses admin; null bila belum dipasang. */
+  async function daftarAksesAdmin(klien) {
+    var r = await klien.from('ki_akses_admin').select('akun_id');
+    if (belumDipasang(r.error)) return null;
+    return (hasil(r) || []).map(function (x) { return x.akun_id; });
+  }
+  async function aturAksesAdmin(klien, id, beri) { hasil(await klien.rpc('ki_atur_akses_admin', { p_akun: id, p_beri: beri })); }
+  function pesanGalatStatus(e) {
+    if (e && e.code === '23514') return 'Tidak bisa disimpan: akun sendiri tidak bisa diubah, akun nonaktif harus diaktifkan dulu, dan harus tersisa paling sedikit satu admin aktif.';
+    return pesanGalat(e);
+  }
+
   /* ---- persetujuan (06-ki-akun.sql) ---- */
   function belumDipasang(e) { return !!e && ['PGRST202', 'PGRST205', '42P01', '42883'].indexOf(e.code) !== -1; }
   /** Dicatat dengan jam server. Selama SQL 06 belum dipasang, penyimpanan data tetap berjalan. */
@@ -316,7 +329,7 @@
     TANPA_KELAS: TANPA_KELAS, gabungWali: gabungWali, akunGuru: akunGuru, akunAdmin: akunAdmin, gabungKelas: gabungKelas, saringAkun: saringAkun,
     catatPersetujuan: catatPersetujuan, daftarPersetujuan: daftarPersetujuan, waktuTampil: waktuTampil,
     saranPengguna: saranPengguna, validasiAkun: validasiAkun, tambahAkun: tambahAkun, pesanGalatAkun: pesanGalatAkun,
-    daftarNonaktif: daftarNonaktif, ubahAkun: ubahAkun, aktifkanAkun: aktifkanAkun, pesanGalatUbah: pesanGalatUbah,
+    daftarNonaktif: daftarNonaktif, ubahAkun: ubahAkun, aktifkanAkun: aktifkanAkun, pesanGalatUbah: pesanGalatUbah, daftarAksesAdmin: daftarAksesAdmin, aturAksesAdmin: aturAksesAdmin, pesanGalatStatus: pesanGalatStatus,
     wajibGantiSandi: wajibGantiSandi, daftarWajibSandi: daftarWajibSandi, kelompokAkun: kelompokAkun, barisData: barisData,
     beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
