@@ -64,6 +64,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
   w.URL.createObjectURL = (blob) => { catatan.unduh = blob; return 'blob:uji'; };
   w.URL.revokeObjectURL = () => {};
   w.print = () => { catatan.cetak++; };
+  w.scrollTo = () => {}; /* jsdom tidak mengimplementasikan */
   w.HTMLAnchorElement.prototype.click = function () { catatan.nama = this.download; };
   for (const s of skrip) w.eval(baca(s));
   return { w, d: w.document, catatan, galatJs };
@@ -90,7 +91,12 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   for (const k of ['riwayat_penyakit', 'alergi_makanan', 'obat_khusus']) r.d.getElementById('t-' + k).click();
   cek('siswa: tombol "Tidak ada" mengisi kolom kesehatan', r.d.getElementById('f-obat_khusus').value === 'Tidak ada');
   kirim(r.w);
-  await tunggu(() => r.catatan.upsert.length === 1);
+  const popup = () => r.d.querySelector('dialog.kp-proses');
+  cek('siswa: saat menyimpan muncul pop up proses', !!popup() && popup().hasAttribute('open') && /Menyimpan/.test(popup().textContent));
+  cek('siswa: pop up berubah menjadi berhasil', await tunggu(() => !!popup() && /berhasil disimpan/i.test(popup().textContent)));
+  cek('siswa: setelah berhasil pop up tertutup dan pindah ke Kartu Saya', await tunggu(() => !popup() && tampil(r.d) === 'kartu'), tampil(r.d));
+  cek('siswa: kartu mengajak memeriksa dan memberi jalan untuk mengubah', /Periksa/.test(r.d.querySelector('[data-menu="kartu"]').textContent) && !!r.d.querySelector('[data-menu="kartu"] a[href="#data"]'));
+  await menu(r, 'beranda');
   cek('siswa: isian sah disimpan rapi untuk dirinya', r.catatan.upsert.length === 1 && r.catatan.upsert[0].murid_id === 'm1' && r.catatan.upsert[0].no_wa === '081234567890');
   cek('siswa: penanda menjadi Lengkap', await tunggu(() => /^Lengkap/.test(r.d.getElementById('status').textContent)));
   cek('siswa: kerangka sama dengan panel PKL (sidebar, nama, bilah atas)', r.d.body.classList.contains('panel-aktif') && !!r.d.querySelector('.panel > aside.rel') && /Pengguna Uji/.test(r.d.querySelector('.rel__pengguna').textContent) && !!r.d.querySelector('.panel__bar .panel__menu') && !!r.d.querySelector('.panel__isi > main'));
@@ -132,6 +138,11 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
 
   r = await buka('src/KI/siswa/index.html', SISWA, { data: SAH });
   await tunggu(() => !r.d.getElementById('form-data').hidden);
+  await menu(r, 'data');
+  r.w.KIData.simpan = async () => { throw new Error('Failed to fetch'); };
+  kirim(r.w);
+  await tunggu(() => !r.d.getElementById('galat').hidden);
+  cek('siswa: gagal menyimpan menutup pop up, tetap di Data Diri dengan pesan', !r.d.querySelector('dialog.kp-proses') && tampil(r.d) === 'data' && /koneksi/.test(r.d.getElementById('galat').textContent), tampil(r.d));
   cek('siswa: data lama terisi kembali', r.d.getElementById('f-riwayat_penyakit').value === 'asma' && r.d.getElementById('f-ukuran_kaos').value === 'L');
 
   r = await buka('src/KI/siswa/index.html', SISWA, { peserta: false });

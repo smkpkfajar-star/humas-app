@@ -42,6 +42,33 @@
     });
   }
 
+  var JEDA_BERHASIL = 1200; /* cukup untuk membaca "berhasil" sebelum pindah */
+
+  /** Pop up proses: tidak bisa ditutup selagi menyimpan. */
+  function popupProses() {
+    var d = document.createElement('dialog');
+    d.className = 'dlg kp-proses';
+    d.setAttribute('aria-label', 'Menyimpan data diri');
+    var putar = el('span', '');
+    putar.className = 'spinner';
+    putar.setAttribute('aria-hidden', 'true');
+    var teks = el('p', 'Menyimpan data…');
+    teks.setAttribute('role', 'status');
+    d.appendChild(putar);
+    d.appendChild(teks);
+    d.addEventListener('cancel', function (e) { e.preventDefault(); });
+    document.body.appendChild(d);
+    d.showModal();
+    return {
+      berhasil: function () {
+        d.classList.add('kp-proses--ok');
+        putar.textContent = '✓';
+        teks.textContent = 'Data berhasil disimpan. Membuka Kartu Saya…';
+      },
+      tutup: function () { if (d.open) d.close(); d.remove(); }
+    };
+  }
+
   function simpan(ev) {
     ev.preventDefault();
     var isian = {};
@@ -53,12 +80,20 @@
     var tombol = $('simpan');
     tombol.disabled = true;
     tombol.textContent = 'Menyimpan…';
-    K.simpan(root.KIAuth.klien(), murid.id, h.nilai).then(function () {
+    var popup = popupProses();
+    Promise.resolve().then(function () { return K.simpan(root.KIAuth.klien(), murid.id, h.nilai); }).then(function () {
       K.KOLOM.forEach(function (f) { $('f-' + f.k).value = h.nilai[f.k]; });
       $('status').textContent = 'Lengkap · tersimpan';
       tersimpan = h.nilai;
       gambarRingkas();
+      popup.berhasil();
+      setTimeout(function () {
+        popup.tutup();
+        root.location.hash = '#kartu';
+        if (root.scrollTo) root.scrollTo(0, 0);
+      }, JEDA_BERHASIL);
     }).catch(function (err) {
+      popup.tutup();
       $('galat').textContent = K.pesanGalat(err);
       $('galat').hidden = false;
     }).then(function () {

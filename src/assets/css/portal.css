@@ -2676,3 +2676,15 @@ body.login-page.panel-aktif .sukses__btn { border-radius: 6px; }
 @media screen and (max-width: 640px) {
   .kp .tabel-bungkus .tabel.tabel--kartu tbody tr { background: #fff; }
 }
+
+/* Panel KI: pop up proses simpan */
+body.panel-aktif dialog.dlg.kp-proses { width: min(320px, calc(100vw - 40px)); padding: 28px 22px; text-align: center; }
+dialog.kp-proses[open] { display: grid; justify-items: center; gap: 14px; }
+dialog.kp-proses::backdrop { background: rgba(10, 10, 10, .45); }
+dialog.kp-proses p { margin: 0; line-height: 1.5; }
+dialog.kp-proses .spinner { display: block; width: 36px; height: 36px; border-width: 3px; border-color: #E5E7EB; border-top-color: #171717; }
+dialog.kp-proses.kp-proses--ok .spinner { display: grid; place-items: center; border: 0; background: #16A34A; color: #fff; font-size: 1.2rem; animation: none; }
+/* di tengah layar (bukan panel geser seperti dialog formulir), tanpa garis fokus */
+body.panel-aktif dialog.dlg.kp-proses { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 40px); border-radius: 14px !important; animation: none; transform: none; }
+body.panel-aktif dialog.dlg.kp-proses:focus, body.panel-aktif dialog.dlg.kp-proses:focus-visible { outline: none !important; }
+body.panel-aktif dialog.dlg.kp-proses .spinner { border-radius: 50% !important; }
