@@ -83,14 +83,19 @@
     return '"' + t.replace(/"/g, '""') + '"';
   }
 
-  function csv(daftar) {
+  /** Baris judul diikuti satu baris per siswa; dipakai unduhan CSV dan Excel. */
+  function barisData(daftar) {
     var judul = ['Kelas', 'NIS', 'Nama', 'Status'].concat(KOLOM.map(function (f) { return f.label; }), ['Setuju pada']);
     var baris = (daftar || []).map(function (b) {
       return [b.kelas, b.nis, b.nama, b.lengkap ? 'Lengkap' : 'Belum lengkap'].concat(KOLOM.map(function (f) {
         return f.jenis === 'nomor' ? nomorTampil(b[f.k]) : b[f.k];
       }), [waktuTampil(b.disetujui_pada)]);
     });
-    return [judul].concat(baris).map(function (r) { return r.map(selCsv).join(','); }).join('\r\n');
+    return [judul].concat(baris);
+  }
+
+  function csv(daftar) {
+    return barisData(daftar).map(function (r) { return r.map(selCsv).join(','); }).join('\r\n');
   }
 
   /* ---------- database ---------- */
@@ -141,11 +146,24 @@
       return a.kelas.localeCompare(b.kelas, 'id', { numeric: true }) || String(a.nama).localeCompare(String(b.nama), 'id');
     });
   }
+  /** Guru berikut kelas yang diwalikannya (bisa lebih dari satu atau tidak ada); urut nama. */
+  function gabungWali(akun, kelas) {
+    return (akun || []).map(function (a) {
+      var punya = (kelas || []).filter(function (k) { return k.wali_id === a.id; }).map(function (k) { return k.nama; });
+      return Object.assign({}, a, { daftarKelas: punya, kelas: punya.join(', ') });
+    }).sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama), 'id'); });
+  }
+  async function akunGuru(klien) {
+    var akun = hasil(await klien.from('akun').select('id, nama, nomor_induk').eq('peran', 'guru').order('nama')) || [];
+    var kelas = hasil(await klien.from('kelas').select('nama, wali_id, tahun_ajaran!inner(aktif)').eq('tahun_ajaran.aktif', true).order('nama')) || [];
+    return gabungWali(akun, kelas);
+  }
   /** o: { kata, kelas: '' semua | TANPA_KELAS | nama kelas } */
   function saringAkun(daftar, o) {
     var x = o || {}, kata = isi(x.kata).toLowerCase();
     return (daftar || []).filter(function (a) {
-      if (x.kelas && (x.kelas === TANPA_KELAS ? a.kelas : a.kelas !== x.kelas)) return false;
+      var punya = a.daftarKelas || (a.kelas ? [a.kelas] : []);
+      if (x.kelas && (x.kelas === TANPA_KELAS ? punya.length : punya.indexOf(x.kelas) === -1)) return false;
       return !kata || [a.nama, a.nomor_induk, a.kelas].some(function (v) { return isi(v).toLowerCase().indexOf(kata) !== -1; });
     });
   }
@@ -242,9 +260,10 @@
 
   return {
     validasiSandi: validasiSandi, gantiSandiSendiri: gantiSandiSendiri,
-    TANPA_KELAS: TANPA_KELAS, gabungKelas: gabungKelas, saringAkun: saringAkun,
+    TANPA_KELAS: TANPA_KELAS, gabungWali: gabungWali, akunGuru: akunGuru, gabungKelas: gabungKelas, saringAkun: saringAkun,
     catatPersetujuan: catatPersetujuan, daftarPersetujuan: daftarPersetujuan, waktuTampil: waktuTampil,
     saranPengguna: saranPengguna, validasiAkun: validasiAkun, tambahAkun: tambahAkun, pesanGalatAkun: pesanGalatAkun,
+    barisData: barisData,
     beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
     saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat

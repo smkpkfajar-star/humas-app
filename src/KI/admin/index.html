@@ -66,9 +66,25 @@
             <div id="isi" hidden>
                 <section class="kp__bagian" data-menu="ringkasan" aria-labelledby="h-ringkasan" hidden>
                     <h2 class="sr-only" id="h-ringkasan">Ringkasan</h2>
+                    <div class="field kp__saring">
+                        <label class="field__label" for="r-kelas">Kelas</label>
+                        <select class="field__input field__input--polos" id="r-kelas"><option value="">Semua kelas</option></select>
+                    </div>
                     <div class="kp__angka" id="angka"></div>
                     <h3 class="kp__sub">Kelengkapan per kelas</h3>
                     <div class="kp__grafik" id="grafik"></div>
+                    <div class="kp__kartu-grafik">
+                        <h3 class="kp__sub">Ukuran kaos</h3>
+                        <div class="kp__grafik" id="g-kaos"></div>
+                    </div>
+                    <div class="kp__kartu-grafik">
+                        <h3 class="kp__sub">Siswa dengan catatan kesehatan</h3>
+                        <div class="kp__grafik kp__grafik--lebar" id="g-sehat"></div>
+                    </div>
+                    <div class="kp__kartu-grafik" id="g-setuju-blok" hidden>
+                        <h3 class="kp__sub">Persetujuan data</h3>
+                        <div class="kp__grafik" id="g-setuju"></div>
+                    </div>
                 </section>
                 <section class="kp__bagian" data-menu="peserta" aria-labelledby="h-peserta" hidden>
                     <h2 class="sr-only" id="h-peserta">Peserta</h2>
@@ -102,6 +118,10 @@
                 </section>
                 <section class="kp__bagian" data-menu="kesehatan" aria-labelledby="h-kesehatan" hidden>
                     <h2 class="sr-only" id="h-kesehatan">Catatan Kesehatan</h2>
+                    <div class="field kp__saring">
+                        <label class="field__label" for="sehat-kelas">Kelas</label>
+                        <select class="field__input field__input--polos" id="sehat-kelas"><option value="">Semua kelas</option></select>
+                    </div>
                     <p class="section-note">Siswa yang menuliskan riwayat penyakit, alergi makanan, atau obat khusus. Bawa daftar ini saat perjalanan.</p>
                     <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel catatan kesehatan">
                         <table class="tabel" id="sehat"></table>
@@ -117,7 +137,7 @@
                     </div>
                 </section>
                 <section class="kp__bagian" data-menu="akun" aria-labelledby="h-akun" hidden>
-                    <h2 class="sr-only" id="h-akun">Akun Siswa</h2>
+                    <h2 class="sr-only" id="h-akun">Akun</h2>
                     <details class="kp__tambah">
                         <summary class="tombol tombol--utama">Tambah akun</summary>
                         <form class="ki-form" id="form-akun" novalidate>
@@ -151,8 +171,12 @@
                         </form>
                         <p class="notice" id="tambah-ok" role="status" hidden></p>
                     </details>
-                    <p class="section-note">Daftar akun siswa. Untuk yang lupa sandi, tekan Ganti sandi; sandi baru hanya ditampilkan sekali.</p>
-                    <div class="saring saring--admin">
+                    <p class="section-note">Untuk yang lupa sandi, tekan Ganti sandi; sandi baru hanya ditampilkan sekali. Akun guru juga dipakai untuk masuk PKL.</p>
+                    <div class="saring saring--tiga">
+                        <div class="field">
+                            <label class="field__label" for="akun-jenis">Jenis akun</label>
+                            <select class="field__input field__input--polos" id="akun-jenis"><option value="siswa">Siswa</option><option value="guru">Guru</option></select>
+                        </div>
                         <div class="field">
                             <label class="field__label" for="akun-cari">Cari nama atau nama pengguna</label>
                             <input class="field__input field__input--polos" id="akun-cari" type="search" autocomplete="off">
@@ -168,9 +192,14 @@
                     </div>
                 </section>
                 <section class="kp__bagian" data-menu="unduh" aria-labelledby="h-unduh" hidden>
-                    <h2 class="sr-only" id="h-unduh">Unduh CSV</h2>
-                    <p class="section-note">Berkas CSV (terbuka di Excel) mengikuti saringan di menu Peserta. Berisi data pribadi dan kesehatan: simpan di tempat aman.</p>
-                    <button type="button" class="tombol tombol--utama" id="unduh">Unduh CSV</button>
+                    <h2 class="sr-only" id="h-unduh">Unduh Data</h2>
+                    <p class="section-note">Berkas Excel berisi tiga lembar: data peserta, ukuran kaos, dan catatan kesehatan. Berisi data pribadi dan kesehatan: simpan di tempat aman.</p>
+                    <div class="field kp__saring">
+                        <label class="field__label" for="unduh-kelas">Kelas</label>
+                        <select class="field__input field__input--polos" id="unduh-kelas"><option value="">Semua kelas</option></select>
+                    </div>
+                    <button type="button" class="tombol tombol--utama" id="unduh-excel">Unduh Excel (.xlsx)</button>
+                    <button type="button" class="tombol" id="unduh">Unduh CSV</button>
                 </section>
             </div>
         </div>
@@ -194,6 +223,7 @@
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/ki/data-diri.js"></script>
     <script src="/assets/js/ki/panel.js"></script>
+    <script src="/assets/js/ki/excel.js"></script>
     <script src="/assets/js/ki/halaman-peserta.js"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>

@@ -50,6 +50,8 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
         if (q.aksi === 'upsert') return { data: null, error: null };
         if (q.aksi === 'update') { catatan.wali.push([q.id, q.isi.wali_id]); return { data: [{ id: q.id }], error: null }; }
         if (tabel === 'ki_persetujuan') return { data: [{ murid_id: 'm1', disetujui_pada: '2026-12-03T03:00:00Z' }], error: null };
+        if (tabel === 'kelas' && /^nama, wali_id/.test(q.kolom || '')) return { data: [{ nama: 'XI RPL 1', wali_id: 'g1' }], error: null };
+        if (tabel === 'akun' && q.id === 'guru' && /nomor_induk/.test(q.kolom || '')) return { data: [{ id: 'g1', nama: 'Bu Guru', nomor_induk: 'bu.guru' }, { id: 'g2', nama: 'Pak Baru', nomor_induk: 'pak.baru' }], error: null };
         if (tabel === 'kelas') return { data: KELAS, error: null };
         if (tabel === 'akun') return { data: q.id === 'siswa' ? SISWA_AKUN : GURU_AKUN, error: null };
         if (tabel === 'keanggotaan_kelas' && /murid\(/.test(q.kolom || '')) return { data: [{ kelas: { nama: 'XI RPL 1' }, murid: { akun_id: 's1' } }, { kelas: { nama: 'XI DKV' }, murid: { akun_id: 's2' } }], error: null };
@@ -73,7 +75,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
   return { w, d: w.document, catatan, galatJs };
 }
 const SISWA = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/halaman-data-diri.js'];
-const GURU = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/halaman-peserta.js'];
+const GURU = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/excel.js', 'src/assets/js/ki/halaman-peserta.js'];
 const tampil = (d) => [...d.querySelectorAll('[data-menu]')].filter((x) => !x.hidden).map((x) => x.getAttribute('data-menu')).join(',');
 const menu = async (r, h) => { r.w.location.hash = '#' + h; r.w.dispatchEvent(new r.w.HashChangeEvent('hashchange')); await tunda(30); };
 const isi = (w, id, v) => { const el = w.document.getElementById(id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -215,6 +217,30 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   const total = [...r.d.querySelectorAll('#rekap tbody tr')].pop();
   cek('admin: rekap ukuran kaos per kelas dengan total', !!total && total.cells[0].textContent === 'Total' && total.cells[3].textContent === '1' && total.cells[total.cells.length - 1].textContent === '1', total && total.textContent);
   cek('admin: tujuh menu', r.d.querySelectorAll('.rel__item').length === 7);
+  {
+    const g = (id) => r.d.getElementById(id);
+    const batang = (id) => [...g(id).querySelectorAll('.kp__batang')].map((b) => b.firstElementChild.textContent + '=' + b.lastElementChild.textContent).join(',');
+    await tunggu(() => g('r-kelas').options.length > 1);
+    cek('grafik: ukuran kaos', batang('g-kaos') === 'S=0,M=0,L=1,XL=0,XXL=0,XXXL=0', batang('g-kaos'));
+    cek('grafik: catatan kesehatan per jenis', batang('g-sehat') === 'Riwayat penyakit=1,Alergi makanan=1,Obat khusus=0', batang('g-sehat'));
+    cek('grafik: persetujuan', !g('g-setuju-blok').hidden && batang('g-setuju') === 'Setuju=1,Belum=1', batang('g-setuju'));
+    isi(r.w, 'r-kelas', 'XI RPL 2');
+    cek('saring: ringkasan mengikuti kelas yang dipilih', /Siswa1/.test(g('angka').textContent.replace(/\s/g, '')) && batang('g-kaos') === 'S=0,M=0,L=0,XL=0,XXL=0,XXXL=0' && batang('grafik') === 'XI RPL 2=0/1', batang('grafik') + ' | ' + g('angka').textContent);
+    cek('saring: daftar menu lain tidak ikut tersaring', r.d.querySelectorAll('#sehat tbody tr').length === 1);
+    isi(r.w, 'r-kelas', '');
+    isi(r.w, 'sehat-kelas', 'XI RPL 2');
+    cek('saring: catatan kesehatan menurut kelas', r.d.querySelectorAll('#sehat tbody tr').length === 0 && !g('sehat-kosong').hidden);
+    isi(r.w, 'sehat-kelas', '');
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    isi(r.w, 'akun-jenis', 'guru');
+    const baris = () => [...r.d.querySelectorAll('#akun-tabel tbody tr')].map((tr) => [...tr.children].slice(0, 3).map((x) => x.textContent).join('/')).join(',');
+    cek('akun guru: daftar dengan kelas yang diwalikan', baris() === 'Bu Guru/XI RPL 1/bu.guru,Pak Baru/\u2014/pak.baru' && r.d.querySelector('#akun-tabel thead').textContent.includes('Wali kelas'), baris());
+    cek('akun guru: formulir tambah ikut memilih guru', g('tambah-peran').value === 'guru' && g('tambah-kelas').closest('.field').hidden);
+    isi(r.w, 'akun-kelas', '-');
+    cek('akun guru: saring yang bukan wali', baris() === 'Pak Baru/\u2014/pak.baru' && /Bukan wali/.test(g('akun-kelas').textContent), baris());
+    isi(r.w, 'akun-jenis', 'siswa');
+    cek('akun: kembali ke siswa', r.d.querySelectorAll('#akun-tabel tbody tr').length === 2 && g('akun-kelas').value === '');
+  }
   cek('HP: tabel wali berlabel; rekap kaos tetap tabel ringkas', r.d.querySelector('#wali tbody td:nth-child(2)').getAttribute('data-label') === 'Wali kelas' && r.d.getElementById('rekap').classList.contains('tabel--ringkas') && !r.d.getElementById('rekap').classList.contains('tabel--kartu'));
   await menu(r, 'akun');
   await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
@@ -243,6 +269,8 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   isi(r.w, 'tambah-peran', 'siswa');
   await tambah({ nama: 'Sudah Ada', pengguna: 'sudah.ada', kelas: 'k1', sandi: 'awal-1234' });
   cek('admin: nama pengguna ganda diberi pesan jelas, isian tetap', /sudah dipakai/.test(f('tambah-galat').textContent) && !f('tambah-galat').hidden && f('tambah-nama').value === 'Sudah Ada');
+  cek('akun: setelah menambah guru, daftar berpindah ke guru', f('akun-jenis').value === 'guru');
+  isi(r.w, 'akun-jenis', 'siswa');
   isi(r.w, 'akun-cari', 'budi');
   cek('admin: cari akun siswa', r.d.querySelectorAll('#akun-tabel tbody tr').length === 1);
   r.d.querySelector('#akun-tabel tbody button').click();
@@ -251,6 +279,13 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   await tunggu(() => !r.d.getElementById('akun-hasil').hidden);
   cek('admin: sandi baru dikirim untuk akun itu dan ditampilkan', r.catatan.sandi.length === 1 && r.catatan.sandi[0].p_id === 's2' && r.catatan.sandi[0].p_sandi.length === 10 && r.d.getElementById('akun-hasil').textContent.includes(r.catatan.sandi[0].p_sandi) && /budi\.contoh/.test(r.d.getElementById('akun-hasil').textContent));
   isi(r.w, 'akun-cari', '');
+  r.d.getElementById('unduh-excel').click();
+  cek('admin: unduhan Excel dibuat', !!r.catatan.unduh && r.catatan.unduh.size > 1000 && /^ki-data-peserta-\d{4}-\d{2}-\d{2}\.xlsx$/.test(r.catatan.nama), r.catatan.nama);
+  cek('admin: pilihan kelas pada menu unduh', r.d.getElementById('unduh-kelas').options.length === 3);
+  isi(r.w, 'unduh-kelas', 'XI RPL 2');
+  r.d.getElementById('unduh-excel').click();
+  cek('admin: nama berkas menyebut kelas yang dipilih', /^ki-data-peserta-xi-rpl-2-.*\.xlsx$/.test(r.catatan.nama), r.catatan.nama);
+  isi(r.w, 'unduh-kelas', '');
   r.d.getElementById('unduh').click();
   cek('admin: unduhan CSV dibuat', !!r.catatan.unduh && /^ki-data-peserta-\d{4}-\d{2}-\d{2}\.csv$/.test(r.catatan.nama), r.catatan.nama);
   r.d.querySelector('#tabel tbody button').click();

@@ -2703,3 +2703,13 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
 .kp__tambah > summary::-webkit-details-marker { display: none; }
 .kp__tambah .ki-form { max-width: 560px; }
 @media screen and (max-width: 640px) { .kp__tambah > summary { width: 100%; justify-content: center; min-height: 46px !important; } }
+
+/* Panel KI admin: saringan satu kolom dan kartu grafik */
+.kp__saring { justify-self: start !important; width: min(280px, 100%); }
+.kp__kartu-grafik { justify-self: stretch; display: grid; gap: 12px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 10px; }
+.kp__kartu-grafik[hidden] { display: none; }
+.kp__kartu-grafik .kp__sub { margin: 0; }
+.kp__grafik--lebar .kp__batang { grid-template-columns: 130px minmax(0, 1fr) 40px; }
+@media screen and (max-width: 640px) { .kp__saring { width: 100%; } }
+@media screen and (min-width: 641px) { .kp [data-menu="akun"] .saring--tiga { grid-template-columns: 1fr 2fr 1fr; } }
+@media screen and (max-width: 640px) { .kp [data-menu="unduh"] > .tombol { justify-self: stretch; min-height: 46px; } }

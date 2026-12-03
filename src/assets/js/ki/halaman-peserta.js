@@ -7,7 +7,7 @@
   var P = root.KIPanel;
   var $ = function (id) { return document.getElementById(id); };
   var pindah = root.KIPindah || function (url) { root.location.replace(url); };
-  var daftar = [], akun = [], admin = false, adaPersetujuan = false;
+  var daftar = [], akun = [], akunPer = { siswa: [], guru: [] }, admin = false, adaPersetujuan = false;
   var PERAN_HALAMAN = document.querySelector('main').getAttribute('data-peran');
 
   function el(tag, kelas, teks) {
@@ -134,9 +134,34 @@
     if (ringkas) t.classList.add('tabel--ringkas'); else jadikanKartu(t);
   }
 
-  /** Bagian yang dihitung dari seluruh data (tidak mengikuti saringan). */
-  function gambarRingkasan() {
-    var r = P.ringkas(daftar);
+  /** Satu grafik batang: baris [label, nilai, teks], panjang relatif terhadap maks. */
+  function grafikBatang(id, baris, maks) {
+    var wadah = $(id);
+    wadah.textContent = '';
+    baris.forEach(function (x) {
+      var r = el('div', 'kp__batang');
+      var teks = x[2] == null ? String(x[1]) : x[2];
+      r.title = x[0] + ': ' + teks;
+      r.appendChild(el('span', null, x[0]));
+      var jalur = el('div', 'kp__jalur'), isi = el('div', 'kp__isian');
+      isi.style.width = (maks ? Math.round(100 * x[1] / maks) : 0) + '%';
+      jalur.setAttribute('aria-hidden', 'true');
+      jalur.appendChild(isi);
+      r.appendChild(jalur);
+      r.appendChild(el('span', null, teks));
+      wadah.appendChild(r);
+    });
+  }
+
+  function menurutKelas(id) {
+    var kelas = $(id) ? $(id).value : '';
+    return kelas ? daftar.filter(function (b) { return b.kelas === kelas; }) : daftar;
+  }
+
+  /** Angka dan grafik ringkasan; admin bisa menyaringnya per kelas. */
+  function gambarAngka() {
+    var pilihan = menurutKelas('r-kelas');
+    var r = P.ringkas(pilihan);
     var angka = $('angka');
     angka.textContent = '';
     var deret = el('dl', 'strip');
@@ -150,21 +175,32 @@
     var grafik = $('grafik');
     grafik.textContent = '';
     r.perKelas.forEach(function (g) {
-      var baris = el('div', 'kp__batang');
-      baris.appendChild(el('span', null, g.kelas));
-      var jalur = el('div', 'kp__jalur'), isi = el('div', 'kp__isian');
-      isi.style.width = Math.round(100 * g.lengkap / g.total) + '%';
-      jalur.setAttribute('aria-hidden', 'true');
-      jalur.appendChild(isi);
-      baris.appendChild(jalur);
-      baris.appendChild(el('span', null, g.lengkap + '/' + g.total));
-      grafik.appendChild(baris);
+      var wadah = el('div');
+      wadah.id = 'g-sementara';
+      grafik.appendChild(wadah);
+      grafikBatang('g-sementara', [[g.kelas, g.lengkap, g.lengkap + '/' + g.total]], g.total);
+      grafik.replaceChild(wadah.firstChild, wadah);
     });
+    if (!$('g-kaos')) return;
+    var kaos = K.rekapKaos(pilihan);
+    grafikBatang('g-kaos', kaos, Math.max.apply(null, kaos.map(function (x) { return x[1]; })));
+    grafikBatang('g-sehat', P.hitungKesehatan(pilihan), r.lengkap);
+    $('g-setuju-blok').hidden = !adaPersetujuan;
+    var setuju = pilihan.filter(function (b) { return b.disetujui_pada; }).length;
+    grafikBatang('g-setuju', [['Setuju', setuju], ['Belum', pilihan.length - setuju]], pilihan.length);
+  }
 
-    var sehat = P.catatanKesehatan(daftar);
+  function gambarSehat() {
+    var sehat = P.catatanKesehatan(menurutKelas('sehat-kelas'));
     tabel('sehat', ['Nama', 'Kelas', 'Riwayat penyakit', 'Alergi makanan', 'Obat khusus', 'WA orang tua'],
       sehat.map(function (b) { return [b.nama, b.kelas, b.riwayat_penyakit, b.alergi_makanan, b.obat_khusus, K.nomorTampil(b.wa_ortu)]; }));
     $('sehat-kosong').hidden = sehat.length > 0;
+  }
+
+  /** Bagian selain tabel peserta; saringan tiap menu berdiri sendiri. */
+  function gambarRingkasan() {
+    gambarAngka();
+    gambarSehat();
 
     if ($('belum-daftar')) {
       var belum = daftar.filter(function (b) { return !b.lengkap; });
@@ -189,19 +225,28 @@
   function isiKelasAkun() {
     var s = $('akun-kelas'), ada = {};
     var pilihan = function (nilai, teks) { var o = el('option', null, teks); o.value = nilai; s.appendChild(o); };
+    var guru = $('akun-jenis').value === 'guru', nama = [], tanpa = false;
     s.textContent = '';
     pilihan('', 'Semua kelas');
     akun.forEach(function (a) {
-      var nilai = a.kelas || K.TANPA_KELAS;
-      if (ada[nilai]) return;
-      ada[nilai] = true;
-      pilihan(nilai, a.kelas || 'Tanpa kelas');
+      var punya = a.daftarKelas || (a.kelas ? [a.kelas] : []);
+      if (!punya.length) tanpa = true;
+      punya.forEach(function (n) { if (!ada[n]) { ada[n] = true; nama.push(n); } });
     });
+    nama.sort(function (x, y) { return x.localeCompare(y, 'id', { numeric: true }); }).forEach(function (n) { pilihan(n, n); });
+    if (tanpa) pilihan(K.TANPA_KELAS, guru ? 'Bukan wali' : 'Tanpa kelas');
+  }
+
+  function tampilJenis() {
+    akun = akunPer[$('akun-jenis').value];
+    isiKelasAkun();
+    gambarAkun();
   }
 
   function gambarAkun() {
     var cocok = K.saringAkun(akun, { kata: $('akun-cari').value, kelas: $('akun-kelas').value });
-    tabel('akun-tabel', ['Nama', 'Kelas', 'Nama pengguna', 'Aksi'], cocok.map(function (a) {
+    var judulKelas = $('akun-jenis').value === 'guru' ? 'Wali kelas' : 'Kelas';
+    tabel('akun-tabel', ['Nama', judulKelas, 'Nama pengguna', 'Aksi'], cocok.map(function (a) {
       var wadah = el('span');
       var ganti = tombol('Ganti sandi', 'tombol--kecil', function () {
         var ya = tombol('Ya, ganti', 'tombol--kecil tombol--utama', function () {
@@ -261,6 +306,8 @@
     K.tambahAkun(root.KIAuth.klien(), n).then(function () {
       ['nama', 'pengguna', 'sandi'].forEach(function (k) { $('tambah-' + k).value = ''; });
       penggunaDiketik = false;
+      $('akun-jenis').value = n.peran;
+      $('akun-cari').value = '';
       $('tambah-ok').textContent = 'Akun ' + (n.peran === 'siswa' ? 'siswa ' : 'guru ') + n.nama + ' dibuat. Nama pengguna: ' + n.pengguna + '.';
       $('tambah-ok').hidden = false;
       return Promise.all([muat(), muatWali(), muatAkun()]).catch(function () {
@@ -276,9 +323,10 @@
   }
 
   async function muatAkun() {
-    akun = await K.akunSiswa(root.KIAuth.klien());
-    isiKelasAkun();
-    gambarAkun();
+    var klien = root.KIAuth.klien();
+    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien)]);
+    akunPer = { siswa: dua[0], guru: dua[1] };
+    tampilJenis();
   }
 
   function salin() {
@@ -289,26 +337,45 @@
   }
 
   function isiKelas() {
-    var s = $('f-kelas'), lama = s.value, ada = {};
-    s.textContent = '';
-    var semua = el('option', null, 'Semua kelas'); semua.value = ''; s.appendChild(semua);
-    daftar.forEach(function (b) {
-      if (ada[b.kelas]) return;
-      ada[b.kelas] = true;
-      var o = el('option', null, b.kelas); o.value = b.kelas; s.appendChild(o);
+    var ada = {}, nama = [];
+    daftar.forEach(function (b) { if (!ada[b.kelas]) { ada[b.kelas] = true; nama.push(b.kelas); } });
+    ['f-kelas', 'r-kelas', 'sehat-kelas', 'unduh-kelas'].forEach(function (id) {
+      var s = $(id);
+      if (!s) return;
+      var lama = s.value;
+      s.textContent = '';
+      var semua = el('option', null, 'Semua kelas'); semua.value = ''; s.appendChild(semua);
+      nama.forEach(function (n) { var o = el('option', null, n); o.value = n; s.appendChild(o); });
+      s.value = ada[lama] ? lama : '';
     });
-    s.value = ada[lama] ? lama : '';
   }
 
-  function unduh() {
-    var url = URL.createObjectURL(new Blob(['﻿' + K.csv(tersaring())], { type: 'text/csv;charset=utf-8' }));
+  /* ---------- admin: unduhan (mengikuti pilihan kelas pada menu Unduh) ---------- */
+  function simpanBerkas(isi, tipe, akhiran) {
+    var kelas = $('unduh-kelas').value.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    var url = URL.createObjectURL(new Blob([isi], { type: tipe }));
     var a = el('a');
     a.href = url;
-    a.download = 'ki-data-peserta-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.download = 'ki-data-peserta-' + (kelas ? kelas + '-' : '') + new Date().toISOString().slice(0, 10) + '.' + akhiran;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function unduhCsv() { simpanBerkas('\ufeff' + K.csv(menurutKelas('unduh-kelas')), 'text/csv;charset=utf-8', 'csv'); }
+
+  function unduhExcel() {
+    var pilihan = menurutKelas('unduh-kelas');
+    var kaos = P.kaosPerKelas(pilihan, K.UKURAN);
+    var sehat = P.catatanKesehatan(pilihan);
+    var lembar = [
+      { nama: 'Data Peserta', baris: K.barisData(pilihan) },
+      { nama: 'Ukuran Kaos', baris: [kaos.judul].concat(kaos.baris) },
+      { nama: 'Catatan Kesehatan', baris: [['Nama', 'Kelas', 'Riwayat penyakit', 'Alergi makanan', 'Obat khusus', 'WA orang tua']].concat(
+        sehat.map(function (b) { return [b.nama, b.kelas, b.riwayat_penyakit, b.alergi_makanan, b.obat_khusus, K.nomorTampil(b.wa_ortu)]; })) }
+    ];
+    simpanBerkas(root.KIExcel.buat(lembar), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx');
   }
 
   async function muat() {
@@ -386,13 +453,23 @@
     $(id).addEventListener('change', gambar);
   });
   P.pasang(PERAN_HALAMAN, { nama: ((root.AUTH && root.AUTH.sesi()) || {}).nama, keluar: function () { if (root.AUTH) root.AUTH.keluar(); } });
-  if ($('unduh')) $('unduh').addEventListener('click', unduh);
+  if ($('unduh')) $('unduh').addEventListener('click', unduhCsv);
+  if ($('unduh-excel')) $('unduh-excel').addEventListener('click', unduhExcel);
   if ($('form-akun')) {
     $('form-akun').addEventListener('submit', tambahAkun);
     $('tambah-peran').addEventListener('change', aturPeran);
     $('tambah-nama').addEventListener('input', function () { if (!penggunaDiketik) $('tambah-pengguna').value = K.saranPengguna($('tambah-nama').value); });
     $('tambah-pengguna').addEventListener('input', function () { penggunaDiketik = !!$('tambah-pengguna').value; });
   }
+  if ($('akun-jenis')) $('akun-jenis').addEventListener('change', function () {
+    $('tambah-peran').value = $('akun-jenis').value;
+    aturPeran();
+    $('akun-hasil').hidden = true;
+    tampilJenis();
+  });
+  [['r-kelas', gambarAngka], ['sehat-kelas', gambarSehat]].forEach(function (x) {
+    if ($(x[0])) ['input', 'change'].forEach(function (n) { $(x[0]).addEventListener(n, x[1]); });
+  });
   if ($('akun-cari')) $('akun-cari').addEventListener('input', gambarAkun);
   if ($('akun-kelas')) ['input', 'change'].forEach(function (n) { $('akun-kelas').addEventListener(n, gambarAkun); });
   if ($('salin')) $('salin').addEventListener('click', salin);

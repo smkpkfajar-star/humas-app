@@ -66,3 +66,16 @@ test('halaman panel memuat menu sesuai peran', () => {
 test('tiap menu punya ikon', () => {
   for (const p of ['siswa', 'guru', 'admin']) for (const m of P.menuUntuk(p)) assert.ok(P.IKON[m.id], p + ' ' + m.id);
 });
+
+test('hitungKesehatan: jumlah siswa berdata lengkap yang punya catatan, per jenis', () => {
+  const d = [
+    { lengkap: true, riwayat_penyakit: 'Asma', alergi_makanan: '-', obat_khusus: 'Inhaler' },
+    { lengkap: true, riwayat_penyakit: 'tidak ada', alergi_makanan: 'Udang', obat_khusus: '-' },
+    { lengkap: false, riwayat_penyakit: 'x' }
+  ];
+  assert.deepEqual(P.hitungKesehatan(d), [['Riwayat penyakit', 1], ['Alergi makanan', 1], ['Obat khusus', 1]]);
+});
+
+test('menu admin: akun mencakup siswa dan guru', () => {
+  assert.equal(P.menuUntuk('admin').find((m) => m.id === 'akun').label, 'Akun');
+});

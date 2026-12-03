@@ -219,3 +219,10 @@ test('csv: kolom waktu setuju di akhir', () => {
   assert.match(baris[0], /"Setuju pada"$/);
   assert.match(baris[1], /2026/);
 });
+
+test('gabungWali: guru dengan kelas yang diwalikan, bisa lebih dari satu atau tidak ada', () => {
+  const h = K.gabungWali([{ id: 'g2', nama: 'Pak B' }, { id: 'g1', nama: 'Bu A' }], [{ nama: 'XI DKV', wali_id: 'g1' }, { nama: 'XII RPL', wali_id: 'g1' }, { nama: 'XI TSM', wali_id: null }]);
+  assert.deepEqual(h.map((a) => a.nama + ':' + a.kelas), ['Bu A:XI DKV, XII RPL', 'Pak B:']);
+  assert.deepEqual(K.saringAkun(h, { kelas: 'XII RPL' }).map((a) => a.nama), ['Bu A']);
+  assert.deepEqual(K.saringAkun(h, { kelas: K.TANPA_KELAS }).map((a) => a.nama), ['Pak B']);
+});

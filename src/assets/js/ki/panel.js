@@ -13,7 +13,7 @@
   var MENU = {
     siswa: [['beranda', 'Beranda'], ['data', 'Data Diri'], ['kartu', 'Kartu Saya'], ['sandi', 'Ganti Sandi']],
     guru: [['ringkasan', 'Ringkasan'], ['peserta', 'Siswa Saya'], ['belum', 'Belum Mengisi'], ['kesehatan', 'Catatan Kesehatan'], ['cetak', 'Cetak Daftar']],
-    admin: [['ringkasan', 'Ringkasan'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun Siswa'], ['unduh', 'Unduh CSV']]
+    admin: [['ringkasan', 'Ringkasan'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun'], ['unduh', 'Unduh Data']]
   };
   /* ikon garis, gaya sama dengan panel PKL */
   var IKON = {
@@ -68,6 +68,13 @@
   function catatanKesehatan(daftar) {
     return (daftar || []).filter(function (b) {
       return b.lengkap && [b.riwayat_penyakit, b.alergi_makanan, b.obat_khusus].some(punyaCatatan);
+    });
+  }
+
+  /** Jumlah siswa (data lengkap) yang punya catatan, per jenis isian kesehatan. */
+  function hitungKesehatan(daftar) {
+    return [['riwayat_penyakit', 'Riwayat penyakit'], ['alergi_makanan', 'Alergi makanan'], ['obat_khusus', 'Obat khusus']].map(function (x) {
+      return [x[1], (daftar || []).filter(function (b) { return b.lengkap && punyaCatatan(b[x[0]]); }).length];
     });
   }
 
@@ -228,7 +235,7 @@
   }
 
   return {
-    IKON: IKON, menuUntuk: menuUntuk, ringkas: ringkas, punyaCatatan: punyaCatatan, catatanKesehatan: catatanKesehatan,
+    IKON: IKON, hitungKesehatan: hitungKesehatan, menuUntuk: menuUntuk, ringkas: ringkas, punyaCatatan: punyaCatatan, catatanKesehatan: catatanKesehatan,
     kaosPerKelas: kaosPerKelas, pesanPengingat: pesanPengingat, sandiAcak: sandiAcak, pasang: pasang
   };
 });
