@@ -42,6 +42,34 @@
     });
   }
 
+  /** Pop up persetujuan sebelum data disimpan. -> Promise<boolean>; Esc berarti tidak setuju. */
+  function mintaSetuju() {
+    return new Promise(function (selesai) {
+      var d = document.createElement('dialog');
+      d.className = 'dlg kp-setuju';
+      d.setAttribute('aria-labelledby', 'setuju-judul');
+      var judul = el('h2', 'Persetujuan penggunaan data');
+      judul.className = 'dlg__judul';
+      judul.id = 'setuju-judul';
+      var teks = el('p', 'Data ini akan digunakan sebagaimana perlunya untuk kelancaran Kunjungan Industri (KI). Data hanya terlihat oleh Anda, wali kelas, dan admin Humas.');
+      var tanya = el('p', 'Apakah Anda setuju?');
+      var kaki = el('div', '');
+      kaki.className = 'kp-setuju__aksi';
+      var jawaban = false;
+      [['Tidak setuju', false, 'tombol'], ['Setuju', true, 'tombol tombol--utama']].forEach(function (x) {
+        var b = el('button', x[0]);
+        b.type = 'button';
+        b.className = x[2];
+        b.addEventListener('click', function () { jawaban = x[1]; d.close(); });
+        kaki.appendChild(b);
+      });
+      [judul, teks, tanya, kaki].forEach(function (n) { d.appendChild(n); });
+      d.addEventListener('close', function () { d.remove(); selesai(jawaban); });
+      document.body.appendChild(d);
+      d.showModal();
+    });
+  }
+
   var JEDA_BERHASIL = 1200; /* cukup untuk membaca "berhasil" sebelum pindah */
 
   /** Pop up proses: tidak bisa ditutup selagi menyimpan. */
@@ -77,6 +105,14 @@
     tampilGalatKolom(h.galat);
     $('galat').hidden = true;
     if (!h.ok) { $('f-' + Object.keys(h.galat)[0]).focus(); return; }
+    mintaSetuju().then(function (setuju) {
+      if (setuju) { kirimData(h); return; }
+      $('galat').textContent = 'Data belum disimpan karena Anda belum menyetujui penggunaannya.';
+      $('galat').hidden = false;
+    });
+  }
+
+  function kirimData(h) {
     var tombol = $('simpan');
     tombol.disabled = true;
     tombol.textContent = 'Menyimpan…';
@@ -160,8 +196,5 @@
     BIDANG_SANDI.forEach(function (k) { $('s-' + k).type = jenis; });
   });
   $('cetak-kartu').addEventListener('click', function () { root.print(); });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-isi]'), function (b) {
-    b.addEventListener('click', function () { $(b.getAttribute('data-isi')).value = 'Tidak ada'; });
-  });
   mulai();
 })(window);

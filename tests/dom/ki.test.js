@@ -75,6 +75,8 @@ const tampil = (d) => [...d.querySelectorAll('[data-menu]')].filter((x) => !x.hi
 const menu = async (r, h) => { r.w.location.hash = '#' + h; r.w.dispatchEvent(new r.w.HashChangeEvent('hashchange')); await tunda(30); };
 const isi = (w, id, v) => { const el = w.document.getElementById(id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); };
 const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+const persetujuan = (w) => w.document.querySelector('dialog.kp-setuju');
+const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...persetujuan(w).querySelectorAll('button')].find((b) => b.textContent === teks).click(); };
 
 (async () => {
   /* ---- siswa ---- */
@@ -86,11 +88,18 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   isi(r.w, 'f-no_wa', '123');
   kirim(r.w);
   await tunda(40);
-  cek('siswa: isian salah ditandai dan tidak disimpan', r.catatan.upsert.length === 0 && !r.d.getElementById('e-no_wa').hidden && !r.d.getElementById('e-nama_ortu').hidden);
+  cek('siswa: isian salah ditandai dan tidak disimpan', !persetujuan(r.w) && r.catatan.upsert.length === 0 && !r.d.getElementById('e-no_wa').hidden && !r.d.getElementById('e-nama_ortu').hidden);
   isi(r.w, 'f-no_wa', '0812-3456 7890'); isi(r.w, 'f-ukuran_kaos', 'XL'); isi(r.w, 'f-nama_ortu', 'Bu Ani'); isi(r.w, 'f-wa_ortu', '081298765432');
-  for (const k of ['riwayat_penyakit', 'alergi_makanan', 'obat_khusus']) r.d.getElementById('t-' + k).click();
-  cek('siswa: tombol "Tidak ada" mengisi kolom kesehatan', r.d.getElementById('f-obat_khusus').value === 'Tidak ada');
+  cek('siswa: tanpa tombol "Tidak ada"; ada penjelasan boleh dikosongkan', !r.d.querySelector('[data-isi]') && /boleh dikosongkan/i.test(r.d.getElementById('form-data').textContent));
   kirim(r.w);
+  await tunda(30);
+  const t = persetujuan(r.w);
+  cek('siswa: sebelum menyimpan muncul pop up persetujuan', !!t && t.hasAttribute('open') && /kelancaran Kunjungan Industri/.test(t.textContent) && [...t.querySelectorAll('button')].map((b) => b.textContent).join(',') === 'Tidak setuju,Setuju' && r.catatan.upsert.length === 0);
+  await jawab(r.w, 'Tidak setuju');
+  await tunda(40);
+  cek('siswa: tidak setuju berarti tidak disimpan dan isian tetap ada', r.catatan.upsert.length === 0 && !persetujuan(r.w) && !r.d.querySelector('dialog.kp-proses') && /belum disimpan/i.test(r.d.getElementById('galat').textContent) && r.d.getElementById('f-nama_ortu').value === 'Bu Ani' && !r.d.getElementById('simpan').disabled);
+  kirim(r.w);
+  await jawab(r.w, 'Setuju');
   const popup = () => r.d.querySelector('dialog.kp-proses');
   cek('siswa: saat menyimpan muncul pop up proses', !!popup() && popup().hasAttribute('open') && /Menyimpan/.test(popup().textContent));
   cek('siswa: pop up berubah menjadi berhasil', await tunggu(() => !!popup() && /berhasil disimpan/i.test(popup().textContent)));
@@ -130,6 +139,7 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   await tunggu(() => !r.d.getElementById('form-data').hidden);
   isi(r.w, 'f-no_wa', '081234567890'); isi(r.w, 'f-ukuran_kaos', 'M'); isi(r.w, 'f-nama_ortu', 'Bu Ani'); isi(r.w, 'f-wa_ortu', '081298765432');
   kirim(r.w);
+  await jawab(r.w, 'Setuju');
   await tunggu(() => r.catatan.upsert.length === 1);
   await tunggu(() => r.d.getElementById('f-obat_khusus').value === '-');
   const u = r.catatan.upsert[0] || {};
@@ -141,6 +151,7 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   await menu(r, 'data');
   r.w.KIData.simpan = async () => { throw new Error('Failed to fetch'); };
   kirim(r.w);
+  await jawab(r.w, 'Setuju');
   await tunggu(() => !r.d.getElementById('galat').hidden);
   cek('siswa: gagal menyimpan menutup pop up, tetap di Data Diri dengan pesan', !r.d.querySelector('dialog.kp-proses') && tampil(r.d) === 'data' && /koneksi/.test(r.d.getElementById('galat').textContent), tampil(r.d));
   cek('siswa: data lama terisi kembali', r.d.getElementById('f-riwayat_penyakit').value === 'asma' && r.d.getElementById('f-ukuran_kaos').value === 'L');

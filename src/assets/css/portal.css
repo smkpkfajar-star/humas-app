@@ -2685,6 +2685,14 @@ dialog.kp-proses p { margin: 0; line-height: 1.5; }
 dialog.kp-proses .spinner { display: block; width: 36px; height: 36px; border-width: 3px; border-color: #E5E7EB; border-top-color: #171717; }
 dialog.kp-proses.kp-proses--ok .spinner { display: grid; place-items: center; border: 0; background: #16A34A; color: #fff; font-size: 1.2rem; animation: none; }
 /* di tengah layar (bukan panel geser seperti dialog formulir), tanpa garis fokus */
-body.panel-aktif dialog.dlg.kp-proses { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 40px); border-radius: 14px !important; animation: none; transform: none; }
-body.panel-aktif dialog.dlg.kp-proses:focus, body.panel-aktif dialog.dlg.kp-proses:focus-visible { outline: none !important; }
+body.panel-aktif dialog.dlg.kp-setuju, body.panel-aktif dialog.dlg.kp-proses { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 40px); border-radius: 14px !important; animation: none; transform: none; }
+body.panel-aktif dialog.dlg.kp-setuju:focus, body.panel-aktif dialog.dlg.kp-proses:focus, body.panel-aktif dialog.dlg.kp-proses:focus-visible { outline: none !important; }
 body.panel-aktif dialog.dlg.kp-proses .spinner { border-radius: 50% !important; }
+
+/* Panel KI: pop up persetujuan */
+body.panel-aktif dialog.dlg.kp-setuju { width: min(420px, calc(100vw - 32px)); padding: 22px; overflow-y: auto; }
+dialog.kp-setuju[open] { display: grid; gap: 12px; }
+dialog.kp-setuju::backdrop { background: rgba(10, 10, 10, .45); }
+dialog.kp-setuju p { margin: 0; line-height: 1.55; font-size: .9375rem; }
+.kp-setuju__aksi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
