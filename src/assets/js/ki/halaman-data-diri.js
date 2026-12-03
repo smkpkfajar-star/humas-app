@@ -67,6 +67,36 @@
     });
   }
 
+  var BIDANG_SANDI = ['lama', 'baru', 'ulang'];
+  function gantiSandi(ev) {
+    ev.preventDefault();
+    var v = {};
+    BIDANG_SANDI.forEach(function (k) { v[k] = $('s-' + k).value; });
+    var galat = K.validasiSandi(v.lama, v.baru, v.ulang);
+    BIDANG_SANDI.forEach(function (k) {
+      $('es-' + k).textContent = galat[k] || '';
+      $('es-' + k).hidden = !galat[k];
+      $('s-' + k).setAttribute('aria-invalid', galat[k] ? 'true' : 'false');
+    });
+    $('s-galat').hidden = true;
+    $('s-ok').hidden = true;
+    if (Object.keys(galat).length) { $('s-' + Object.keys(galat)[0]).focus(); return; }
+    var tombol = $('s-simpan');
+    tombol.disabled = true;
+    tombol.textContent = 'Mengganti…';
+    Promise.resolve().then(function () { return K.gantiSandiSendiri(root.KIAuth.klien(), v.lama, v.baru); }).then(function () {
+      BIDANG_SANDI.forEach(function (k) { $('s-' + k).value = ''; });
+      $('s-ok').textContent = 'Sandi berhasil diganti. Pakai sandi baru saat masuk berikutnya.';
+      $('s-ok').hidden = false;
+    }).catch(function (err) {
+      $('s-galat').textContent = K.pesanGalat(err);
+      $('s-galat').hidden = false;
+    }).then(function () {
+      tombol.disabled = false;
+      tombol.textContent = 'Ganti sandi';
+    });
+  }
+
   async function mulai() {
     try {
       var saya = await root.KIAuth.profil();
@@ -89,6 +119,11 @@
 
   P.pasang('siswa', { nama: ((root.AUTH && root.AUTH.sesi()) || {}).nama, keluar: function () { if (root.AUTH) root.AUTH.keluar(); } });
   $('form-data').addEventListener('submit', simpan);
+  $('form-sandi').addEventListener('submit', gantiSandi);
+  $('s-lihat').addEventListener('change', function () {
+    var jenis = $('s-lihat').checked ? 'text' : 'password';
+    BIDANG_SANDI.forEach(function (k) { $('s-' + k).type = jenis; });
+  });
   $('cetak-kartu').addEventListener('click', function () { root.print(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-isi]'), function (b) {
     b.addEventListener('click', function () { $(b.getAttribute('data-isi')).value = 'Tidak ada'; });

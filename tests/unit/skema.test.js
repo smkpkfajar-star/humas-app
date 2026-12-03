@@ -646,3 +646,15 @@ test('uji-ki: transaksi dibatalkan, ringkasan UJI-KI, tanpa commit, tanpa CASE d
   assert.doesNotMatch(mentah, /\bcommit\s*;/i);
   assert.deepEqual(ifBerCaseTanpaKurung(mentah), []);
 });
+
+test('sandi-siswa.sql: tanpa sandi asli, berpagar, dan hanya menyentuh akun siswa', () => {
+  const sql = fs.readFileSync(path.join(DIR, 'sandi-siswa.sql'), 'utf8');
+  assert.equal(sql.split("'KETIK_SANDI_DI_SINI'").length - 1, 1, 'tempat mengetik sandi hanya satu');
+  assert.match(sql, /v_sandi text := 'KETIK_SANDI_DI_SINI';/);
+  assert.match(sql, /position\('KETIK_SANDI' in v_sandi\) > 0/, 'menolak bila belum diganti');
+  assert.match(sql, /length\(v_sandi\) < 8/);
+  assert.match(sql, /where a\.peran = 'siswa'/);
+  assert.match(sql, /extensions\.crypt\(v_sandi, extensions\.gen_salt\('bf'\)\)/);
+  assert.match(sql, /delete from auth\.sessions/);
+  assert.doesNotMatch(sql, /peran\s*(=|in)\s*\(?\s*'(guru|admin)'/);
+});

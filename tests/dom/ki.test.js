@@ -22,9 +22,13 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
   vc.on('error', (...a) => galatJs.push(a.map(String).join(' ')));
   const dom = new JSDOM(baca(file), { url: 'https://situs.uji/' + file.replace(/^src\//, '').replace('index.html', ''), runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window;
-  const catatan = { upsert: [], hapus: [], wali: [], sandi: [], pindah: '', unduh: null, cetak: 0 };
+  const catatan = { upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
   const klien = {
-    auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) },
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'ani.contoh@humas.local' } } } }),
+      signInWithPassword: async (x) => { catatan.masuk.push(x); return x.password === 'lama-1234' ? { data: {}, error: null } : { data: {}, error: { status: 400, message: 'Invalid login credentials' } }; },
+      updateUser: async (x) => { catatan.ubahSandi.push(x); return { data: {}, error: null }; }
+    },
     rpc: async (fn, arg) => {
       if (galat) return { data: null, error: galat };
       if (fn === 'app_akun_ganti_sandi') { catatan.sandi.push(arg); return { data: null, error: null }; }
@@ -93,7 +97,7 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   cek('siswa: tombol menu membuka sidebar di layar kecil', r.d.body.classList.contains('rel-buka'));
   r.d.querySelector('.rel__latar').click();
   cek('siswa: judul mengikuti menu aktif', r.d.getElementById('judul').textContent === 'Beranda');
-  cek('siswa: panel dengan tiga menu, awalnya Beranda', r.d.querySelectorAll('.rel__item').length === 3 && tampil(r.d) === 'beranda', tampil(r.d));
+  cek('siswa: panel dengan empat menu, awalnya Beranda', r.d.querySelectorAll('.rel__item').length === 4 && tampil(r.d) === 'beranda', tampil(r.d));
   cek('siswa: beranda memuat nama dan kelas', /Ani/.test(r.d.getElementById('info').textContent) && /XI RPL 1/.test(r.d.getElementById('info').textContent), r.d.getElementById('info').textContent);
   await menu(r, 'data');
   cek('siswa: menu Data Diri menampilkan formulir', tampil(r.d) === 'data' && r.d.querySelector('.rel__item[aria-current="page"]').getAttribute('href') === '#data');
@@ -102,6 +106,15 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   cek('siswa: judul berganti ke Kartu Saya', r.d.getElementById('judul').textContent === 'Kartu Saya');
   r.d.getElementById('cetak-kartu').click();
   cek('siswa: tombol cetak kartu memanggil print', r.catatan.cetak === 1);
+  await menu(r, 'sandi');
+  cek('siswa: menu Ganti Sandi menampilkan formulirnya', tampil(r.d) === 'sandi' && !!r.d.getElementById('form-sandi') && r.d.getElementById('judul').textContent === 'Ganti Sandi');
+  const ganti = async (a, b, c) => { isi(r.w, 's-lama', a); isi(r.w, 's-baru', b); isi(r.w, 's-ulang', c); r.d.getElementById('form-sandi').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(40); };
+  await ganti('lama-1234', 'baru-5678', 'beda-0000');
+  cek('sandi: ulangan berbeda ditolak tanpa menghubungi server', !r.d.getElementById('es-ulang').hidden && r.catatan.masuk.length === 0 && r.catatan.ubahSandi.length === 0);
+  await ganti('salah-1234', 'baru-5678', 'baru-5678');
+  cek('sandi: sandi sekarang salah, sandi tidak diubah', /sekarang salah/.test(r.d.getElementById('s-galat').textContent) && !r.d.getElementById('s-galat').hidden && r.catatan.ubahSandi.length === 0);
+  await ganti('lama-1234', 'baru-5678', 'baru-5678');
+  cek('sandi: berhasil diganti dan kolom dikosongkan', r.catatan.ubahSandi.length === 1 && r.catatan.ubahSandi[0].password === 'baru-5678' && r.catatan.masuk.at(-1).email === 'ani.contoh@humas.local' && /berhasil/i.test(r.d.getElementById('s-ok').textContent) && !r.d.getElementById('s-ok').hidden && r.d.getElementById('s-baru').value === '' && r.d.getElementById('s-galat').hidden);
   r.d.querySelector('.rel__keluar').click();
   cek('siswa: tombol Keluar di sidebar keluar dari layanan', r.catatan.keluar === true);
   cek('siswa: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));

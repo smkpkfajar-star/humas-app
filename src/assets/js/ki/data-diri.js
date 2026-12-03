@@ -130,6 +130,30 @@
   }
   async function akunSiswa(klien) { return hasil(await klien.from('akun').select('id, nama, nomor_induk').eq('peran', 'siswa').order('nama')) || []; }
   async function gantiSandi(klien, akunId, sandi) { hasil(await klien.rpc('app_akun_ganti_sandi', { p_id: akunId, p_sandi: sandi })); }
+  /* ---- siswa/pengguna mengganti sandinya sendiri ---- */
+  function validasiSandi(lama, baru, ulang) {
+    var g = {};
+    if (!lama) g.lama = 'Isi sandi yang sekarang.';
+    if (String(baru || '').length < 8) g.baru = 'Sandi baru minimal 8 karakter.';
+    else if (baru === lama) g.baru = 'Sandi baru harus berbeda dari sandi sekarang.';
+    if (ulang !== baru) g.ulang = 'Ulangan sandi baru belum sama.';
+    return g;
+  }
+  function galatPengguna(teks) { var e = new Error(teks); e.untukPengguna = true; return e; }
+  /** Sandi sekarang diperiksa dulu, supaya sesi yang tertinggal terbuka tidak cukup untuk mengganti sandi. */
+  async function gantiSandiSendiri(klien, lama, baru) {
+    var s = await klien.auth.getSession();
+    var sesi = s && s.data && s.data.session;
+    if (!sesi) throw galatPengguna('Sesi berakhir. Silakan keluar lalu masuk lagi.');
+    var cek = await klien.auth.signInWithPassword({ email: sesi.user.email, password: lama });
+    if (cek.error) {
+      if (cek.error.status === 400 || /invalid/i.test(cek.error.message)) throw galatPengguna('Sandi sekarang salah.');
+      throw galatPengguna('Sandi belum bisa diperiksa. Periksa koneksi lalu coba lagi.');
+    }
+    var r = await klien.auth.updateUser({ password: baru });
+    if (r.error) throw galatPengguna('Sandi belum berhasil diganti. Coba sandi lain, atau ulangi beberapa saat lagi.');
+  }
+
   async function daftarGuru(klien) { return hasil(await klien.from('akun').select('id, nama').eq('peran', 'guru').order('nama')) || []; }
   async function setWali(klien, kelasId, guruId) {
     var baris = hasil(await klien.from('kelas').update({ wali_id: guruId || null }).eq('id', kelasId).select('id'));
@@ -138,6 +162,7 @@
 
   function pesanGalat(e) {
     var m = String((e && e.message) || ''), kode = e && e.code;
+    if (e && e.untukPengguna) return m;
     if (kode === 'PGRST202' || kode === 'PGRST205' || kode === '42P01' || /schema cache/i.test(m)) return 'Fitur belum dipasang di database. Hubungi Humas.';
     if (kode === '42501') return 'Anda tidak berhak mengubah data ini.';
     if (kode === '23514') return 'Isian tidak memenuhi aturan. Periksa kembali.';
@@ -147,6 +172,7 @@
   }
 
   return {
+    validasiSandi: validasiSandi, gantiSandiSendiri: gantiSandiSendiri,
     beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
     saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat

@@ -133,3 +133,11 @@ test('halaman KI: /KI/ mengarahkan menurut peran; login siswa memakai nama pengg
   assert.doesNotMatch(masuk, /inputmode="numeric"/, 'keyboard angka menghalangi nama pengguna berhuruf');
   for (const lama of ['data-diri', 'peserta']) assert.equal(fs.existsSync(path.join(__dirname, '../../src/KI', lama)), false, lama);
 });
+
+test('validasiSandi: lengkap, minimal 8 karakter, berbeda dari sandi sekarang, dan ulangannya sama', () => {
+  assert.deepEqual(K.validasiSandi('lama-1234', 'baru-5678', 'baru-5678'), {});
+  assert.ok(K.validasiSandi('', 'baru-5678', 'baru-5678').lama);
+  assert.ok(K.validasiSandi('lama-1234', 'pendek', 'pendek').baru);
+  assert.ok(K.validasiSandi('lama-1234', 'lama-1234', 'lama-1234').baru);
+  assert.ok(K.validasiSandi('lama-1234', 'baru-5678', 'baru-5679').ulang);
+});

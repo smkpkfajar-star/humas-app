@@ -11,7 +11,7 @@
   'use strict';
 
   var MENU = {
-    siswa: [['beranda', 'Beranda'], ['data', 'Data Diri'], ['kartu', 'Kartu Saya']],
+    siswa: [['beranda', 'Beranda'], ['data', 'Data Diri'], ['kartu', 'Kartu Saya'], ['sandi', 'Ganti Sandi']],
     guru: [['ringkasan', 'Ringkasan'], ['peserta', 'Siswa Saya'], ['belum', 'Belum Mengisi'], ['kesehatan', 'Catatan Kesehatan'], ['cetak', 'Cetak Daftar']],
     admin: [['ringkasan', 'Ringkasan'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun Siswa'], ['unduh', 'Unduh CSV']]
   };
@@ -29,6 +29,7 @@
     wali: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM16 11l2 2 4-4',
     akun: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM20 22a8 8 0 0 0-16 0',
     unduh: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+    sandi: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4',
     menu: 'M4 6h16M4 12h16M4 18h16',
     keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'
   };
