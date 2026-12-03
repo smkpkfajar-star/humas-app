@@ -120,6 +120,16 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   cek('siswa: tombol Keluar di sidebar keluar dari layanan', r.catatan.keluar === true);
   cek('siswa: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
 
+  r = await buka('src/KI/siswa/index.html', SISWA);
+  await tunggu(() => !r.d.getElementById('form-data').hidden);
+  isi(r.w, 'f-no_wa', '081234567890'); isi(r.w, 'f-ukuran_kaos', 'M'); isi(r.w, 'f-nama_ortu', 'Bu Ani'); isi(r.w, 'f-wa_ortu', '081298765432');
+  kirim(r.w);
+  await tunggu(() => r.catatan.upsert.length === 1);
+  await tunggu(() => r.d.getElementById('f-obat_khusus').value === '-');
+  const u = r.catatan.upsert[0] || {};
+  cek('siswa: kolom kesehatan kosong langsung tersimpan sebagai "-"', u.riwayat_penyakit === '-' && u.alergi_makanan === '-' && u.obat_khusus === '-' && r.d.getElementById('f-obat_khusus').value === '-');
+  cek('siswa: formulir memberi tahu boleh dikosongkan', ['riwayat_penyakit', 'alergi_makanan', 'obat_khusus'].every((k) => /kosongkan/i.test(r.d.getElementById('f-' + k).placeholder)));
+
   r = await buka('src/KI/siswa/index.html', SISWA, { data: SAH });
   await tunggu(() => !r.d.getElementById('form-data').hidden);
   cek('siswa: data lama terisi kembali', r.d.getElementById('f-riwayat_penyakit').value === 'asma' && r.d.getElementById('f-ukuran_kaos').value === 'L');

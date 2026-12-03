@@ -22,7 +22,19 @@ test('validasi: isian sah dirapikan', () => {
 test('validasi: tiap kolom salah ditandai sendiri', () => {
   const h = K.validasi(Object.assign({}, sah, { no_wa: '08123456', ukuran_kaos: 'XS', riwayat_penyakit: '   ', alergi_makanan: 'x'.repeat(501), obat_khusus: '', nama_ortu: 'n'.repeat(121), wa_ortu: '0812abc4567' }));
   assert.equal(h.ok, false);
-  assert.deepEqual(Object.keys(h.galat).sort(), ['alergi_makanan', 'nama_ortu', 'no_wa', 'obat_khusus', 'riwayat_penyakit', 'ukuran_kaos', 'wa_ortu']);
+  assert.deepEqual(Object.keys(h.galat).sort(), ['alergi_makanan', 'nama_ortu', 'no_wa', 'ukuran_kaos', 'wa_ortu']);
+});
+
+test('validasi: isian kesehatan yang dikosongkan disimpan sebagai "-"', () => {
+  const h = K.validasi(Object.assign({}, sah, { riwayat_penyakit: '', alergi_makanan: '   ', obat_khusus: undefined }));
+  assert.equal(h.ok, true);
+  assert.deepEqual([h.nilai.riwayat_penyakit, h.nilai.alergi_makanan, h.nilai.obat_khusus], ['-', '-', '-']);
+  assert.equal(K.lengkap(h.nilai), true);
+});
+
+test('validasi: nomor, ukuran, dan nama orang tua tetap wajib', () => {
+  const h = K.validasi({});
+  assert.deepEqual(Object.keys(h.galat).sort(), ['nama_ortu', 'no_wa', 'ukuran_kaos', 'wa_ortu']);
 });
 
 test('lengkap: semua tujuh isian terisi', () => {

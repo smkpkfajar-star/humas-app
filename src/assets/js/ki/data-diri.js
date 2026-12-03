@@ -37,6 +37,7 @@
     var galat = {}, nilai = {};
     KOLOM.forEach(function (f) {
       var v = f.jenis === 'nomor' ? rapikanNomor((isian || {})[f.k]) : isi((isian || {})[f.k]);
+      if (!v && f.kesehatan) v = '-'; /* tidak ada: cukup dikosongkan */
       nilai[f.k] = v;
       if (!v) galat[f.k] = f.label + ' wajib diisi.';
       else if (f.jenis === 'nomor' && !POLA_NOMOR.test(v)) galat[f.k] = f.label + ' harus 9 sampai 15 angka, boleh diawali +.';
