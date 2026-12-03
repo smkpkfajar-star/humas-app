@@ -204,12 +204,13 @@
     if (!sesi) throw galatPengguna('Sesi berakhir. Silakan keluar lalu masuk lagi.');
     var db = await klien.rpc('ki_ganti_sandi', { p_lama: lama, p_baru: baru });
     if (!db.error) return;
-    if (!belumDipasang(db.error)) {
+    /* 42501: ki_ganti_sandi khusus siswa; guru dan admin lewat jalur di bawah */
+    if (!belumDipasang(db.error) && db.error.code !== '42501') {
       if (db.error.code === '28P01') throw galatPengguna('Sandi sekarang salah.');
       if (db.error.code === '23514') throw galatPengguna('Sandi baru harus berbeda dari sandi sekarang dan minimal 8 karakter.');
       throw galatPengguna('Sandi belum berhasil diganti. Periksa koneksi lalu coba lagi.');
     }
-    /* sebelum 07-ki-sandi.sql dipasang */
+    /* guru, admin, atau sebelum 07-ki-sandi.sql dipasang */
     var cek = await klien.auth.signInWithPassword({ email: sesi.user.email, password: lama });
     if (cek.error) {
       if (cek.error.status === 400 || /invalid/i.test(cek.error.message)) throw galatPengguna('Sandi sekarang salah.');

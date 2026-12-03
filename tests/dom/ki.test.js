@@ -32,7 +32,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
     rpc: async (fn, arg) => {
       if (galat) return { data: null, error: galat };
       if (fn === 'ki_ganti_sandi') {
-        if (!wajib) return { data: null, error: { code: 'PGRST202' } };
+        if (!wajib) return { data: null, error: { code: peran === 'siswa' ? 'PGRST202' : '42501' } };
         catatan.gantiDb.push(arg);
         return { data: null, error: arg.p_lama === 'lama-1234' ? null : { code: '28P01' } };
       }
@@ -89,8 +89,8 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
   for (const s of skrip) w.eval(baca(s));
   return { w, d: w.document, catatan, galatJs };
 }
-const SISWA = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/halaman-data-diri.js'];
-const GURU = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/excel.js', 'src/assets/js/ki/pdf.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/halaman-peserta.js', 'src/assets/js/ki/halaman-info.js'];
+const SISWA = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/sandi.js', 'src/assets/js/ki/halaman-data-diri.js'];
+const GURU = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/excel.js', 'src/assets/js/ki/pdf.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/sandi.js', 'src/assets/js/ki/halaman-peserta.js', 'src/assets/js/ki/halaman-info.js'];
 const tampil = (d) => [...d.querySelectorAll('[data-menu]')].filter((x) => !x.hidden).map((x) => x.getAttribute('data-menu')).join(',');
 const menu = async (r, h) => { r.w.location.hash = '#' + h; r.w.dispatchEvent(new r.w.HashChangeEvent('hashchange')); await tunda(30); };
 const isi = (w, id, v) => { const el = w.document.getElementById(id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -361,7 +361,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   r.d.querySelector('#tabel tbody button').click();
   const dlg = r.d.querySelector('dialog[open]');
   cek('wali: rincian siswa tampil tanpa tombol hapus', !!dlg && /asma/.test(dlg.textContent) && ![...dlg.querySelectorAll('button')].some((b) => /Hapus/.test(b.textContent)));
-  cek('wali: lima menu, awalnya Ringkasan dengan angka', r.d.querySelectorAll('.rel__item').length === 5 && tampil(r.d) === 'ringkasan' && /2/.test(r.d.getElementById('angka').textContent) && /XI RPL 2/.test(r.d.getElementById('grafik').textContent), r.d.getElementById('angka').textContent);
+  cek('wali: enam menu, awalnya Ringkasan dengan angka', r.d.querySelectorAll('.rel__item').length === 6 && tampil(r.d) === 'ringkasan' && /2/.test(r.d.getElementById('angka').textContent) && /XI RPL 2/.test(r.d.getElementById('grafik').textContent), r.d.getElementById('angka').textContent);
   await menu(r, 'belum');
   cek('wali: Belum Mengisi berisi nama dan pesan siap salin', tampil(r.d) === 'belum' && /Budi/.test(r.d.getElementById('belum-daftar').textContent) && /1\. Budi/.test(r.d.getElementById('pesan-teks').value), r.d.getElementById('pesan-teks').value);
   await menu(r, 'kesehatan');
@@ -388,7 +388,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   cek('admin: menetapkan wali menyimpan ke kelas', await tunggu(() => r.catatan.wali.length >= 1) && r.catatan.wali[0][0] === 'k1' && r.catatan.wali[0][1] === 'g1', JSON.stringify(r.catatan.wali));
   const total = [...r.d.querySelectorAll('#rekap tbody tr')].pop();
   cek('admin: rekap ukuran kaos per kelas dengan total', !!total && total.cells[0].textContent === 'Total' && total.cells[3].textContent === '1' && total.cells[total.cells.length - 1].textContent === '1', total && total.textContent);
-  cek('admin: delapan menu', r.d.querySelectorAll('.rel__item').length === 8);
+  cek('admin: sembilan menu', r.d.querySelectorAll('.rel__item').length === 9);
   {
     const g = (id) => r.d.getElementById(id);
     const batang = (id) => [...g(id).querySelectorAll('.kp__batang')].map((b) => b.firstElementChild.textContent + '=' + b.lastElementChild.textContent).join(',');
@@ -530,6 +530,25 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   [...dl.querySelectorAll('button')].find((b) => b.textContent === 'Ya, hapus').click();
   cek('admin: data diri terhapus', await tunggu(() => r.catatan.hapus[0] === 'm1'), r.catatan.hapus.join());
   cek('admin: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
+
+  for (const peran of ['guru', 'admin']) {
+    const x = await buka('src/KI/' + peran + '/index.html', GURU, { peran });
+    await tunggu(() => !x.d.getElementById('isi').hidden);
+    await menu(x, 'sandi');
+    const g = (id) => x.d.getElementById(id);
+    const kirim = async (lama, baru, ulang) => { isi(x.w, 's-lama', lama); isi(x.w, 's-baru', baru); isi(x.w, 's-ulang', ulang); g('form-sandi').dispatchEvent(new x.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(60); };
+    cek(peran + ': menu Ganti Sandi menampilkan formulirnya', tampil(x.d) === 'sandi' && !!g('form-sandi') && /PKL/.test(g('form-sandi').textContent), tampil(x.d));
+    await kirim('lama-1234', 'baru-5678', 'beda-0000');
+    cek(peran + ': ulangan sandi yang beda tidak dikirim', x.catatan.ubahSandi.length === 0 && !g('es-ulang').hidden);
+    await kirim('salah-000', 'baru-5678', 'baru-5678');
+    cek(peran + ': sandi lama salah ditolak', x.catatan.ubahSandi.length === 0 && /salah/.test(g('s-galat').textContent) && !g('s-galat').hidden, g('s-galat').textContent);
+    await kirim('lama-1234', 'baru-5678', 'baru-5678');
+    cek(peran + ': sandi berhasil diganti, isian dikosongkan', x.catatan.ubahSandi.length === 1 && x.catatan.ubahSandi[0].password === 'baru-5678' && !g('s-ok').hidden && g('s-lama').value === '' && tampil(x.d) === 'sandi', g('s-ok').textContent);
+    isi(x.w, 's-lama', 'x');
+    g('s-lihat').click();
+    cek(peran + ': sandi bisa ditampilkan', g('s-baru').type === 'text');
+    cek(peran + ': ganti sandi tanpa galat JavaScript', x.galatJs.length === 0, x.galatJs.join(' || '));
+  }
 
   for (const [halaman, peran, tujuan] of [['guru', 'siswa', '/KI/siswa/'], ['guru', 'admin', '/KI/admin/'], ['admin', 'guru', '/KI/guru/'], ['admin', 'siswa', '/KI/siswa/']]) {
     r = await buka('src/KI/' + halaman + '/index.html', GURU, { peran });

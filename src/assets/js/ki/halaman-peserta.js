@@ -687,5 +687,6 @@
   if ($('akun-kelas')) ['input', 'change'].forEach(function (n) { $('akun-kelas').addEventListener(n, gambarAkun); });
   if ($('salin')) $('salin').addEventListener('click', salin);
   if ($('cetak-btn')) $('cetak-btn').addEventListener('click', function () { root.print(); });
+  if (root.KISandi) root.KISandi.pasang();
   mulai();
 })(window);

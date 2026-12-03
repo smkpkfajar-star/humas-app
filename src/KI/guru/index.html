@@ -63,6 +63,31 @@
                 </div>
             </div>
             <div class="notice" id="pesan" role="status" hidden></div>
+            <section class="kp__bagian" data-menu="sandi" aria-labelledby="h-sandi" hidden>
+                <h2 class="sr-only" id="h-sandi">Ganti Sandi</h2>
+                <form class="ki-form" id="form-sandi" novalidate>
+                    <p class="section-note">Buat sandi yang hanya Anda yang tahu, minimal 8 karakter. Jangan memakai nama atau tanggal lahir. Sandi ini juga dipakai untuk masuk PKL.</p>
+                    <div class="field">
+                        <label class="field__label" for="s-lama">Sandi sekarang</label>
+                        <input class="field__input field__input--polos" id="s-lama" type="password" autocomplete="current-password" maxlength="72" aria-describedby="es-lama">
+                        <p class="field__error" id="es-lama" hidden></p>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="s-baru">Sandi baru</label>
+                        <input class="field__input field__input--polos" id="s-baru" type="password" autocomplete="new-password" maxlength="72" aria-describedby="es-baru">
+                        <p class="field__error" id="es-baru" hidden></p>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="s-ulang">Ulangi sandi baru</label>
+                        <input class="field__input field__input--polos" id="s-ulang" type="password" autocomplete="new-password" maxlength="72" aria-describedby="es-ulang">
+                        <p class="field__error" id="es-ulang" hidden></p>
+                    </div>
+                    <label class="section-note"><input type="checkbox" id="s-lihat"> Tampilkan sandi</label>
+                    <p class="form-error" id="s-galat" role="alert" hidden></p>
+                    <p class="notice" id="s-ok" role="status" hidden></p>
+                    <button type="submit" class="tombol tombol--utama" id="s-simpan">Ganti sandi</button>
+                </form>
+            </section>
             <div id="isi" hidden>
                 <section class="kp__bagian" data-menu="ringkasan" aria-labelledby="h-ringkasan" hidden>
                     <h2 class="sr-only" id="h-ringkasan">Ringkasan</h2>
@@ -141,6 +166,7 @@
     <script src="/assets/js/animasi.js"></script>
     <script src="/assets/js/ki/data-diri.js"></script>
     <script src="/assets/js/ki/panel.js"></script>
+    <script src="/assets/js/ki/sandi.js"></script>
     <script src="/assets/js/ki/halaman-peserta.js"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>

@@ -287,3 +287,19 @@ test('gantiSandiSendiri: sebelum 07 dipasang tetap memakai cara lama', async () 
   assert.equal(c.masuk, 1);
   assert.equal(c.ubah, 1);
 });
+
+test('gantiSandiSendiri: guru dan admin (ditolak fungsi siswa) mengganti lewat pemeriksaan sandi lama', async () => {
+  const panggilan = [];
+  const klien = {
+    auth: {
+      getSession: async () => ({ data: { session: { user: { email: 'admin.satu@humas.local' } } } }),
+      signInWithPassword: async (x) => (x.password === 'lama-1234' ? { error: null } : { error: { status: 400, message: 'Invalid login credentials' } }),
+      updateUser: async (x) => { panggilan.push(x); return { error: null }; }
+    },
+    rpc: async () => ({ error: { code: '42501' } })
+  };
+  await assert.rejects(() => K.gantiSandiSendiri(klien, 'salah-000', 'baru-5678'), /Sandi sekarang salah/);
+  assert.equal(panggilan.length, 0);
+  await K.gantiSandiSendiri(klien, 'lama-1234', 'baru-5678');
+  assert.deepEqual(panggilan, [{ password: 'baru-5678' }]);
+});

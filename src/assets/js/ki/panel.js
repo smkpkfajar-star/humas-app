@@ -12,8 +12,8 @@
 
   var MENU = {
     siswa: [['beranda', 'Beranda'], ['info', 'Info KI'], ['data', 'Data Diri'], ['kartu', 'Kartu Saya'], ['sandi', 'Ganti Sandi']],
-    guru: [['ringkasan', 'Ringkasan'], ['peserta', 'Siswa Saya'], ['belum', 'Belum Mengisi'], ['kesehatan', 'Catatan Kesehatan'], ['cetak', 'Cetak Daftar']],
-    admin: [['ringkasan', 'Ringkasan'], ['info', 'Info KI'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun'], ['unduh', 'Unduh Data']]
+    guru: [['ringkasan', 'Ringkasan'], ['peserta', 'Siswa Saya'], ['belum', 'Belum Mengisi'], ['kesehatan', 'Catatan Kesehatan'], ['cetak', 'Cetak Daftar'], ['sandi', 'Ganti Sandi']],
+    admin: [['ringkasan', 'Ringkasan'], ['info', 'Info KI'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun'], ['unduh', 'Unduh Data'], ['sandi', 'Ganti Sandi']]
   };
   /* ikon garis, gaya sama dengan panel PKL */
   var IKON = {
