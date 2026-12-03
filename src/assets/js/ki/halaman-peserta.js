@@ -28,6 +28,15 @@
     p.hidden = false;
   }
 
+  /** Di HP tiap baris tampil sebagai kartu; nama kolom diambil dari data-label. */
+  function jadikanKartu(t) {
+    var judul = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent; });
+    t.classList.add('tabel--kartu');
+    Array.prototype.forEach.call(t.querySelectorAll('tbody tr'), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) { td.setAttribute('data-label', judul[i] || ''); });
+    });
+  }
+
   function tersaring() { return K.saring(daftar, { kata: $('cari').value, kelas: $('f-kelas').value, status: $('f-status').value }); }
 
   function rincian(b) {
@@ -94,6 +103,7 @@
       badan.appendChild(r);
     });
     t.appendChild(badan);
+    jadikanKartu(t);
     var kosong = $('kosong');
     kosong.hidden = baris.length > 0;
     kosong.textContent = daftar.length ? 'Tidak ada siswa yang cocok dengan saringan.'
@@ -102,7 +112,7 @@
     $('ringkas').textContent = lengkap + ' dari ' + daftar.length + ' siswa sudah lengkap.';
   }
 
-  function tabel(id, judul, baris) {
+  function tabel(id, judul, baris, ringkas) {
     var t = $(id);
     t.textContent = '';
     var kep = el('thead'), tr = el('tr');
@@ -120,6 +130,7 @@
       badan.appendChild(r);
     });
     t.appendChild(badan);
+    if (ringkas) t.classList.add('tabel--ringkas'); else jadikanKartu(t);
   }
 
   /** Bagian yang dihitung dari seluruh data (tidak mengikuti saringan). */
@@ -169,7 +180,7 @@
     }
     if ($('rekap')) {
       var kaos = P.kaosPerKelas(daftar, K.UKURAN);
-      tabel('rekap', kaos.judul, kaos.baris);
+      tabel('rekap', kaos.judul, kaos.baris, true);
     }
   }
 
@@ -274,6 +285,7 @@
       badan.appendChild(r);
     });
     t.appendChild(badan);
+    jadikanKartu(t);
     if (!kelas.length) $('wali-ket').textContent = 'Belum ada kelas KI di tahun ajaran aktif.';
   }
 

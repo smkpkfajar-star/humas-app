@@ -143,6 +143,9 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   await menu(r, 'cetak');
   r.d.getElementById('cetak-btn').click();
   cek('wali: Cetak Daftar memuat semua siswa dan memanggil print', r.d.querySelectorAll('#cetak-tabel tbody tr').length === 2 && r.catatan.cetak === 1);
+  const label = (id) => [...r.d.querySelectorAll('#' + id + ' tbody tr:first-child td')].map((x) => x.getAttribute('data-label')).join('|');
+  cek('HP: tabel peserta berubah menjadi kartu berlabel', r.d.getElementById('tabel').classList.contains('tabel--kartu') && label('tabel') === 'Nama|Kelas|Data diri|Aksi', label('tabel'));
+  cek('HP: tabel kesehatan dan cetak juga berlabel', /^Nama\|Kelas\|Riwayat penyakit/.test(label('sehat')) && /^No\|Nama\|Kelas/.test(label('cetak-tabel')), label('sehat'));
   cek('wali: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
 
   r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru', daftar: [] });
@@ -158,6 +161,7 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   const total = [...r.d.querySelectorAll('#rekap tbody tr')].pop();
   cek('admin: rekap ukuran kaos per kelas dengan total', !!total && total.cells[0].textContent === 'Total' && total.cells[3].textContent === '1' && total.cells[total.cells.length - 1].textContent === '1', total && total.textContent);
   cek('admin: tujuh menu', r.d.querySelectorAll('.rel__item').length === 7);
+  cek('HP: tabel wali berlabel; rekap kaos tetap tabel ringkas', r.d.querySelector('#wali tbody td:nth-child(2)').getAttribute('data-label') === 'Wali kelas' && r.d.getElementById('rekap').classList.contains('tabel--ringkas') && !r.d.getElementById('rekap').classList.contains('tabel--kartu'));
   await menu(r, 'akun');
   await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
   isi(r.w, 'akun-cari', 'budi');

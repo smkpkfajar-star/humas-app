@@ -2625,7 +2625,6 @@ body.login-page.panel-aktif .sukses__btn { border-radius: 6px; }
 @media (max-width: 560px) {
   .kp__info { grid-template-columns: 1fr; }
   .kp__info dt { padding-bottom: 0; border-bottom: 0; }
-  .kp__angka .strip { grid-template-columns: 1fr; }
 }
 @media print {
   .kp .banner, .kp button, .kp .section-note, .panel .rel, .panel .panel__bar, .panel footer.foot, .rel__latar { display: none !important; }
@@ -2639,3 +2638,41 @@ body.login-page.panel-aktif .sukses__btn { border-radius: 6px; }
 .kp a.tombol { text-decoration: none; }
 .kp .ki-form .field .tombol--kecil { align-self: flex-start; justify-self: start; width: auto; }
 @media (max-width: 560px) { .kp__info dt { padding-bottom: 0; } .kp__info dd { padding-top: 2px; } }
+
+/* ---- Panel KI di HP: tabel menjadi kartu, angka tetap sebaris, tombol mudah disentuh ---- */
+@media screen and (max-width: 640px) {
+  .kp__info { grid-template-columns: 1fr; padding: 8px 0; }
+  .kp .kp__info dt { padding-top: 8px; padding-bottom: 0; }
+  .kp .kp__info dd { padding-top: 2px; padding-bottom: 4px; }
+  .kp .kp__kartu .kp__info dt { padding: 7px 0 0; font-size: .75rem; }
+  .kp .kp__kartu .kp__info dd { padding: 1px 0 0; }
+
+  .kp__angka .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kp .kp__angka .strip__sel { padding: 10px 8px; }
+  .kp .kp__angka .strip__label { font-size: .72rem; line-height: 1.3; }
+  .kp .kp__angka .strip__nilai { font-size: 1.4rem; }
+  .kp__batang { grid-template-columns: 76px minmax(0, 1fr) 40px; gap: 8px; }
+
+  .kp .tabel-bungkus { max-height: none; overflow: visible; }
+  .kp table.tabel--kartu, .kp .tabel--kartu tbody, .kp .tabel--kartu tr { display: block; width: 100%; }
+  .kp .tabel-bungkus .tabel.tabel--kartu thead { display: none; }
+  .kp .tabel--kartu tbody tr { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .kp .tabel--kartu tbody tr:last-child { border-bottom: 0; }
+  .kp .tabel-bungkus .tabel.tabel--kartu tbody tr > td { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 10px; align-items: center; position: static; width: 100%; min-width: 0; max-width: none; overflow: visible; white-space: normal; overflow-wrap: anywhere; text-align: left; padding: 4px 14px; border: 0; background: transparent; box-shadow: none; }
+  .kp .tabel-bungkus .tabel.tabel--kartu tbody tr > td::before { content: attr(data-label); color: var(--text-2); font-size: .75rem; }
+  .kp .tabel-bungkus .tabel.tabel--kartu td .tabel__teks { max-width: none; white-space: normal; }
+  .kp .tabel--kartu td .field__input { width: 100%; min-width: 0; }
+  .kp .tabel--kartu td .tombol { justify-self: start; }
+
+  .kp .tabel-bungkus .tabel.tabel--ringkas tr > th, .kp .tabel-bungkus .tabel.tabel--ringkas tr > td { position: static; min-width: 0; max-width: none; padding: 8px 3px; text-align: center; font-size: .72rem; box-shadow: none; }
+  .kp .tabel-bungkus .tabel.tabel--ringkas tr > th:first-child, .kp .tabel-bungkus .tabel.tabel--ringkas tr > td:first-child { text-align: left; padding-left: 10px; }
+
+  .kp .ki-form > .tombol--utama, .kp .kp__bagian > .tombol--utama { justify-self: stretch; min-height: 46px; }
+  .kp .field__input { font-size: 16px; }
+}
+
+/* Panel KI: sel tabel bersudut lurus; kartu di HP tanpa warna selang-seling */
+.panel .kp .tabel th, .panel .kp .tabel td, .panel .kp .tabel--kartu tr { border-radius: 0 !important; }
+@media screen and (max-width: 640px) {
+  .kp .tabel-bungkus .tabel.tabel--kartu tbody tr { background: #fff; }
+}
