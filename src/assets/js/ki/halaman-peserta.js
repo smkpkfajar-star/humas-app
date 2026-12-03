@@ -127,12 +127,14 @@
     var r = P.ringkas(daftar);
     var angka = $('angka');
     angka.textContent = '';
+    var deret = el('dl', 'strip');
     [['Siswa', r.total], ['Sudah lengkap', r.lengkap], ['Belum lengkap', r.belum]].forEach(function (x) {
-      var kotak = el('div', 'kp__kotak');
-      kotak.appendChild(el('strong', null, String(x[1])));
-      kotak.appendChild(el('span', null, x[0]));
-      angka.appendChild(kotak);
+      var sel = el('div', 'strip__sel');
+      sel.appendChild(el('dt', 'strip__label', x[0]));
+      sel.appendChild(el('dd', 'strip__nilai', String(x[1])));
+      deret.appendChild(sel);
     });
+    angka.appendChild(deret);
     var grafik = $('grafik');
     grafik.textContent = '';
     r.perKelas.forEach(function (g) {
@@ -293,12 +295,11 @@
     }
   }
 
-  if (root.AUTH) root.AUTH.pasangKartuPengguna({ siswa: 'Siswa', guru: 'Guru', admin: 'Admin' });
   ['cari', 'f-kelas', 'f-status'].forEach(function (id) {
     $(id).addEventListener('input', gambar);
     $(id).addEventListener('change', gambar);
   });
-  P.pasang(PERAN_HALAMAN);
+  P.pasang(PERAN_HALAMAN, { nama: ((root.AUTH && root.AUTH.sesi()) || {}).nama, keluar: function () { if (root.AUTH) root.AUTH.keluar(); } });
   if ($('unduh')) $('unduh').addEventListener('click', unduh);
   if ($('akun-cari')) $('akun-cari').addEventListener('input', gambarAkun);
   if ($('salin')) $('salin').addEventListener('click', salin);

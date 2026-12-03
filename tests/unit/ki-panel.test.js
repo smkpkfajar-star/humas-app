@@ -54,9 +54,15 @@ test('halaman panel memuat menu sesuai peran', () => {
   for (const peran of ['siswa', 'guru', 'admin']) {
     const h = fs.readFileSync(path.join(__dirname, '../../src/KI', peran, 'index.html'), 'utf8');
     for (const m of P.menuUntuk(peran)) {
-      assert.ok(h.includes('href="#' + m.id + '"'), peran + ' menu ' + m.id);
       assert.ok(h.includes('data-menu="' + m.id + '"'), peran + ' bagian ' + m.id);
     }
     assert.match(h, /assets\/js\/ki\/panel\.js/);
+    assert.match(h, /family=Geist/, 'font sama dengan login dan panel PKL');
+    assert.doesNotMatch(h, /tema-biru|kp__menu/);
+    assert.match(h, /class="banner/);
   }
+});
+
+test('tiap menu punya ikon', () => {
+  for (const p of ['siswa', 'guru', 'admin']) for (const m of P.menuUntuk(p)) assert.ok(P.IKON[m.id], p + ' ' + m.id);
 });

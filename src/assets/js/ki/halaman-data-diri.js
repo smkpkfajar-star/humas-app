@@ -87,8 +87,7 @@
     }
   }
 
-  if (root.AUTH) root.AUTH.pasangKartuPengguna({ siswa: 'Siswa', guru: 'Guru', admin: 'Admin' });
-  P.pasang('siswa');
+  P.pasang('siswa', { nama: ((root.AUTH && root.AUTH.sesi()) || {}).nama, keluar: function () { if (root.AUTH) root.AUTH.keluar(); } });
   $('form-data').addEventListener('submit', simpan);
   $('cetak-kartu').addEventListener('click', function () { root.print(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-isi]'), function (b) {

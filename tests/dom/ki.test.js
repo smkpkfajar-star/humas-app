@@ -52,7 +52,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
     }
   };
   w.KIAuth = { klien: () => klien, profil: async () => ({ id: 'u1', nama: 'Pengguna', peran }) };
-  w.AUTH = { pasangKartuPengguna: () => {}, keluar: () => {}, sesi: () => ({ peran }) };
+  w.AUTH = { pasangKartuPengguna: () => {}, keluar: () => { catatan.keluar = true; }, sesi: () => ({ peran, nama: 'Pengguna Uji' }) };
   w.KIPindah = (u) => { catatan.pindah = u; };
   w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new w.Event('close')); };
@@ -88,14 +88,22 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   await tunggu(() => r.catatan.upsert.length === 1);
   cek('siswa: isian sah disimpan rapi untuk dirinya', r.catatan.upsert.length === 1 && r.catatan.upsert[0].murid_id === 'm1' && r.catatan.upsert[0].no_wa === '081234567890');
   cek('siswa: penanda menjadi Lengkap', await tunggu(() => /^Lengkap/.test(r.d.getElementById('status').textContent)));
-  cek('siswa: panel dengan tiga menu, awalnya Beranda', r.d.querySelectorAll('.kp__menu a').length === 3 && tampil(r.d) === 'beranda', tampil(r.d));
+  cek('siswa: kerangka sama dengan panel PKL (sidebar, nama, bilah atas)', r.d.body.classList.contains('panel-aktif') && !!r.d.querySelector('.panel > aside.rel') && /Pengguna Uji/.test(r.d.querySelector('.rel__pengguna').textContent) && !!r.d.querySelector('.panel__bar .panel__menu') && !!r.d.querySelector('.panel__isi > main'));
+  r.d.querySelector('.panel__menu').click();
+  cek('siswa: tombol menu membuka sidebar di layar kecil', r.d.body.classList.contains('rel-buka'));
+  r.d.querySelector('.rel__latar').click();
+  cek('siswa: judul mengikuti menu aktif', r.d.getElementById('judul').textContent === 'Beranda');
+  cek('siswa: panel dengan tiga menu, awalnya Beranda', r.d.querySelectorAll('.rel__item').length === 3 && tampil(r.d) === 'beranda', tampil(r.d));
   cek('siswa: beranda memuat nama dan kelas', /Ani/.test(r.d.getElementById('info').textContent) && /XI RPL 1/.test(r.d.getElementById('info').textContent), r.d.getElementById('info').textContent);
   await menu(r, 'data');
-  cek('siswa: menu Data Diri menampilkan formulir', tampil(r.d) === 'data' && r.d.querySelector('.kp__menu a[aria-current="page"]').getAttribute('href') === '#data');
+  cek('siswa: menu Data Diri menampilkan formulir', tampil(r.d) === 'data' && r.d.querySelector('.rel__item[aria-current="page"]').getAttribute('href') === '#data');
   await menu(r, 'kartu');
   cek('siswa: kartu memuat data yang baru disimpan', /Bu Ani/.test(r.d.getElementById('kartu-isi').textContent) && /XL/.test(r.d.getElementById('kartu-isi').textContent), r.d.getElementById('kartu-isi').textContent);
+  cek('siswa: judul berganti ke Kartu Saya', r.d.getElementById('judul').textContent === 'Kartu Saya');
   r.d.getElementById('cetak-kartu').click();
   cek('siswa: tombol cetak kartu memanggil print', r.catatan.cetak === 1);
+  r.d.querySelector('.rel__keluar').click();
+  cek('siswa: tombol Keluar di sidebar keluar dari layanan', r.catatan.keluar === true);
   cek('siswa: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
 
   r = await buka('src/KI/siswa/index.html', SISWA, { data: SAH });
@@ -127,7 +135,7 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   r.d.querySelector('#tabel tbody button').click();
   const dlg = r.d.querySelector('dialog[open]');
   cek('wali: rincian siswa tampil tanpa tombol hapus', !!dlg && /asma/.test(dlg.textContent) && ![...dlg.querySelectorAll('button')].some((b) => /Hapus/.test(b.textContent)));
-  cek('wali: lima menu, awalnya Ringkasan dengan angka', r.d.querySelectorAll('.kp__menu a').length === 5 && tampil(r.d) === 'ringkasan' && /2/.test(r.d.getElementById('angka').textContent) && /XI RPL 2/.test(r.d.getElementById('grafik').textContent), r.d.getElementById('angka').textContent);
+  cek('wali: lima menu, awalnya Ringkasan dengan angka', r.d.querySelectorAll('.rel__item').length === 5 && tampil(r.d) === 'ringkasan' && /2/.test(r.d.getElementById('angka').textContent) && /XI RPL 2/.test(r.d.getElementById('grafik').textContent), r.d.getElementById('angka').textContent);
   await menu(r, 'belum');
   cek('wali: Belum Mengisi berisi nama dan pesan siap salin', tampil(r.d) === 'belum' && /Budi/.test(r.d.getElementById('belum-daftar').textContent) && /1\. Budi/.test(r.d.getElementById('pesan-teks').value), r.d.getElementById('pesan-teks').value);
   await menu(r, 'kesehatan');
@@ -149,7 +157,7 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   cek('admin: menetapkan wali menyimpan ke kelas', await tunggu(() => r.catatan.wali.length >= 1) && r.catatan.wali[0][0] === 'k1' && r.catatan.wali[0][1] === 'g1', JSON.stringify(r.catatan.wali));
   const total = [...r.d.querySelectorAll('#rekap tbody tr')].pop();
   cek('admin: rekap ukuran kaos per kelas dengan total', !!total && total.cells[0].textContent === 'Total' && total.cells[3].textContent === '1' && total.cells[total.cells.length - 1].textContent === '1', total && total.textContent);
-  cek('admin: tujuh menu', r.d.querySelectorAll('.kp__menu a').length === 7);
+  cek('admin: tujuh menu', r.d.querySelectorAll('.rel__item').length === 7);
   await menu(r, 'akun');
   await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
   isi(r.w, 'akun-cari', 'budi');

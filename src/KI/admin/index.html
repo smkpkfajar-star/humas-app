@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/portal.css">
     <link rel="stylesheet" href="/assets/css/animasi.css">
     <!-- Wajib login: belum masuk -> dialihkan ke /KI/masuk/ sebelum halaman tampil -->
@@ -25,7 +26,7 @@
     <script>var AUTH = buatAuth({ kode: 'KI', dasar: '/KI/', penyedia: KIAuth.penyedia }); AUTH.wajibMasuk();</script>
 </head>
 
-<body class="tema-biru">
+<body>
     <header class="top">
         <div class="wrap top__inner">
             <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
@@ -54,30 +55,23 @@
     </header>
 
     <main class="wrap kp" data-peran="admin">
-        <nav class="kp__menu" aria-label="Menu panel">
-            <a href="#ringkasan">Ringkasan</a>
-            <a href="#peserta">Peserta</a>
-            <a href="#kaos">Ukuran Kaos</a>
-            <a href="#kesehatan">Catatan Kesehatan</a>
-            <a href="#wali">Wali Kelas</a>
-            <a href="#akun">Akun Siswa</a>
-            <a href="#unduh">Unduh CSV</a>
-        </nav>
         <div class="kp__isi">
-            <div class="section-head">
-                <h1 class="section-title">Panel Admin</h1>
-                <p class="section-note" id="ringkas" role="status">Memuat…</p>
+            <div class="banner banner--aksi">
+                <div class="banner__teks">
+                    <h1 id="judul" class="section-title admin-judul">Panel Admin</h1>
+                    <p class="admin-sub" id="ringkas" role="status">Memuat…</p>
+                </div>
             </div>
             <div class="notice" id="pesan" role="status" hidden></div>
             <div id="isi" hidden>
                 <section class="kp__bagian" data-menu="ringkasan" aria-labelledby="h-ringkasan" hidden>
-                    <h2 class="section-title" id="h-ringkasan">Ringkasan</h2>
+                    <h2 class="sr-only" id="h-ringkasan">Ringkasan</h2>
                     <div class="kp__angka" id="angka"></div>
                     <h3 class="kp__sub">Kelengkapan per kelas</h3>
                     <div class="kp__grafik" id="grafik"></div>
                 </section>
                 <section class="kp__bagian" data-menu="peserta" aria-labelledby="h-peserta" hidden>
-                    <h2 class="section-title" id="h-peserta">Peserta</h2>
+                    <h2 class="sr-only" id="h-peserta">Peserta</h2>
                     <div class="saring saring--tiga">
                         <div class="field">
                             <label class="field__label" for="cari">Cari nama atau NIS</label>
@@ -100,14 +94,14 @@
                     <p class="section-note" id="kosong" role="status" hidden></p>
                 </section>
                 <section class="kp__bagian" data-menu="kaos" aria-labelledby="h-kaos" hidden>
-                    <h2 class="section-title" id="h-kaos">Ukuran Kaos</h2>
+                    <h2 class="sr-only" id="h-kaos">Ukuran Kaos</h2>
                     <p class="section-note">Dari siswa yang datanya sudah lengkap.</p>
                     <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Rekap ukuran kaos per kelas">
                         <table class="tabel" id="rekap"></table>
                     </div>
                 </section>
                 <section class="kp__bagian" data-menu="kesehatan" aria-labelledby="h-kesehatan" hidden>
-                    <h2 class="section-title" id="h-kesehatan">Catatan Kesehatan</h2>
+                    <h2 class="sr-only" id="h-kesehatan">Catatan Kesehatan</h2>
                     <p class="section-note">Siswa yang menuliskan riwayat penyakit, alergi makanan, atau obat khusus. Bawa daftar ini saat perjalanan.</p>
                     <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel catatan kesehatan">
                         <table class="tabel" id="sehat"></table>
@@ -115,7 +109,7 @@
                     <p class="section-note" id="sehat-kosong" role="status" hidden>Belum ada catatan kesehatan dari data yang sudah diisi.</p>
                 </section>
                 <section class="kp__bagian" data-menu="wali" aria-labelledby="h-wali" hidden>
-                    <h2 class="section-title" id="h-wali">Wali Kelas</h2>
+                    <h2 class="sr-only" id="h-wali">Wali Kelas</h2>
                     <p class="section-note">Wali kelas dapat melihat data diri siswa kelasnya.</p>
                     <p class="section-note" id="wali-ket" role="status"></p>
                     <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel wali kelas">
@@ -123,7 +117,7 @@
                     </div>
                 </section>
                 <section class="kp__bagian" data-menu="akun" aria-labelledby="h-akun" hidden>
-                    <h2 class="section-title" id="h-akun">Akun Siswa</h2>
+                    <h2 class="sr-only" id="h-akun">Akun Siswa</h2>
                     <p class="section-note">Untuk siswa yang lupa sandi. Sandi baru hanya ditampilkan sekali.</p>
                     <div class="field">
                         <label class="field__label" for="akun-cari">Cari nama atau nama pengguna</label>
@@ -135,7 +129,7 @@
                     </div>
                 </section>
                 <section class="kp__bagian" data-menu="unduh" aria-labelledby="h-unduh" hidden>
-                    <h2 class="section-title" id="h-unduh">Unduh CSV</h2>
+                    <h2 class="sr-only" id="h-unduh">Unduh CSV</h2>
                     <p class="section-note">Berkas CSV (terbuka di Excel) mengikuti saringan di menu Peserta. Berisi data pribadi dan kesehatan: simpan di tempat aman.</p>
                     <button type="button" class="tombol tombol--utama" id="unduh">Unduh CSV</button>
                 </section>

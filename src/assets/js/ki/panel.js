@@ -15,6 +15,24 @@
     guru: [['ringkasan', 'Ringkasan'], ['peserta', 'Siswa Saya'], ['belum', 'Belum Mengisi'], ['kesehatan', 'Catatan Kesehatan'], ['cetak', 'Cetak Daftar']],
     admin: [['ringkasan', 'Ringkasan'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun Siswa'], ['unduh', 'Unduh CSV']]
   };
+  /* ikon garis, gaya sama dengan panel PKL */
+  var IKON = {
+    beranda: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+    data: 'M12 20h9M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z',
+    kartu: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 10h.01M7 15a3 3 0 0 1 6 0M15 9h3M15 13h3',
+    ringkasan: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+    peserta: 'M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5',
+    belum: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
+    kesehatan: 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z',
+    cetak: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
+    kaos: 'M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z',
+    wali: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM16 11l2 2 4-4',
+    akun: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM20 22a8 8 0 0 0-16 0',
+    unduh: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+    menu: 'M4 6h16M4 12h16M4 18h16',
+    keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'
+  };
+  var NAMA_PERAN = { siswa: 'Siswa', guru: 'Guru', admin: 'Admin Humas' };
   var KOSONG = ['', '-', 'tidak', 'tidak ada', 'tidak punya', 'tak ada', 'nihil', 'belum ada'];
   var HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 
@@ -85,23 +103,131 @@
   }
 
   /* ---------- browser ---------- */
-  /** Menampilkan satu bagian [data-menu] sesuai #hash; menu pertama bila tidak dikenal. */
-  function pasang(peran) {
+  function el(tag, kelas, teks) {
+    var e = document.createElement(tag);
+    if (kelas) e.className = kelas;
+    if (teks != null) e.textContent = teks;
+    return e;
+  }
+  function ikon(nama) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var s = document.createElementNS(ns, 'svg');
+    [['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true']]
+      .forEach(function (a) { s.setAttribute(a[0], a[1]); });
+    var p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', IKON[nama] || '');
+    s.appendChild(p);
+    return s;
+  }
+
+  /** Kerangka panel: sidebar, bilah atas untuk layar kecil, dan isi halaman. */
+  function kerangka(peran, menu, o) {
+    var main = document.querySelector('main');
+    var atas = document.querySelector('header.top');
+    if (atas) atas.hidden = true;
+    document.body.classList.add('panel-aktif');
+
+    var rel = el('aside', 'rel');
+    rel.id = 'rel';
+    rel.setAttribute('aria-label', 'Menu utama');
+    var merek = el('a', 'rel__merek');
+    merek.href = '/KI/' + peran + '/';
+    var logo = el('img');
+    logo.src = '/assets/img/logo-sekolah.png';
+    logo.alt = ''; logo.width = 36; logo.height = 36;
+    var teks = el('span', 'rel__teks');
+    teks.appendChild(el('span', 'rel__judul', 'Layanan KI'));
+    teks.appendChild(el('span', 'rel__sub', 'Panel ' + NAMA_PERAN[peran]));
+    merek.appendChild(logo); merek.appendChild(teks);
+    rel.appendChild(merek);
+
+    var nav = el('nav', 'rel__nav');
+    nav.setAttribute('aria-label', 'Menu ' + NAMA_PERAN[peran]);
+    nav.appendChild(el('p', 'rel__grup', 'Menu'));
+    menu.forEach(function (m) {
+      var a = el('a', 'rel__item');
+      a.href = '#' + m.id;
+      a.title = m.label;
+      a.appendChild(ikon(m.id));
+      a.appendChild(el('span', 'rel__label', m.label));
+      nav.appendChild(a);
+    });
+    rel.appendChild(nav);
+
+    var nama = String(o.nama || 'Pengguna');
+    var pengguna = el('div', 'rel__pengguna');
+    pengguna.appendChild(el('span', 'rel__avatar', nama.trim().charAt(0).toUpperCase() || '?'));
+    var info = el('span', 'rel__info');
+    info.appendChild(el('span', 'rel__nama', nama));
+    info.appendChild(el('span', 'rel__peran', NAMA_PERAN[peran]));
+    pengguna.appendChild(info);
+    var keluar = el('button', 'rel__keluar');
+    keluar.type = 'button';
+    keluar.title = 'Keluar';
+    keluar.setAttribute('aria-label', 'Keluar dari Layanan KI');
+    keluar.appendChild(ikon('keluar'));
+    keluar.appendChild(el('span', 'rel__keluar-teks', 'Keluar'));
+    keluar.addEventListener('click', function () { if (o.keluar) o.keluar(); });
+    pengguna.appendChild(keluar);
+    rel.appendChild(pengguna);
+
+    var panel = el('div', 'panel'), isi = el('div', 'panel__isi'), bar = el('div', 'panel__bar');
+    var burger = el('button', 'panel__menu');
+    burger.type = 'button';
+    burger.setAttribute('aria-label', 'Buka menu');
+    burger.setAttribute('aria-controls', 'rel');
+    burger.setAttribute('aria-expanded', 'false');
+    burger.appendChild(ikon('menu'));
+    bar.appendChild(burger);
+    bar.appendChild(el('span', 'panel__bar-judul', 'Panel ' + NAMA_PERAN[peran]));
+    bar.appendChild(el('span', 'panel__bar-ruang'));
+    var latar = el('div', 'rel__latar');
+    main.parentNode.insertBefore(panel, main);
+    isi.appendChild(bar);
+    isi.appendChild(main);
+    var kaki = document.querySelector('footer.foot');
+    if (kaki) isi.appendChild(kaki);
+    panel.appendChild(rel);
+    panel.appendChild(isi);
+    panel.appendChild(latar);
+
+    function buka(ya) {
+      document.body.classList.toggle('rel-buka', ya);
+      burger.setAttribute('aria-expanded', ya ? 'true' : 'false');
+    }
+    function lebar(ya) { rel.classList.toggle('rel--buka', !!ya); }
+    burger.addEventListener('click', function () { buka(!document.body.classList.contains('rel-buka')); });
+    latar.addEventListener('click', function () { buka(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') buka(false); });
+    rel.addEventListener('mouseenter', function () { lebar(true); });
+    rel.addEventListener('mouseleave', function () { lebar(false); });
+    rel.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches(':focus-visible')) lebar(true); });
+    rel.addEventListener('focusout', function () { setTimeout(function () { if (!rel.contains(document.activeElement)) lebar(false); }, 0); });
+    nav.addEventListener('click', function () { buka(false); lebar(false); });
+  }
+
+  /** Memasang kerangka lalu menampilkan satu bagian [data-menu] sesuai #hash; menu pertama bila tidak dikenal.
+      o: { nama, keluar } */
+  function pasang(peran, o) {
     var menu = menuUntuk(peran);
+    kerangka(peran, menu, o || {});
     function tampil() {
       var h = String(root.location.hash || '').replace('#', '');
       if (!menu.some(function (m) { return m.id === h; })) h = menu[0] && menu[0].id;
       Array.prototype.forEach.call(document.querySelectorAll('[data-menu]'), function (s) { s.hidden = s.getAttribute('data-menu') !== h; });
-      Array.prototype.forEach.call(document.querySelectorAll('.kp__menu a'), function (a) {
-        if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      Array.prototype.forEach.call(document.querySelectorAll('.rel__item'), function (a) {
+        var aktif = a.getAttribute('href') === '#' + h;
+        a.classList.toggle('rel__item--aktif', aktif);
+        if (aktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
+      menu.forEach(function (m) { if (m.id === h) document.getElementById('judul').textContent = m.label; });
     }
     root.addEventListener('hashchange', tampil);
     tampil();
   }
 
   return {
-    menuUntuk: menuUntuk, ringkas: ringkas, punyaCatatan: punyaCatatan, catatanKesehatan: catatanKesehatan,
+    IKON: IKON, menuUntuk: menuUntuk, ringkas: ringkas, punyaCatatan: punyaCatatan, catatanKesehatan: catatanKesehatan,
     kaosPerKelas: kaosPerKelas, pesanPengingat: pesanPengingat, sandiAcak: sandiAcak, pasang: pasang
   };
 });

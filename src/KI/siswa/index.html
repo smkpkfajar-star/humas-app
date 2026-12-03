@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/portal.css">
     <link rel="stylesheet" href="/assets/css/animasi.css">
     <!-- Wajib login: belum masuk -> dialihkan ke /KI/masuk/ sebelum halaman tampil -->
@@ -25,7 +26,7 @@
     <script>var AUTH = buatAuth({ kode: 'KI', dasar: '/KI/', penyedia: KIAuth.penyedia }); AUTH.wajibMasuk();</script>
 </head>
 
-<body class="tema-biru">
+<body>
     <header class="top">
         <div class="wrap top__inner">
             <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
@@ -54,25 +55,22 @@
     </header>
 
     <main class="wrap kp" data-peran="siswa">
-        <nav class="kp__menu" aria-label="Menu panel">
-            <a href="#beranda">Beranda</a>
-            <a href="#data">Data Diri</a>
-            <a href="#kartu">Kartu Saya</a>
-        </nav>
         <div class="kp__isi">
-            <div class="section-head">
-                <h1 class="section-title">Panel Siswa</h1>
-                <p class="section-note" id="status" role="status">Memuat…</p>
+            <div class="banner banner--aksi">
+                <div class="banner__teks">
+                    <h1 id="judul" class="section-title admin-judul">Panel Siswa</h1>
+                    <p class="admin-sub" id="status" role="status">Memuat…</p>
+                </div>
             </div>
             <div class="notice" id="pesan" role="status" hidden></div>
             <div id="isi" hidden>
                 <section class="kp__bagian" data-menu="beranda" aria-labelledby="h-beranda" hidden>
-                    <h2 class="section-title" id="h-beranda">Beranda</h2>
+                    <h2 class="sr-only" id="h-beranda">Beranda</h2>
                     <dl class="kp__info" id="info"></dl>
                     <p><a class="tombol tombol--utama" href="#data">Isi atau ubah data diri</a></p>
                 </section>
                 <section class="kp__bagian" data-menu="data" aria-labelledby="h-data" hidden>
-                    <h2 class="section-title" id="h-data">Data Diri</h2>
+                    <h2 class="sr-only" id="h-data">Data Diri</h2>
                     <form class="ki-form" id="form-data" novalidate hidden>
                         <p class="section-note">Untuk keperluan Kunjungan Industri. Data ini hanya terlihat oleh Anda, wali kelas, dan admin Humas.</p>
                         <div class="field">
@@ -121,7 +119,7 @@
                     </form>
                 </section>
                 <section class="kp__bagian" data-menu="kartu" aria-labelledby="h-kartu" hidden>
-                    <h2 class="section-title" id="h-kartu">Kartu Saya</h2>
+                    <h2 class="sr-only" id="h-kartu">Kartu Saya</h2>
                     <div class="kp__kartu">
                         <p class="kp__kartu-judul">Kartu Peserta Kunjungan Industri</p>
                         <dl class="kp__info" id="kartu-isi"></dl>
