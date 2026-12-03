@@ -2761,3 +2761,16 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
 .kp__ekspor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 @media screen and (max-width: 640px) { .kp .kp__ekspor > .tombol { flex: 1 1 auto; min-height: 46px; } .kp__ekspor > .section-note { flex: 1 1 100%; } }
 .kp-ubah .dlg__kaki .dlg__kiri { flex: 1 1 100%; margin: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); } /* tombol status dan akses di baris sendiri */
+
+/* Panel KI: menu samping tetap lebar dengan nama menu (bukan rel ikon yang melebar saat disorot). */
+@media (min-width: 900px) {
+  body.panel-aktif.panel-ki .panel { --rel-w: 232px; grid-template-columns: 232px minmax(0, 1fr); }
+  body.panel-aktif.panel-ki .rel.rel--buka { width: 232px; box-shadow: none; overflow-y: auto; }
+}
+/* Saringan status pada menu Akun berdampingan agar tabel cepat terlihat */
+.kp .kp__saring-baris { width: 100%; justify-self: stretch; }
+.kp__saring-baris { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3) var(--sp-4); }
+.kp__saring-baris:empty { display: none; }
+.kp__saring-baris > * { flex: 0 1 260px; min-width: 0; }
+.kp .kp__saring-baris .kp__saring { width: 100%; }
+@media screen and (max-width: 640px) { .kp__saring-baris > * { flex-basis: 100%; } }

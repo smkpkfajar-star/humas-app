@@ -135,9 +135,10 @@
     var main = document.querySelector('main');
     var atas = document.querySelector('header.top');
     if (atas) atas.hidden = true;
-    document.body.classList.add('panel-aktif');
+    document.body.classList.add('panel-aktif', 'panel-ki');
 
-    var rel = el('aside', 'rel');
+    /* nama menu selalu tampil di layar lebar: ikon saja membingungkan pengguna */
+    var rel = el('aside', 'rel rel--buka');
     rel.id = 'rel';
     rel.setAttribute('aria-label', 'Menu utama');
     var merek = el('a', 'rel__merek');
@@ -205,15 +206,10 @@
       document.body.classList.toggle('rel-buka', ya);
       burger.setAttribute('aria-expanded', ya ? 'true' : 'false');
     }
-    function lebar(ya) { rel.classList.toggle('rel--buka', !!ya); }
     burger.addEventListener('click', function () { buka(!document.body.classList.contains('rel-buka')); });
     latar.addEventListener('click', function () { buka(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') buka(false); });
-    rel.addEventListener('mouseenter', function () { lebar(true); });
-    rel.addEventListener('mouseleave', function () { lebar(false); });
-    rel.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches(':focus-visible')) lebar(true); });
-    rel.addEventListener('focusout', function () { setTimeout(function () { if (!rel.contains(document.activeElement)) lebar(false); }, 0); });
-    nav.addEventListener('click', function () { buka(false); lebar(false); });
+    nav.addEventListener('click', function () { buka(false); });
   }
 
   /** Menambah tautan ke panel lain di bawah menu (guru yang merangkap admin). */

@@ -262,6 +262,7 @@
                             <select class="field__input field__input--polos" id="akun-kelas"><option value="">Semua kelas</option></select>
                         </div>
                     </div>
+                    <div class="kp__saring-baris">
                     <div class="field kp__saring" id="akun-status-blok" hidden>
                         <label class="field__label" for="akun-status">Status akun</label>
                         <select class="field__input field__input--polos" id="akun-status"><option value="">Semua</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select>
@@ -273,6 +274,11 @@
                         </div>
                         <p class="section-note" id="akun-sandi-ket" role="status"></p>
                     </div>
+                    </div>
+                    <div class="notice" id="akun-hasil" role="status" hidden></div>
+                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel akun siswa">
+                        <table class="tabel" id="akun-tabel"></table>
+                    </div>
                     <div class="kp__kartu-grafik" id="pdf-blok">
                         <h3 class="kp__sub">PDF akun siswa per kelas</h3>
                         <p class="section-note">Mengikuti pilihan Kelas di atas; tiap kelas satu halaman. Siswa yang sudah mengganti sandi ditulis "sudah diganti". Di jendela cetak, pilih <strong>Simpan sebagai PDF</strong>. Berkasnya memuat sandi: bagikan hanya ke wali kelas atau siswa kelas itu.</p>
@@ -282,10 +288,6 @@
                         </div>
                         <p class="form-error" id="pdf-galat" role="alert" hidden></p>
                         <button type="button" class="tombol tombol--utama" id="pdf-tombol" style="justify-self:start">Cetak / simpan PDF</button>
-                    </div>
-                    <div class="notice" id="akun-hasil" role="status" hidden></div>
-                    <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel akun siswa">
-                        <table class="tabel" id="akun-tabel"></table>
                     </div>
                 </section>
                 <section class="kp__bagian" data-menu="unduh" aria-labelledby="h-unduh" hidden>

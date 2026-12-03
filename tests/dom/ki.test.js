@@ -628,6 +628,21 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     cek('akses: sebelum SQL 10, status guru dan akses tidak ditawarkan', r.d.getElementById('akun-status-blok').hidden && !/\+ admin/.test(r.d.getElementById('akun-tabel').textContent));
   }
 
+  {
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: [], akses: [] });
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    const rel = r.d.querySelector('.rel');
+    const tetap = () => rel.classList.contains('rel--buka') && r.d.body.classList.contains('panel-ki');
+    cek('menu: nama menu tampil terus sejak awal', tetap());
+    rel.dispatchEvent(new r.w.Event('mouseleave'));
+    r.d.querySelector('.rel__item[href="#akun"]').click();
+    await tunda(40);
+    cek('menu: tidak menciut setelah diklik atau kursor pergi', tetap());
+    const urut = (a, b) => !!(r.d.getElementById(a).compareDocumentPosition(r.d.getElementById(b)) & r.w.Node.DOCUMENT_POSITION_FOLLOWING);
+    cek('akun: tabel berada di atas kotak PDF sandi', urut('akun-tabel', 'pdf-blok'));
+    cek('akun: pesan sandi baru tetap tepat di atas tabel', urut('akun-hasil', 'akun-tabel'));
+  }
+
   for (const [halaman, peran, tujuan] of [['guru', 'siswa', '/KI/siswa/'], ['guru', 'admin', '/KI/admin/'], ['admin', 'guru', '/KI/guru/'], ['admin', 'siswa', '/KI/siswa/']]) {
     r = await buka('src/KI/' + halaman + '/index.html', GURU, { peran });
     cek(peran + ' di halaman ' + halaman + ' dialihkan ke ' + tujuan, await tunggu(() => r.catatan.pindah === tujuan) && r.d.querySelectorAll('#tabel tbody tr').length === 0, r.catatan.pindah);
