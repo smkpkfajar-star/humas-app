@@ -79,12 +79,18 @@
     dlg.showModal();
   }
 
+  /* Admin melihat seluruh isian langsung di tabel; nomor orang tua didahulukan. */
+  var KOLOM_TABEL = ['no_wa', 'nama_ortu', 'wa_ortu', 'ukuran_kaos', 'riwayat_penyakit', 'alergi_makanan', 'obat_khusus'];
+
   function gambar() {
     var baris = tersaring();
+    var lengkapKolom = admin ? KOLOM_TABEL.map(function (k) { return K.KOLOM.filter(function (f) { return f.k === k; })[0]; }) : [];
     var t = $('tabel');
     t.textContent = '';
     var kep = el('thead'), tr = el('tr');
-    ['Nama', 'Kelas', 'Data diri'].concat(adaPersetujuan ? ['Persetujuan'] : [], ['Aksi']).forEach(function (j) { var th = el('th', null, j); th.scope = 'col'; tr.appendChild(th); });
+    ['Nama', 'Kelas', 'Data diri'].concat(lengkapKolom.map(function (f) { return f.label; }), adaPersetujuan ? ['Persetujuan'] : [], ['Aksi']).forEach(function (j) { var th = el('th', null, j); th.scope = 'col'; tr.appendChild(th); });
+    if (admin) tr.lastChild.className = 'tabel__aksi-kolom';
+    t.classList.toggle('tabel--lengkap', admin);
     kep.appendChild(tr);
     t.appendChild(kep);
     var badan = el('tbody');
@@ -95,8 +101,12 @@
       var st = el('td');
       st.appendChild(el('span', 'lencana lencana--' + (b.lengkap ? 'ok' : 'warn'), b.lengkap ? 'Lengkap' : 'Belum lengkap'));
       r.appendChild(st);
+      lengkapKolom.forEach(function (f) {
+        var v = f.jenis === 'nomor' ? K.nomorTampil(b[f.k]) : b[f.k];
+        r.appendChild(el('td', f.jenis === 'teks' ? 'kp-teks' : null, v || '—'));
+      });
       if (adaPersetujuan) r.appendChild(el('td', null, K.waktuTampil(b.disetujui_pada) || 'Belum'));
-      var aksi = el('td');
+      var aksi = el('td', admin ? 'tabel__aksi-kolom' : null);
       var lihat = tombol('Lihat', 'tombol--kecil', function () { rincian(b); });
       lihat.setAttribute('aria-label', 'Lihat data ' + b.nama);
       aksi.appendChild(lihat);
@@ -550,6 +560,16 @@
     simpanBerkas(root.KIExcel.buat(lembar), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx');
   }
 
+  function unduhPdf() {
+    var b = $('unduh-pdf'), galat = $('unduh-galat');
+    galat.hidden = true;
+    b.disabled = true;
+    root.KIPdf.unduh(menurutKelas('unduh-kelas'), { kelas: $('unduh-kelas').value, persetujuan: adaPersetujuan }).catch(function (err) {
+      galat.textContent = (err && err.message) || 'PDF gagal dibuat.';
+      galat.hidden = false;
+    }).then(function () { b.disabled = false; });
+  }
+
   async function muat() {
     daftar = await K.daftarPeserta(root.KIAuth.klien());
     var setuju = await K.daftarPersetujuan(root.KIAuth.klien());
@@ -627,6 +647,7 @@
   });
   P.pasang(PERAN_HALAMAN, { nama: ((root.AUTH && root.AUTH.sesi()) || {}).nama, keluar: function () { if (root.AUTH) root.AUTH.keluar(); } });
   if ($('unduh')) $('unduh').addEventListener('click', unduhCsv);
+  if ($('unduh-pdf')) $('unduh-pdf').addEventListener('click', unduhPdf);
   if ($('unduh-excel')) $('unduh-excel').addEventListener('click', unduhExcel);
   if ($('form-akun')) {
     $('form-akun').addEventListener('submit', tambahAkun);

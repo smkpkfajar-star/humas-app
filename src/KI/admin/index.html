@@ -258,13 +258,15 @@
                 </section>
                 <section class="kp__bagian" data-menu="unduh" aria-labelledby="h-unduh" hidden>
                     <h2 class="sr-only" id="h-unduh">Unduh Data</h2>
-                    <p class="section-note">Berkas Excel berisi tiga lembar: data peserta, ukuran kaos, dan catatan kesehatan. Berisi data pribadi dan kesehatan: simpan di tempat aman.</p>
+                    <p class="section-note">PDF berisi seluruh data siswa per kelas dengan tempat tanda tangan Humas, untuk arsip atau bukti. Excel berisi tiga lembar: data peserta, ukuran kaos, dan catatan kesehatan. Semuanya memuat data pribadi dan kesehatan: simpan di tempat aman.</p>
                     <div class="field kp__saring">
                         <label class="field__label" for="unduh-kelas">Kelas</label>
                         <select class="field__input field__input--polos" id="unduh-kelas"><option value="">Semua kelas</option></select>
                     </div>
-                    <button type="button" class="tombol tombol--utama" id="unduh-excel">Unduh Excel (.xlsx)</button>
+                    <button type="button" class="tombol tombol--utama" id="unduh-pdf">Unduh PDF (bukti Humas)</button>
+                    <button type="button" class="tombol" id="unduh-excel">Unduh Excel (.xlsx)</button>
                     <button type="button" class="tombol" id="unduh">Unduh CSV</button>
+                    <p class="form-error" id="unduh-galat" role="alert" hidden></p>
                 </section>
             </div>
         </div>
@@ -289,6 +291,7 @@
     <script src="/assets/js/ki/data-diri.js"></script>
     <script src="/assets/js/ki/panel.js"></script>
     <script src="/assets/js/ki/excel.js"></script>
+    <script src="/assets/js/ki/pdf.js"></script>
     <script src="/assets/js/ki/info.js"></script>
     <script src="/assets/js/ki/halaman-peserta.js"></script>
     <script src="/assets/js/ki/halaman-info.js"></script>

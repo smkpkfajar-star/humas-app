@@ -89,7 +89,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
   return { w, d: w.document, catatan, galatJs };
 }
 const SISWA = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/halaman-data-diri.js'];
-const GURU = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/excel.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/halaman-peserta.js', 'src/assets/js/ki/halaman-info.js'];
+const GURU = ['src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/excel.js', 'src/assets/js/ki/pdf.js', 'src/assets/js/ki/info.js', 'src/assets/js/ki/halaman-peserta.js', 'src/assets/js/ki/halaman-info.js'];
 const tampil = (d) => [...d.querySelectorAll('[data-menu]')].filter((x) => !x.hidden).map((x) => x.getAttribute('data-menu')).join(',');
 const menu = async (r, h) => { r.w.location.hash = '#' + h; r.w.dispatchEvent(new r.w.HashChangeEvent('hashchange')); await tunda(30); };
 const isi = (w, id, v) => { const el = w.document.getElementById(id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); };
@@ -477,6 +477,32 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   isi(r.w, 'unduh-kelas', '');
   r.d.getElementById('unduh').click();
   cek('admin: unduhan CSV dibuat', !!r.catatan.unduh && /^ki-data-peserta-\d{4}-\d{2}-\d{2}\.csv$/.test(r.catatan.nama), r.catatan.nama);
+  {
+    const kolom = [...r.d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
+    cek('admin: tabel peserta menampilkan data lengkap', kolom === 'Nama|Kelas|Data diri|Nomor WA|Nama orang tua/wali|Nomor WA orang tua/wali|Ukuran kaos|Riwayat penyakit|Alergi makanan|Obat khusus|Persetujuan|Aksi', kolom);
+    const sel = (i) => [...r.d.querySelectorAll('#tabel tbody tr')[i].children].map((x) => x.textContent);
+    cek('admin: nomor orang tua dan kesehatan terbaca di baris', sel(0)[4] === 'Bu Ani' && sel(0)[5].replace(/\D/g, '') === '081298765432' && sel(0)[7] === 'asma', sel(0).join('|'));
+    cek('admin: data yang belum diisi ditulis strip', sel(1).slice(3, 10).every((x) => x === '—'), sel(1).join('|'));
+    cek('admin: kolom Aksi dibekukan', !!r.d.querySelector('#tabel thead th.tabel__aksi-kolom') && r.d.querySelectorAll('#tabel tbody td.tabel__aksi-kolom').length === 2);
+  }
+  {
+    const H = require('./harness.js');
+    r.w.HTMLCanvasElement.prototype.getContext = () => null; /* dipakai jsPDF saat dimuat */
+    for (const x of ['public/assets/vendor/jspdf/jspdf.umd.min.js', 'public/assets/vendor/jspdf/jspdf.plugin.autotable.min.js']) r.w.eval(baca(x));
+    H.tangkapPdf(r.w);
+    r.d.getElementById('unduh-pdf').click();
+    await tunggu(() => r.w._pdf);
+    const teks = r.w._pdf ? H.gabungTeksPdf(r.w._pdf.doc) : '';
+    cek('admin: PDF seluruh data siswa diunduh', !!r.w._pdf && r.w._pdf.kepala === '%PDF-' && /^KI-data-peserta-\d{4}-\d{2}-\d{2}\.pdf$/.test(r.w._pdf.nama), r.w._pdf && r.w._pdf.nama);
+    cek('admin: PDF memuat semua siswa, orang tua, kesehatan, dan tanda tangan Humas', /Budi/.test(teks) && /Bu Ani/.test(teks) && /asma/.test(teks) && /XI RPL 1/.test(teks) && /XI RPL 2/.test(teks) && /Humas/.test(teks) && /Rahasia/.test(teks), teks.slice(0, 400));
+    cek('admin: PDF satu halaman per kelas', !!r.w._pdf && r.w._pdf.halaman === 2, r.w._pdf && r.w._pdf.halaman);
+    isi(r.w, 'unduh-kelas', 'XI RPL 2');
+    r.w._pdf = null;
+    r.d.getElementById('unduh-pdf').click();
+    await tunggu(() => r.w._pdf);
+    cek('admin: PDF mengikuti pilihan kelas', !!r.w._pdf && /xi-rpl-2/.test(r.w._pdf.nama) && !/Bu Ani/.test(H.gabungTeksPdf(r.w._pdf.doc)), r.w._pdf && r.w._pdf.nama);
+    isi(r.w, 'unduh-kelas', '');
+  }
   r.d.querySelector('#tabel tbody button').click();
   const dl = r.d.querySelector('dialog[open]');
   [...dl.querySelectorAll('button')].find((b) => b.textContent === 'Hapus data').click();

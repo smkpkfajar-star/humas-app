@@ -2751,3 +2751,9 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
 .kp #akun-tabel td span { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .dlg.kp-ubah form.dlg__isi { grid-template-columns: 1fr; }
 .dlg.kp-ubah .dlg__kaki { flex-wrap: wrap; }
+
+/* Tabel peserta KI lengkap (admin): teks panjang turun baris, tidak dipotong; Nama dan Aksi tetap beku. */
+@media screen and (min-width: 641px) {
+  .kp .tabel-bungkus .tabel.tabel--lengkap td.kp-teks, .kp .tabel-bungkus .tabel.tabel--lengkap td:first-child { white-space: normal; min-width: 180px; overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 640px) { .kp .tabel-bungkus { min-width: 0; } .panel .kp .tabel-bungkus .tabel.tabel--kartu { width: 100%; min-width: 0; } } /* isian panjang tidak melebarkan kartu melewati layar HP */
