@@ -128,7 +128,32 @@
       .eq('murid_id', muridId).eq('kelas.tahun_ajaran.aktif', true).maybeSingle());
     return (b && b.kelas && b.kelas.nama) || '';
   }
-  async function akunSiswa(klien) { return hasil(await klien.from('akun').select('id, nama, nomor_induk').eq('peran', 'siswa').order('nama')) || []; }
+  var TANPA_KELAS = '-';
+  /** Menempelkan nama kelas ke tiap akun; urut kelas lalu nama, akun tanpa kelas di akhir. */
+  function gabungKelas(akun, anggota) {
+    var kelas = {};
+    (anggota || []).forEach(function (x) {
+      if (x.murid && x.murid.akun_id && x.kelas) kelas[x.murid.akun_id] = x.kelas.nama;
+    });
+    return (akun || []).map(function (a) { return Object.assign({}, a, { kelas: kelas[a.id] || '' }); }).sort(function (a, b) {
+      if (!a.kelas !== !b.kelas) return a.kelas ? -1 : 1;
+      return a.kelas.localeCompare(b.kelas, 'id', { numeric: true }) || String(a.nama).localeCompare(String(b.nama), 'id');
+    });
+  }
+  /** o: { kata, kelas: '' semua | TANPA_KELAS | nama kelas } */
+  function saringAkun(daftar, o) {
+    var x = o || {}, kata = isi(x.kata).toLowerCase();
+    return (daftar || []).filter(function (a) {
+      if (x.kelas && (x.kelas === TANPA_KELAS ? a.kelas : a.kelas !== x.kelas)) return false;
+      return !kata || [a.nama, a.nomor_induk, a.kelas].some(function (v) { return isi(v).toLowerCase().indexOf(kata) !== -1; });
+    });
+  }
+  /** Semua akun siswa berikut kelasnya di tahun ajaran aktif. */
+  async function akunSiswa(klien) {
+    var akun = hasil(await klien.from('akun').select('id, nama, nomor_induk').eq('peran', 'siswa').order('nama')) || [];
+    var anggota = hasil(await klien.from('keanggotaan_kelas').select('murid(akun_id), kelas!inner(nama, tahun_ajaran!inner(aktif))').eq('kelas.tahun_ajaran.aktif', true)) || [];
+    return gabungKelas(akun, anggota);
+  }
   async function gantiSandi(klien, akunId, sandi) { hasil(await klien.rpc('app_akun_ganti_sandi', { p_id: akunId, p_sandi: sandi })); }
   /* ---- siswa/pengguna mengganti sandinya sendiri ---- */
   function validasiSandi(lama, baru, ulang) {
@@ -173,6 +198,7 @@
 
   return {
     validasiSandi: validasiSandi, gantiSandiSendiri: gantiSandiSendiri,
+    TANPA_KELAS: TANPA_KELAS, gabungKelas: gabungKelas, saringAkun: saringAkun,
     beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
     saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat

@@ -119,9 +119,15 @@
                 <section class="kp__bagian" data-menu="akun" aria-labelledby="h-akun" hidden>
                     <h2 class="sr-only" id="h-akun">Akun Siswa</h2>
                     <p class="section-note">Untuk siswa yang lupa sandi. Sandi baru hanya ditampilkan sekali.</p>
-                    <div class="field">
-                        <label class="field__label" for="akun-cari">Cari nama atau nama pengguna</label>
-                        <input class="field__input field__input--polos" id="akun-cari" type="search" autocomplete="off">
+                    <div class="saring saring--admin">
+                        <div class="field">
+                            <label class="field__label" for="akun-cari">Cari nama atau nama pengguna</label>
+                            <input class="field__input field__input--polos" id="akun-cari" type="search" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="akun-kelas">Kelas</label>
+                            <select class="field__input field__input--polos" id="akun-kelas"><option value="">Semua kelas</option></select>
+                        </div>
                     </div>
                     <div class="notice" id="akun-hasil" role="status" hidden></div>
                     <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel akun siswa">

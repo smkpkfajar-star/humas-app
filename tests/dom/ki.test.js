@@ -37,7 +37,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
     from: (tabel) => {
       const q = { aksi: 'select' };
       const b = {};
-      b.select = () => b; b.eq = (k, v) => { q.id = v; return b; }; b.maybeSingle = () => b;
+      b.select = (k) => { if (q.aksi === 'select') q.kolom = k; return b; }; b.eq = (k, v) => { q.id = v; return b; }; b.maybeSingle = () => b;
       b.upsert = (isi) => { q.aksi = 'upsert'; catatan.upsert.push(isi); return b; };
       b.delete = () => { q.aksi = 'delete'; return b; };
       b.update = (isi) => { q.aksi = 'update'; q.isi = isi; return b; };
@@ -49,6 +49,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
         if (q.aksi === 'update') { catatan.wali.push([q.id, q.isi.wali_id]); return { data: [{ id: q.id }], error: null }; }
         if (tabel === 'kelas') return { data: KELAS, error: null };
         if (tabel === 'akun') return { data: q.id === 'siswa' ? SISWA_AKUN : GURU_AKUN, error: null };
+        if (tabel === 'keanggotaan_kelas' && /murid\(/.test(q.kolom || '')) return { data: [{ kelas: { nama: 'XI RPL 1' }, murid: { akun_id: 's1' } }, { kelas: { nama: 'XI DKV' }, murid: { akun_id: 's2' } }], error: null };
         if (tabel === 'keanggotaan_kelas') return { data: { kelas: { nama: 'XI RPL 1' } }, error: null };
         return { data: tabel === 'murid' ? { id: 'm1', nama: 'Ani', nis: '11' } : data, error: null };
       }).then(ok, no);
@@ -177,6 +178,13 @@ const kirim = (w) => w.document.getElementById('form-data').dispatchEvent(new w.
   cek('HP: tabel wali berlabel; rekap kaos tetap tabel ringkas', r.d.querySelector('#wali tbody td:nth-child(2)').getAttribute('data-label') === 'Wali kelas' && r.d.getElementById('rekap').classList.contains('tabel--ringkas') && !r.d.getElementById('rekap').classList.contains('tabel--kartu'));
   await menu(r, 'akun');
   await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+  const baris = () => [...r.d.querySelectorAll('#akun-tabel tbody tr')].map((tr) => [...tr.children].slice(0, 2).map((x) => x.textContent).join('/'));
+  cek('admin: akun siswa menampilkan kelas, urut per kelas', baris().join(',') === 'Budi/XI DKV,Ani/XI RPL 1', baris().join(','));
+  const pilihan = [...r.d.querySelectorAll('#akun-kelas option')].map((o) => o.textContent).join(',');
+  cek('admin: pilihan saring kelas pada akun siswa', pilihan === 'Semua kelas,XI DKV,XI RPL 1', pilihan);
+  isi(r.w, 'akun-kelas', 'XI RPL 1');
+  cek('admin: akun disaring menurut kelas', baris().join(',') === 'Ani/XI RPL 1', baris().join(','));
+  isi(r.w, 'akun-kelas', '');
   isi(r.w, 'akun-cari', 'budi');
   cek('admin: cari akun siswa', r.d.querySelectorAll('#akun-tabel tbody tr').length === 1);
   r.d.querySelector('#akun-tabel tbody button').click();

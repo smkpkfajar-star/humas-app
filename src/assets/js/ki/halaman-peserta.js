@@ -185,10 +185,22 @@
   }
 
   /* ---------- admin: akun siswa ---------- */
+  function isiKelasAkun() {
+    var s = $('akun-kelas'), ada = {};
+    var pilihan = function (nilai, teks) { var o = el('option', null, teks); o.value = nilai; s.appendChild(o); };
+    s.textContent = '';
+    pilihan('', 'Semua kelas');
+    akun.forEach(function (a) {
+      var nilai = a.kelas || K.TANPA_KELAS;
+      if (ada[nilai]) return;
+      ada[nilai] = true;
+      pilihan(nilai, a.kelas || 'Tanpa kelas');
+    });
+  }
+
   function gambarAkun() {
-    var kata = $('akun-cari').value.trim().toLowerCase();
-    var cocok = akun.filter(function (a) { return !kata || (a.nama + ' ' + a.nomor_induk).toLowerCase().indexOf(kata) !== -1; });
-    tabel('akun-tabel', ['Nama', 'Nama pengguna', 'Aksi'], cocok.map(function (a) {
+    var cocok = K.saringAkun(akun, { kata: $('akun-cari').value, kelas: $('akun-kelas').value });
+    tabel('akun-tabel', ['Nama', 'Kelas', 'Nama pengguna', 'Aksi'], cocok.map(function (a) {
       var wadah = el('span');
       var ganti = tombol('Ganti sandi', 'tombol--kecil', function () {
         var ya = tombol('Ya, ganti', 'tombol--kecil tombol--utama', function () {
@@ -208,7 +220,7 @@
       });
       ganti.setAttribute('aria-label', 'Ganti sandi ' + a.nama);
       wadah.appendChild(ganti);
-      return [a.nama, a.nomor_induk, wadah];
+      return [a.nama, a.kelas || '—', a.nomor_induk, wadah];
     }));
   }
 
@@ -299,6 +311,7 @@
       if (admin) {
         await muatWali();
         akun = await K.akunSiswa(root.KIAuth.klien());
+        isiKelasAkun();
         gambarAkun();
       }
     } catch (e) {
@@ -314,6 +327,7 @@
   P.pasang(PERAN_HALAMAN, { nama: ((root.AUTH && root.AUTH.sesi()) || {}).nama, keluar: function () { if (root.AUTH) root.AUTH.keluar(); } });
   if ($('unduh')) $('unduh').addEventListener('click', unduh);
   if ($('akun-cari')) $('akun-cari').addEventListener('input', gambarAkun);
+  if ($('akun-kelas')) ['input', 'change'].forEach(function (n) { $('akun-kelas').addEventListener(n, gambarAkun); });
   if ($('salin')) $('salin').addEventListener('click', salin);
   if ($('cetak-btn')) $('cetak-btn').addEventListener('click', function () { root.print(); });
   mulai();

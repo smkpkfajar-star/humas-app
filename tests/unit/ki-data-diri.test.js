@@ -141,3 +141,21 @@ test('validasiSandi: lengkap, minimal 8 karakter, berbeda dari sandi sekarang, d
   assert.ok(K.validasiSandi('lama-1234', 'lama-1234', 'lama-1234').baru);
   assert.ok(K.validasiSandi('lama-1234', 'baru-5678', 'baru-5679').ulang);
 });
+
+const AKUN = [{ id: 'a', nama: 'Zaki', nomor_induk: 'zaki' }, { id: 'b', nama: 'Ani', nomor_induk: 'ani' }, { id: 'c', nama: 'Cici', nomor_induk: 'cici' }, { id: 'd', nama: 'Budi', nomor_induk: 'budi' }];
+const ANGGOTA = [{ kelas: { nama: 'XI TSM 2' }, murid: { akun_id: 'a' } }, { kelas: { nama: 'XI DKV' }, murid: { akun_id: 'b' } }, { kelas: { nama: 'XI DKV' }, murid: { akun_id: 'd' } }, { kelas: { nama: 'XII RPL' }, murid: { akun_id: null } }];
+
+test('gabungKelas: kelas menempel ke akun; urut kelas lalu nama; tanpa kelas di akhir', () => {
+  const h = K.gabungKelas(AKUN, ANGGOTA);
+  assert.deepEqual(h.map((a) => a.nama + ':' + a.kelas), ['Ani:XI DKV', 'Budi:XI DKV', 'Zaki:XI TSM 2', 'Cici:']);
+});
+
+test('saringAkun: menurut kelas, tanpa kelas, dan kata cari', () => {
+  const h = K.gabungKelas(AKUN, ANGGOTA);
+  const nama = (o) => K.saringAkun(h, o).map((a) => a.nama);
+  assert.deepEqual(nama({ kelas: 'XI DKV' }), ['Ani', 'Budi']);
+  assert.deepEqual(nama({ kelas: K.TANPA_KELAS }), ['Cici']);
+  assert.deepEqual(nama({ kelas: 'XI DKV', kata: 'bud' }), ['Budi']);
+  assert.deepEqual(nama({ kata: 'tsm' }), ['Zaki']);
+  assert.equal(nama({}).length, 4);
+});

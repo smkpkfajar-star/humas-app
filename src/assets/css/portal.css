@@ -2604,7 +2604,7 @@ body.login-page.panel-aktif .sukses__btn { border-radius: 6px; }
 .kp__isi { max-width: 1040px; }
 .kp__bagian { display: grid; gap: 14px; justify-items: start; }
 .kp__bagian[hidden] { display: none; }
-.kp__bagian > .tabel-bungkus, .kp__bagian > .saring, .kp__bagian > .field, .kp__bagian > .kp__angka, .kp__bagian > .kp__grafik, .kp__bagian > .kp__info, .kp__bagian > .notice, .kp__bagian > .ki-form { justify-self: stretch; }
+.kp__bagian > .tabel-bungkus, .kp__bagian > .saring, .kp__bagian > .saring--admin, .kp__bagian > .field, .kp__bagian > .kp__angka, .kp__bagian > .kp__grafik, .kp__bagian > .kp__info, .kp__bagian > .notice, .kp__bagian > .ki-form { justify-self: stretch; }
 .kp__angka .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kp__sub { margin: 6px 0 0; font-size: 15px; }
 .kp__grafik { display: grid; gap: 8px; }
