@@ -121,6 +121,21 @@
       : (admin ? 'Belum ada peserta KI. Impor kelas XI lebih dulu.' : 'Belum ada peserta di kelas yang Anda walikan. Hubungi Humas bila Anda wali kelas XI.');
     var lengkap = daftar.filter(function (b) { return b.lengkap; }).length;
     $('ringkas').textContent = lengkap + ' dari ' + daftar.length + ' siswa sudah lengkap.';
+    if ($('ekspor-ket')) {
+      $('ekspor-ket').textContent = 'Unduhan berisi ' + (baris.length === daftar.length ? '' : baris.length + ' dari ') + daftar.length + ' siswa' + (baris.length === daftar.length ? '.' : ', sesuai saringan.');
+      $('ekspor-pdf').disabled = $('ekspor-excel').disabled = !baris.length;
+    }
+  }
+
+  /** Saringan menu Peserta yang sedang dipakai: teks untuk isi berkas dan label untuk namanya.
+      Kata pencarian tidak dimasukkan ke nama berkas karena bisa berupa nama siswa. */
+  function saringanAktif() {
+    var kelas = $('f-kelas').value, status = $('f-status').value, kata = $('cari').value.trim();
+    var teksStatus = status === 'lengkap' ? 'Lengkap' : (status === 'belum' ? 'Belum lengkap' : '');
+    return {
+      teks: [kelas && 'kelas ' + kelas, teksStatus && 'data ' + teksStatus, kata && 'pencarian "' + kata + '"'].filter(Boolean).join(', '),
+      label: [kelas, teksStatus, kata && 'pencarian'].filter(Boolean).join(' ')
+    };
   }
 
   function tabel(id, judul, baris, ringkas) {
@@ -544,8 +559,8 @@
   }
 
   /* ---------- admin: unduhan (mengikuti pilihan kelas pada menu Unduh) ---------- */
-  function simpanBerkas(isi, tipe, akhiran) {
-    var kelas = $('unduh-kelas').value.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  function simpanBerkas(isi, tipe, akhiran, label) {
+    var kelas = String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     var url = URL.createObjectURL(new Blob([isi], { type: tipe }));
     var a = el('a');
     a.href = url;
@@ -556,10 +571,9 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  function unduhCsv() { simpanBerkas('\ufeff' + K.csv(menurutKelas('unduh-kelas')), 'text/csv;charset=utf-8', 'csv'); }
+  function unduhCsv() { simpanBerkas('\ufeff' + K.csv(menurutKelas('unduh-kelas')), 'text/csv;charset=utf-8', 'csv', $('unduh-kelas').value); }
 
-  function unduhExcel() {
-    var pilihan = menurutKelas('unduh-kelas');
+  function simpanExcel(pilihan, label) {
     var kaos = P.kaosPerKelas(pilihan, K.UKURAN);
     var sehat = P.catatanKesehatan(pilihan);
     var lembar = [
@@ -568,14 +582,13 @@
       { nama: 'Catatan Kesehatan', baris: [['Nama', 'Kelas', 'Riwayat penyakit', 'Alergi', 'Obat khusus', 'WA orang tua']].concat(
         sehat.map(function (b) { return [b.nama, b.kelas, b.riwayat_penyakit, b.alergi_makanan, b.obat_khusus, K.nomorTampil(b.wa_ortu)]; })) }
     ];
-    simpanBerkas(root.KIExcel.buat(lembar), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx');
+    simpanBerkas(root.KIExcel.buat(lembar), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx', label);
   }
 
-  function unduhPdf() {
-    var b = $('unduh-pdf'), galat = $('unduh-galat');
+  function simpanPdf(b, galat, pilihan, label, saringan) {
     galat.hidden = true;
     b.disabled = true;
-    root.KIPdf.unduh(menurutKelas('unduh-kelas'), { kelas: $('unduh-kelas').value, persetujuan: adaPersetujuan }).catch(function (err) {
+    root.KIPdf.unduh(pilihan, { kelas: label, saringan: saringan, persetujuan: adaPersetujuan }).catch(function (err) {
       galat.textContent = (err && err.message) || 'PDF gagal dibuat.';
       galat.hidden = false;
     }).then(function () { b.disabled = false; });
@@ -658,8 +671,12 @@
   });
   P.pasang(PERAN_HALAMAN, { nama: ((root.AUTH && root.AUTH.sesi()) || {}).nama, keluar: function () { if (root.AUTH) root.AUTH.keluar(); } });
   if ($('unduh')) $('unduh').addEventListener('click', unduhCsv);
-  if ($('unduh-pdf')) $('unduh-pdf').addEventListener('click', unduhPdf);
-  if ($('unduh-excel')) $('unduh-excel').addEventListener('click', unduhExcel);
+  if ($('unduh-excel')) $('unduh-excel').addEventListener('click', function () { simpanExcel(menurutKelas('unduh-kelas'), $('unduh-kelas').value); });
+  if ($('unduh-pdf')) $('unduh-pdf').addEventListener('click', function () { simpanPdf($('unduh-pdf'), $('unduh-galat'), menurutKelas('unduh-kelas'), $('unduh-kelas').value, ''); });
+  if ($('ekspor-pdf')) {
+    $('ekspor-pdf').addEventListener('click', function () { var s = saringanAktif(); simpanPdf($('ekspor-pdf'), $('ekspor-galat'), tersaring(), s.label, s.teks); });
+    $('ekspor-excel').addEventListener('click', function () { simpanExcel(tersaring(), saringanAktif().label); });
+  }
   if ($('form-akun')) {
     $('form-akun').addEventListener('submit', tambahAkun);
     $('form-akun').addEventListener('input', batalYakin);

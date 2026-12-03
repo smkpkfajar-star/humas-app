@@ -83,16 +83,18 @@
       doc.setTextColor.apply(doc, warna || TEKS);
       doc.text(teks, x, y, opsi);
     }
+    var saringan = aman(o && o.saringan).slice(0, 150);
     var akhir = 0;
     h.bagian.forEach(function (g, i) {
       if (i) doc.addPage();
       tulis('SMK Tamansiswa Jetis - Humas', tepi, 12, 9, false, ABU);
       tulis('Data Peserta Kunjungan Industri', tepi, 19, 15, true, HIJAU);
       tulis('Kelas ' + g.kelas + '  (' + g.baris.length + ' siswa)', tepi, 25.5, 11, true);
-      tulis('Keseluruhan berkas: ' + h.ringkas, tepi, 30.5, 8.5, false, ABU);
+      tulis('Isi berkas: ' + h.ringkas, tepi, 30.5, 8.5, false, ABU);
+      if (saringan) tulis('Saringan: ' + saringan, tepi, 34.8, 8.5, false, ABU);
       tulis('Dicetak: ' + dicetak, lebar - tepi, 12, 9, false, ABU, { align: 'right' });
       doc.autoTable({
-        startY: 34,
+        startY: saringan ? 38 : 34,
         head: [h.kepala],
         body: g.baris,
         theme: 'grid',
@@ -120,7 +122,7 @@
     return doc;
   }
 
-  /** o: { kelas: pilihan saringan ('' = semua), persetujuan } */
+  /** o: { kelas: label saringan untuk nama berkas ('' = semua), saringan: keterangan di dalam berkas, persetujuan } */
   function unduh(daftar, o) {
     if (!daftar || !daftar.length) return Promise.reject(new Error('Belum ada data siswa untuk dibuat PDF.'));
     return muat().then(function () {

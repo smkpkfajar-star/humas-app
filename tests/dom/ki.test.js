@@ -523,6 +523,33 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     cek('admin: PDF mengikuti pilihan kelas', !!r.w._pdf && /xi-rpl-2/.test(r.w._pdf.nama) && !/Bu Ani/.test(H.gabungTeksPdf(r.w._pdf.doc)), r.w._pdf && r.w._pdf.nama);
     isi(r.w, 'unduh-kelas', '');
   }
+  {
+    const H = require('./harness.js');
+    const g = (id) => r.d.getElementById(id);
+    let lembar = null;
+    const asli = r.w.KIExcel.buat;
+    r.w.KIExcel.buat = (x) => { lembar = x; return asli(x); };
+    const pdf = async () => { r.w._pdf = null; g('ekspor-pdf').click(); await tunggu(() => r.w._pdf); return r.w._pdf ? H.gabungTeksPdf(r.w._pdf.doc) : ''; };
+    cek('ekspor: keterangan menyebut jumlah yang akan diunduh', /2 siswa/.test(g('ekspor-ket').textContent) && !g('ekspor-pdf').disabled, g('ekspor-ket').textContent);
+    isi(r.w, 'f-status', 'belum');
+    cek('ekspor: keterangan mengikuti saringan', /1 dari 2 siswa/.test(g('ekspor-ket').textContent), g('ekspor-ket').textContent);
+    let teks = await pdf();
+    cek('ekspor: PDF hanya berisi siswa hasil saringan, saringannya disebut', /Budi/.test(teks) && !/Bu Ani/.test(teks) && /Saringan:/.test(teks) && /Belum lengkap/.test(teks) && /belum-lengkap/.test(r.w._pdf.nama), (r.w._pdf && r.w._pdf.nama) + ' ' + teks.slice(0, 250));
+    g('ekspor-excel').click();
+    cek('ekspor: Excel mengikuti saringan', !!lembar && lembar[0].baris.length === 2 && lembar[0].baris[1][2] === 'Budi' && /^ki-data-peserta-belum-lengkap-.*[.]xlsx$/.test(r.catatan.nama), r.catatan.nama);
+    isi(r.w, 'f-status', '');
+    isi(r.w, 'f-kelas', 'XI RPL 1');
+    isi(r.w, 'cari', 'ani');
+    teks = await pdf();
+    cek('ekspor: saringan kelas dan pencarian ikut berlaku', /Bu Ani/.test(teks) && !/Budi/.test(teks) && /Kelas XI RPL 1/.test(teks) && /ani/.test(teks) && /xi-rpl-1-pencarian-/.test(r.w._pdf.nama), r.w._pdf && r.w._pdf.nama);
+    isi(r.w, 'cari', 'tidak-ada-orangnya');
+    cek('ekspor: tanpa hasil, tombol dimatikan', g('ekspor-pdf').disabled && g('ekspor-excel').disabled);
+    isi(r.w, 'cari', '');
+    isi(r.w, 'f-kelas', '');
+    teks = await pdf();
+    cek('ekspor: tanpa saringan berisi semua siswa', /Bu Ani/.test(teks) && /Budi/.test(teks) && !/Saringan:/.test(teks) && /^KI-data-peserta-[0-9]/.test(r.w._pdf.nama), r.w._pdf && r.w._pdf.nama);
+    r.w.KIExcel.buat = asli;
+  }
   r.d.querySelector('#tabel tbody button').click();
   const dl = r.d.querySelector('dialog[open]');
   [...dl.querySelectorAll('button')].find((b) => b.textContent === 'Hapus data').click();
