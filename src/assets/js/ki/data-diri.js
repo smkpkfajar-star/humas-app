@@ -163,6 +163,8 @@
     var x = o || {}, kata = isi(x.kata).toLowerCase();
     return (daftar || []).filter(function (a) {
       var punya = a.daftarKelas || (a.kelas ? [a.kelas] : []);
+      if (x.status === 'aktif' && a.nonaktif) return false;
+      if (x.status === 'nonaktif' && !a.nonaktif) return false;
       if (x.kelas && (x.kelas === TANPA_KELAS ? punya.length : punya.indexOf(x.kelas) === -1)) return false;
       return !kata || [a.nama, a.nomor_induk, a.kelas].some(function (v) { return isi(v).toLowerCase().indexOf(kata) !== -1; });
     });
@@ -232,6 +234,21 @@
     return (hasil(r) || []).map(function (x) { return x.akun_id; });
   }
 
+  /* ---- admin mengelola akun (09-ki-kelola.sql) ---- */
+  /** Id akun yang dinonaktifkan; null bila belum dipasang. */
+  async function daftarNonaktif(klien) {
+    var r = await klien.from('ki_akun_nonaktif').select('akun_id');
+    if (belumDipasang(r.error)) return null;
+    return (hasil(r) || []).map(function (x) { return x.akun_id; });
+  }
+  async function ubahAkun(klien, id, nama, kelasId) { hasil(await klien.rpc('ki_akun_ubah', { p_akun: id, p_nama: nama, p_kelas: kelasId || null })); }
+  async function aktifkanAkun(klien, id, aktif) { hasil(await klien.rpc('ki_akun_aktifkan', { p_akun: id, p_aktif: aktif })); }
+  function pesanGalatUbah(e) {
+    if (e && e.code === '23503') return 'Tidak bisa disimpan: siswa ini mungkin masih punya penempatan PKL atau data lain di kelas lamanya.';
+    if (e && e.code === '23514') return 'Tidak bisa disimpan: periksa nama (1 sampai 120 karakter) dan kelas tujuan.';
+    return pesanGalat(e);
+  }
+
   /* ---- persetujuan (06-ki-akun.sql) ---- */
   function belumDipasang(e) { return !!e && ['PGRST202', 'PGRST205', '42P01', '42883'].indexOf(e.code) !== -1; }
   /** Dicatat dengan jam server. Selama SQL 06 belum dipasang, penyimpanan data tetap berjalan. */
@@ -297,6 +314,7 @@
     TANPA_KELAS: TANPA_KELAS, gabungWali: gabungWali, akunGuru: akunGuru, gabungKelas: gabungKelas, saringAkun: saringAkun,
     catatPersetujuan: catatPersetujuan, daftarPersetujuan: daftarPersetujuan, waktuTampil: waktuTampil,
     saranPengguna: saranPengguna, validasiAkun: validasiAkun, tambahAkun: tambahAkun, pesanGalatAkun: pesanGalatAkun,
+    daftarNonaktif: daftarNonaktif, ubahAkun: ubahAkun, aktifkanAkun: aktifkanAkun, pesanGalatUbah: pesanGalatUbah,
     wajibGantiSandi: wajibGantiSandi, daftarWajibSandi: daftarWajibSandi, kelompokAkun: kelompokAkun, barisData: barisData,
     beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,

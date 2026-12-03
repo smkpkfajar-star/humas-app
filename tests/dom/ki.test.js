@@ -15,14 +15,14 @@ const PESERTA = [
   { murid_id: 'm2', nis: '12', nama: 'Budi', kelas: 'XI RPL 2', lengkap: false }
 ];
 
-async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null, daftar = PESERTA, galat = null, wajib = null, info = null } = {}) {
+async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null, daftar = PESERTA, galat = null, wajib = null, info = null, nonaktif = null } = {}) {
   const galatJs = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => galatJs.push(e.message));
   vc.on('error', (...a) => galatJs.push(a.map(String).join(' ')));
   const dom = new JSDOM(baca(file), { url: 'https://situs.uji/' + file.replace(/^src\//, '').replace('index.html', ''), runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window;
-  const catatan = { info: [], gantiDb: [], setuju: 0, akunBaru: [], urutan: [], upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
+  const catatan = { kelola: [], info: [], gantiDb: [], setuju: 0, akunBaru: [], urutan: [], upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
   const klien = {
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'ani.contoh@humas.local' } } } }),
@@ -36,6 +36,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
         catatan.gantiDb.push(arg);
         return { data: null, error: arg.p_lama === 'lama-1234' ? null : { code: '28P01' } };
       }
+      if (fn === 'ki_akun_ubah' || fn === 'ki_akun_aktifkan') { catatan.kelola.push([fn, arg]); return { data: null, error: arg.p_nama === 'Gagal' ? { code: '23503' } : null }; }
       if (fn === 'ki_setujui') { catatan.setuju++; catatan.urutan.push('setuju'); return { data: null, error: null }; }
       if (fn === 'ki_tambah_siswa' || fn === 'app_akun_buat') { catatan.akunBaru.push([fn, arg]); return arg.p_pengguna === 'sudah.ada' ? { data: null, error: { code: '23505' } } : { data: 'baru', error: null }; }
       if (fn === 'app_akun_ganti_sandi') { catatan.sandi.push(arg); return { data: null, error: null }; }
@@ -59,6 +60,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
           const baris = wajib.map((id) => ({ akun_id: id }));
           return { data: q.id ? (baris.find((x) => x.akun_id === q.id) || null) : baris, error: null };
         }
+        if (tabel === 'ki_akun_nonaktif') return nonaktif ? { data: nonaktif.map((id) => ({ akun_id: id })), error: null } : { data: null, error: { code: 'PGRST205' } };
         if (tabel === 'ki_info') return info === 'belum' ? { data: null, error: { code: 'PGRST205' } } : { data: info, error: null };
         if (tabel === 'tahun_ajaran') return { data: { id: 't1' }, error: null };
         if (tabel === 'ki_persetujuan') return { data: [{ murid_id: 'm1', disetujui_pada: '2026-12-03T03:00:00Z' }], error: null };
@@ -282,6 +284,69 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', info: 'belum' });
     await tunggu(() => !r.d.getElementById('info-galat').hidden);
     cek('info admin: SQL 08 belum dipasang diberi tahu, tombol simpan mati', /08-ki-info/.test(r.d.getElementById('info-galat').textContent) && r.d.getElementById('info-simpan').disabled);
+  }
+
+  /* ---- kelola akun ---- */
+  {
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: ['s2'], wajib: ['s1', 's2'] });
+    const a = (id) => r.d.getElementById(id);
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2 && a('tambah-kelas').options.length > 1);
+    await menu(r, 'akun');
+    const nama = () => [...r.d.querySelectorAll('#akun-tabel tbody tr')].map((tr) => tr.children[0].textContent).join(',');
+    const tombolBaris = (i, teks) => [...r.d.querySelectorAll('#akun-tabel tbody tr')[i].querySelectorAll('button')].find((b) => b.textContent === teks);
+    cek('kelola: akun nonaktif ditandai', nama() === 'Budi (nonaktif),Ani' && !a('akun-status-blok').hidden, nama());
+    cek('kelola: yang nonaktif tidak dihitung belum ganti sandi', /1 dari 1/.test(a('akun-sandi-ket').textContent), a('akun-sandi-ket').textContent);
+    isi(r.w, 'akun-status', 'nonaktif');
+    cek('kelola: saring akun nonaktif', nama() === 'Budi (nonaktif)', nama());
+    isi(r.w, 'akun-status', '');
+    isi(r.w, 'pdf-sandi', 'awal-1234');
+    a('pdf-tombol').click();
+    cek('kelola: akun nonaktif tidak masuk PDF', !/Budi/.test(r.d.getElementById('cetak-akun').textContent) && /Ani/.test(r.d.getElementById('cetak-akun').textContent));
+    r.w.dispatchEvent(new r.w.Event('afterprint'));
+    await menu(r, 'akun');
+    const dlg = () => r.d.querySelector('dialog.kp-ubah');
+    const tekan = (teks) => [...dlg().querySelectorAll('button')].find((b) => b.textContent === teks).click();
+    const simpan = async () => { dlg().querySelector('form').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(80); };
+    tombolBaris(1, 'Ubah').click();
+    cek('kelola: dialog ubah terisi nama dan kelas sekarang', !!dlg() && a('u-nama').value === 'Ani' && a('u-kelas').options[a('u-kelas').selectedIndex].textContent === 'XI RPL 1');
+    isi(r.w, 'u-nama', '  ');
+    await simpan();
+    cek('kelola: nama kosong tidak dikirim', r.catatan.kelola.length === 0 && !a('u-galat').hidden);
+    isi(r.w, 'u-nama', 'Gagal');
+    await simpan();
+    cek('kelola: penolakan server dijelaskan, dialog tetap terbuka', !!dlg() && /PKL|data lain/.test(a('u-galat').textContent), a('u-galat').textContent);
+    isi(r.w, 'u-nama', 'Ani Lestari');
+    await simpan();
+    const x = r.catatan.kelola.at(-1);
+    cek('kelola: nama disimpan; kelas yang sama tidak dipindah', x[0] === 'ki_akun_ubah' && x[1].p_akun === 's1' && x[1].p_nama === 'Ani Lestari' && x[1].p_kelas === null && !dlg() && /Ani Lestari/.test(a('akun-hasil').textContent), JSON.stringify(x));
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    tombolBaris(0, 'Ubah').click();
+    cek('kelola: siswa berkelas di luar daftar KI mulai dari tidak dipindah', a('u-kelas').value === '');
+    isi(r.w, 'u-kelas', 'k1');
+    await simpan();
+    cek('kelola: pindah kelas dikirim', r.catatan.kelola.at(-1)[1].p_kelas === 'k1');
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    tombolBaris(1, 'Ubah').click();
+    const sebelum = r.catatan.kelola.length;
+    tekan('Nonaktifkan akun');
+    cek('kelola: nonaktifkan meminta konfirmasi dulu', r.catatan.kelola.length === sebelum && /tidak bisa masuk/.test(dlg().textContent));
+    tekan('Ya, nonaktifkan');
+    await tunda(80);
+    cek('kelola: akun dinonaktifkan', r.catatan.kelola.at(-1)[0] === 'ki_akun_aktifkan' && r.catatan.kelola.at(-1)[1].p_aktif === false && !dlg());
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    tombolBaris(0, 'Ubah').click();
+    tekan('Aktifkan lagi');
+    await tunda(80);
+    cek('kelola: akun diaktifkan lagi', r.catatan.kelola.at(-1)[1].p_aktif === true && r.catatan.kelola.at(-1)[1].p_akun === 's2');
+    isi(r.w, 'akun-jenis', 'guru');
+    tombolBaris(0, 'Ubah').click();
+    cek('kelola: guru hanya bisa dibetulkan namanya', !!a('u-nama') && !a('u-kelas') && !/Nonaktifkan/.test(dlg().textContent) && a('akun-status-blok').hidden);
+    tekan('Tutup');
+    cek('kelola: tanpa galat JavaScript', r.galatJs.length === 0 && !dlg(), r.galatJs.join(' || '));
+
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin' });
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    cek('kelola: sebelum SQL 09 tombol Ubah tidak ditampilkan', ![...r.d.querySelectorAll('#akun-tabel button')].some((b) => b.textContent === 'Ubah') && r.d.getElementById('akun-status-blok').hidden);
   }
 
   r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru' });

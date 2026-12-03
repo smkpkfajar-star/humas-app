@@ -119,6 +119,12 @@ Bila `04-fungsi.sql` dijalankan ulang, jalankan `07` lagi.
 Jalankan `08-ki-info.sql` setelah `07`, lalu `tests/uji-ki-info.sql` (hasil benar: `UJI-KI-INFO SELESAI: 0 FAIL`).
 Satu info per tahun ajaran: ditulis admin, dibaca siswa peserta KI.
 
+### Kelola akun (`09-ki-kelola.sql`)
+
+Jalankan `09-ki-kelola.sql` setelah `08`, lalu `tests/uji-ki-kelola.sql` (hasil benar: `UJI-KI-KELOLA SELESAI: 0 FAIL`).
+Akun nonaktif tidak bisa masuk (KI maupun PKL) dan keluar dari daftar peserta KI; datanya tidak dihapus.
+Bila `05-ki.sql` dijalankan ulang, jalankan `09` lagi.
+
 ### Mengimpor kelas XI (peserta KI)
 
     python supabase/skema/impor/buat_templat_ki.py "C:\lokasi\kelas-xi.xlsx"

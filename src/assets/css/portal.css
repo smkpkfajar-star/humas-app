@@ -2746,3 +2746,8 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
 /* Info KI: daftar barang bawaan dan pengumuman mempertahankan baris baru */
 .kp .kp__info--teks dd { white-space: pre-line; overflow-wrap: anywhere; }
 .kp__info--teks:empty { display: none; }
+
+/* Kelola akun: dua tombol per baris dan dialog ubah */
+.kp #akun-tabel td span { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.dlg.kp-ubah form.dlg__isi { grid-template-columns: 1fr; }
+.dlg.kp-ubah .dlg__kaki { flex-wrap: wrap; }

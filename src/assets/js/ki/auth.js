@@ -84,6 +84,7 @@
     var r = await c.auth.signInWithPassword({ email: emailDariId(data.id), password: data.sandi });
     if (r.error) {
       hapusSesiLokal();
+      if (/banned/i.test(r.error.message || '')) throw new Error('Akun ini dinonaktifkan. Hubungi Humas.');
       throw new Error(r.error.status === 400 || r.error.status === 401 || /invalid/i.test(r.error.message)
         ? 'Akun atau kata sandi salah.'
         : 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');

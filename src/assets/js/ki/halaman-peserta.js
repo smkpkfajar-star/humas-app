@@ -273,7 +273,7 @@
     var sandi = $('pdf-sandi').value.trim();
     var galat = sandi.length < 8 ? 'Ketik sandi awal yang dibagikan (minimal 8 karakter).' : '';
     var kelas = $('akun-kelas').value;
-    var kelompok = K.kelompokAkun(K.saringAkun(akunPer.siswa, { kelas: kelas }));
+    var kelompok = K.kelompokAkun(K.saringAkun(akunPer.siswa, { kelas: kelas, status: 'aktif' }));
     if (!galat && !kelompok.length) galat = 'Tidak ada akun siswa untuk dicetak.';
     $('pdf-galat').textContent = galat;
     $('pdf-galat').hidden = !galat;
@@ -295,8 +295,9 @@
     var tampil = adaWajib && $('akun-jenis').value === 'siswa';
     $('akun-sandi-blok').hidden = !tampil;
     if (!tampil) return;
-    var belum = akunPer.siswa.filter(function (a) { return a.wajib; }).length;
-    $('akun-sandi-ket').textContent = belum ? belum + ' dari ' + akunPer.siswa.length + ' siswa belum mengganti sandi awal.' : 'Semua siswa sudah mengganti sandi awal.';
+    var aktif = akunPer.siswa.filter(function (a) { return !a.nonaktif; });
+    var belum = aktif.filter(function (a) { return a.wajib; }).length;
+    $('akun-sandi-ket').textContent = belum ? belum + ' dari ' + aktif.length + ' siswa belum mengganti sandi awal.' : 'Semua siswa sudah mengganti sandi awal.';
   }
 
   function tampilJenis() {
@@ -304,12 +305,14 @@
     akun = akunPer[$('akun-jenis').value];
     isiKelasAkun();
     tampilStatusSandi();
+    $('akun-status-blok').hidden = !(adaKelola && $('akun-jenis').value === 'siswa');
     gambarAkun();
   }
 
   function gambarAkun() {
     var cocok = K.saringAkun(akun, { kata: $('akun-cari').value, kelas: $('akun-kelas').value });
     var guru = $('akun-jenis').value === 'guru', status = adaWajib && !guru;
+    if (adaKelola && !guru && $('akun-status').value) cocok = K.saringAkun(cocok, { status: $('akun-status').value });
     var saringSandi = status ? $('akun-sandi').value : '';
     if (saringSandi) cocok = cocok.filter(function (a) { return a.wajib === (saringSandi === 'belum'); });
     var judul = ['Nama', guru ? 'Wali kelas' : 'Kelas', 'Nama pengguna'].concat(status ? ['Sandi'] : [], ['Aksi']);
@@ -334,8 +337,105 @@
       });
       ganti.setAttribute('aria-label', 'Ganti sandi ' + a.nama);
       wadah.appendChild(ganti);
-      return [a.nama, a.kelas || '—', a.nomor_induk].concat(status ? [a.wajib ? 'Belum diganti' : 'Sudah diganti'] : [], [wadah]);
+      if (adaKelola) {
+        var ubah = tombol('Ubah', 'tombol--kecil', function () { dialogUbah(a, guru); });
+        ubah.setAttribute('aria-label', 'Ubah akun ' + a.nama);
+        wadah.appendChild(ubah);
+      }
+      return [a.nonaktif ? a.nama + ' (nonaktif)' : a.nama, a.kelas || '—', a.nomor_induk].concat(status ? [a.wajib ? 'Belum diganti' : 'Sudah diganti'] : [], [wadah]);
     }));
+  }
+
+  /* ---------- admin: betulkan nama, pindah kelas, nonaktifkan (09-ki-kelola.sql) ---------- */
+  var adaKelola = false, daftarKelasKI = [];
+
+  function muatUlang(teks) {
+    $('akun-hasil').textContent = teks;
+    $('akun-hasil').hidden = false;
+    return Promise.all([muat(), muatWali(), muatAkun()]).catch(function () {
+      $('akun-hasil').textContent = teks + ' Muat ulang halaman untuk melihat daftar terbaru.';
+    });
+  }
+
+  function bidang(id, label, kontrol) {
+    var w = el('div', 'field field--lebar'), l = el('label', 'field__label', label);
+    l.htmlFor = id;
+    kontrol.id = id;
+    w.appendChild(l);
+    w.appendChild(kontrol);
+    return w;
+  }
+
+  function dialogUbah(a, guru) {
+    var dlg = el('dialog', 'dlg kp-ubah');
+    dlg.setAttribute('aria-label', 'Ubah akun ' + a.nama);
+    var kep = el('div', 'dlg__kepala');
+    kep.appendChild(el('h2', 'dlg__judul', 'Ubah akun ' + a.nomor_induk));
+    dlg.appendChild(kep);
+    var form = el('form', 'dlg__isi');
+    form.noValidate = true;
+    var nama = el('input', 'field__input field__input--polos');
+    nama.type = 'text'; nama.maxLength = 120; nama.autocomplete = 'off'; nama.value = a.nama;
+    form.appendChild(bidang('u-nama', 'Nama', nama));
+    var kelas = null, awal = '';
+    if (!guru) {
+      kelas = el('select', 'field__input field__input--polos');
+      var kosong = el('option', null, '— tidak dipindah —'); kosong.value = ''; kelas.appendChild(kosong);
+      daftarKelasKI.forEach(function (k) { var o = el('option', null, k.nama); o.value = k.id; kelas.appendChild(o); if (k.nama === a.kelas) awal = k.id; });
+      kelas.value = awal;
+      form.appendChild(bidang('u-kelas', 'Kelas', kelas));
+    }
+    var galat = el('p', 'form-error');
+    galat.id = 'u-galat';
+    galat.setAttribute('role', 'alert');
+    galat.hidden = true;
+    form.appendChild(galat);
+    var tanya = el('p', 'dlg__teks');
+    tanya.hidden = true;
+    form.appendChild(tanya);
+    var kaki = el('div', 'dlg__kaki');
+    function gagal(teks) { galat.textContent = teks; galat.hidden = false; }
+    function jalankan(b, janji, berhasil) {
+      galat.hidden = true;
+      b.disabled = true;
+      janji.then(function () { dlg.close(); return muatUlang(berhasil); }).catch(function (err) { gagal(K.pesanGalatUbah(err)); b.disabled = false; });
+    }
+    if (!guru) {
+      var kiri = el('span', 'dlg__kiri');
+      if (a.nonaktif) {
+        var aktifkan = tombol('Aktifkan lagi', '', function () {
+          jalankan(aktifkan, K.aktifkanAkun(root.KIAuth.klien(), a.id, true), 'Akun ' + a.nama + ' diaktifkan lagi.');
+        });
+        kiri.appendChild(aktifkan);
+      } else {
+        var mati = tombol('Nonaktifkan akun', 'tombol--bahaya-teks', function () {
+          tanya.textContent = a.nama + ' tidak bisa masuk lagi dan keluar dari daftar peserta KI. Datanya tidak dihapus, dan akun bisa diaktifkan lagi.';
+          tanya.hidden = false;
+          var ya = tombol('Ya, nonaktifkan', 'tombol--bahaya', function () {
+            jalankan(ya, K.aktifkanAkun(root.KIAuth.klien(), a.id, false), 'Akun ' + a.nama + ' dinonaktifkan.');
+          });
+          kiri.replaceChild(ya, mati);
+        });
+        kiri.appendChild(mati);
+      }
+      kaki.appendChild(kiri);
+    }
+    kaki.appendChild(tombol('Tutup', '', function () { dlg.close(); }));
+    var simpan = el('button', 'tombol tombol--utama', 'Simpan');
+    simpan.type = 'submit';
+    kaki.appendChild(simpan);
+    form.appendChild(kaki);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var baru = nama.value.trim();
+      if (!baru) { gagal('Nama wajib diisi.'); nama.focus(); return; }
+      var pindahKe = kelas && kelas.value !== awal ? kelas.value : '';
+      jalankan(simpan, K.ubahAkun(root.KIAuth.klien(), a.id, baru, pindahKe), 'Perubahan akun ' + baru + ' disimpan.');
+    });
+    dlg.appendChild(form);
+    dlg.addEventListener('close', function () { dlg.remove(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
   }
 
   /* ---------- admin: tambah akun ---------- */
@@ -392,8 +492,10 @@
 
   async function muatAkun() {
     var klien = root.KIAuth.klien();
-    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien), K.daftarWajibSandi(klien)]);
+    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien), K.daftarWajibSandi(klien), K.daftarNonaktif(klien)]);
     adaWajib = !!dua[2];
+    adaKelola = !!dua[3];
+    dua[0].forEach(function (a) { a.nonaktif = adaKelola && dua[3].indexOf(a.id) !== -1; });
     dua[0].forEach(function (a) { a.wajib = adaWajib && dua[2].indexOf(a.id) !== -1; });
     akunPer = { siswa: dua[0], guru: dua[1] };
     tampilJenis();
@@ -497,6 +599,7 @@
     });
     t.appendChild(badan);
     jadikanKartu(t);
+    daftarKelasKI = kelas;
     isiKelasTambah(kelas);
     if (!kelas.length) $('wali-ket').textContent = 'Belum ada kelas KI di tahun ajaran aktif.';
   }
@@ -546,6 +649,7 @@
     root.addEventListener('hashchange', bersihkanCetak);
   }
   if ($('akun-sandi')) $('akun-sandi').addEventListener('change', gambarAkun);
+  if ($('akun-status')) $('akun-status').addEventListener('change', gambarAkun);
   if ($('akun-cari')) $('akun-cari').addEventListener('input', gambarAkun);
   if ($('akun-kelas')) ['input', 'change'].forEach(function (n) { $('akun-kelas').addEventListener(n, gambarAkun); });
   if ($('salin')) $('salin').addEventListener('click', salin);
