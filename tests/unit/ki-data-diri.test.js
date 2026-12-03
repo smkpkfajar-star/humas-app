@@ -232,3 +232,54 @@ test('kelompokAkun: satu kelompok per kelas sesuai urutan daftar; tanpa kelas di
   assert.deepEqual(h.map((g) => g.kelas + ':' + g.akun.map((a) => a.nama).join('+')), ['XI DKV:Ani+Budi', 'XI TSM 2:Zaki', 'Tanpa kelas:Cici']);
   assert.deepEqual(K.kelompokAkun([]), []);
 });
+
+/* ---- wajib ganti sandi (07-ki-sandi.sql) ---- */
+function klienSandi({ baris = null, galatTabel = null, galatRpc = null } = {}) {
+  const c = { rpc: [], masuk: 0, ubah: 0 };
+  const q = { select: () => q, eq: () => q, maybeSingle: () => q, then: (ok, no) => Promise.resolve({ data: baris, error: galatTabel }).then(ok, no) };
+  c.klien = {
+    from: () => q,
+    rpc: async (fn, arg) => { c.rpc.push([fn, arg]); return { data: null, error: galatRpc }; },
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'a@humas.local' } } } }),
+      signInWithPassword: async () => { c.masuk++; return { error: null }; },
+      updateUser: async () => { c.ubah++; return { error: null }; }
+    }
+  };
+  return c;
+}
+const BELUM = { code: 'PGRST205', message: 'tidak ada' };
+
+test('wajibGantiSandi: ya bila masih tercatat; tidak bila sudah diganti atau 07 belum dipasang', async () => {
+  assert.equal(await K.wajibGantiSandi(klienSandi({ baris: { akun_id: 'u1' } }).klien), true);
+  assert.equal(await K.wajibGantiSandi(klienSandi().klien), false);
+  assert.equal(await K.wajibGantiSandi(klienSandi({ galatTabel: BELUM }).klien), false);
+  await assert.rejects(K.wajibGantiSandi(klienSandi({ galatTabel: { code: 'XX000', message: 'rusak' } }).klien));
+});
+
+test('daftarWajibSandi: daftar id akun; null bila belum dipasang', async () => {
+  assert.deepEqual(await K.daftarWajibSandi(klienSandi({ baris: [{ akun_id: 's1' }] }).klien), ['s1']);
+  assert.equal(await K.daftarWajibSandi(klienSandi({ galatTabel: BELUM }).klien), null);
+});
+
+test('gantiSandiSendiri: lewat fungsi database bila 07 terpasang', async () => {
+  const c = klienSandi();
+  await K.gantiSandiSendiri(c.klien, 'lama-1234', 'baru-5678');
+  assert.deepEqual(c.rpc, [['ki_ganti_sandi', { p_lama: 'lama-1234', p_baru: 'baru-5678' }]]);
+  assert.equal(c.ubah, 0);
+});
+
+test('gantiSandiSendiri: galat fungsi diberi pesan yang jelas, tanpa jalan lain', async () => {
+  for (const [code, pola] of [['28P01', /sekarang salah/], ['23514', /berbeda/], ['XX000', /belum berhasil/]]) {
+    const c = klienSandi({ galatRpc: { code, message: 'x' } });
+    await assert.rejects(K.gantiSandiSendiri(c.klien, 'lama-1234', 'baru-5678'), (e) => e.untukPengguna && pola.test(e.message));
+    assert.equal(c.ubah, 0);
+  }
+});
+
+test('gantiSandiSendiri: sebelum 07 dipasang tetap memakai cara lama', async () => {
+  const c = klienSandi({ galatRpc: { code: 'PGRST202', message: 'x' } });
+  await K.gantiSandiSendiri(c.klien, 'lama-1234', 'baru-5678');
+  assert.equal(c.masuk, 1);
+  assert.equal(c.ubah, 1);
+});

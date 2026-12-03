@@ -2739,3 +2739,6 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
   .panel .kp .tabel-bungkus { max-height: none; overflow: visible; box-shadow: none; }
   .panel .kp .tabel-bungkus .tabel th, .panel .kp .tabel-bungkus .tabel td { position: static; white-space: normal; max-width: none; min-width: 0; font-size: 9pt; padding: 3px 5px; box-shadow: none; }
 }
+
+/* Menu yang ditahan selagi siswa wajib mengganti sandi awal */
+.panel .rel__item.rel__item--terkunci { opacity: .45; pointer-events: none; }

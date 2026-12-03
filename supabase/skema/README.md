@@ -108,6 +108,12 @@ Data hanya terbaca oleh siswa pemiliknya, wali kelas tahun ajaran aktif, dan adm
 Jalankan `06-ki-akun.sql` setelah `05`, lalu `tests/uji-ki-akun.sql` (hasil benar: `UJI-KI-AKUN SELESAI: 0 FAIL`).
 Sebelum dipasang, siswa tetap bisa menyimpan data, tetapi persetujuan belum tercatat dan admin belum bisa menambah siswa.
 
+### Wajib ganti sandi awal (`07-ki-sandi.sql`)
+
+Jalankan `07-ki-sandi.sql` setelah `06`, lalu `tests/uji-ki-sandi.sql` (hasil benar: `UJI-KI-SANDI SELESAI: 0 FAIL`).
+Saat pertama dipasang semua akun siswa ditandai wajib ganti, termasuk yang sudah pernah mengganti.
+Bila `04-fungsi.sql` dijalankan ulang, jalankan `07` lagi.
+
 ### Mengimpor kelas XI (peserta KI)
 
     python supabase/skema/impor/buat_templat_ki.py "C:\lokasi\kelas-xi.xlsx"

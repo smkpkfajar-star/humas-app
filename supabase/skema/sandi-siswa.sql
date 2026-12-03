@@ -32,6 +32,11 @@ begin
      set encrypted_password = extensions.crypt(v_sandi, extensions.gen_salt('bf')), updated_at = now()
    where id = any (v_id);
 
+  -- Sandi bersama wajib diganti siswa saat masuk (bila 07-ki-sandi.sql terpasang).
+  if to_regclass('public.ki_wajib_sandi') is not null then
+    execute 'insert into public.ki_wajib_sandi (akun_id) select unnest($1) on conflict (akun_id) do update set sejak = now()' using v_id;
+  end if;
+
   -- Keluarkan sesi yang masih terbuka.
   delete from auth.sessions where user_id = any (v_id);
 

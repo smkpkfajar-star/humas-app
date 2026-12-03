@@ -15,14 +15,14 @@ const PESERTA = [
   { murid_id: 'm2', nis: '12', nama: 'Budi', kelas: 'XI RPL 2', lengkap: false }
 ];
 
-async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null, daftar = PESERTA, galat = null } = {}) {
+async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null, daftar = PESERTA, galat = null, wajib = null } = {}) {
   const galatJs = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => galatJs.push(e.message));
   vc.on('error', (...a) => galatJs.push(a.map(String).join(' ')));
   const dom = new JSDOM(baca(file), { url: 'https://situs.uji/' + file.replace(/^src\//, '').replace('index.html', ''), runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window;
-  const catatan = { setuju: 0, akunBaru: [], urutan: [], upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
+  const catatan = { gantiDb: [], setuju: 0, akunBaru: [], urutan: [], upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
   const klien = {
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'ani.contoh@humas.local' } } } }),
@@ -31,6 +31,11 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
     },
     rpc: async (fn, arg) => {
       if (galat) return { data: null, error: galat };
+      if (fn === 'ki_ganti_sandi') {
+        if (!wajib) return { data: null, error: { code: 'PGRST202' } };
+        catatan.gantiDb.push(arg);
+        return { data: null, error: arg.p_lama === 'lama-1234' ? null : { code: '28P01' } };
+      }
       if (fn === 'ki_setujui') { catatan.setuju++; catatan.urutan.push('setuju'); return { data: null, error: null }; }
       if (fn === 'ki_tambah_siswa' || fn === 'app_akun_buat') { catatan.akunBaru.push([fn, arg]); return arg.p_pengguna === 'sudah.ada' ? { data: null, error: { code: '23505' } } : { data: 'baru', error: null }; }
       if (fn === 'app_akun_ganti_sandi') { catatan.sandi.push(arg); return { data: null, error: null }; }
@@ -49,6 +54,11 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
         if (q.aksi === 'delete') { catatan.hapus.push(q.id); return { data: [{}], error: null }; }
         if (q.aksi === 'upsert') return { data: null, error: null };
         if (q.aksi === 'update') { catatan.wali.push([q.id, q.isi.wali_id]); return { data: [{ id: q.id }], error: null }; }
+        if (tabel === 'ki_wajib_sandi') {
+          if (!wajib) return { data: null, error: { code: 'PGRST205' } };
+          const baris = wajib.map((id) => ({ akun_id: id }));
+          return { data: q.id ? (baris.find((x) => x.akun_id === q.id) || null) : baris, error: null };
+        }
         if (tabel === 'ki_persetujuan') return { data: [{ murid_id: 'm1', disetujui_pada: '2026-12-03T03:00:00Z' }], error: null };
         if (tabel === 'kelas' && /^nama, wali_id/.test(q.kolom || '')) return { data: [{ nama: 'XI RPL 1', wali_id: 'g1' }], error: null };
         if (tabel === 'akun' && q.id === 'guru' && /nomor_induk/.test(q.kolom || '')) return { data: [{ id: 'g1', nama: 'Bu Guru', nomor_induk: 'bu.guru' }, { id: 'g2', nama: 'Pak Baru', nomor_induk: 'pak.baru' }], error: null };
@@ -178,6 +188,58 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   cek('admin di halaman siswa dialihkan ke berandanya', await tunggu(() => r.catatan.pindah === '/KI/admin/'), r.catatan.pindah);
 
   /* ---- guru / admin ---- */
+  /* ---- wajib ganti sandi awal ---- */
+  {
+    r = await buka('src/KI/siswa/index.html', SISWA, { wajib: ['u1'] });
+    const g = (id) => r.d.getElementById(id);
+    await tunggu(() => !g('form-data').hidden);
+    cek('wajib: siswa bersandi awal langsung diarahkan ke Ganti Sandi', tampil(r.d) === 'sandi' && !g('wajib-sandi').hidden && /sandi sendiri/i.test(g('wajib-sandi').textContent), tampil(r.d));
+    await menu(r, 'data');
+    cek('wajib: menu lain tidak bisa dibuka', tampil(r.d) === 'sandi' && g('judul').textContent === 'Ganti Sandi' && r.d.querySelectorAll('.rel__item[aria-disabled="true"]').length === 3, tampil(r.d));
+    const ganti = async (a, b) => { isi(r.w, 's-lama', a); isi(r.w, 's-baru', b); isi(r.w, 's-ulang', b); g('form-sandi').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(40); };
+    await ganti('salah-1234', 'baru-5678');
+    cek('wajib: sandi sekarang salah, tetap terkunci', /sekarang salah/.test(g('s-galat').textContent) && tampil(r.d) === 'sandi' && !g('wajib-sandi').hidden);
+    await ganti('lama-1234', 'baru-5678');
+    cek('wajib: diganti lewat fungsi database', r.catatan.gantiDb.at(-1).p_baru === 'baru-5678' && r.catatan.ubahSandi.length === 0);
+    cek('wajib: setelah berhasil menu terbuka dan pindah ke Beranda', await tunggu(() => tampil(r.d) === 'beranda') && g('wajib-sandi').hidden && r.d.querySelectorAll('.rel__item[aria-disabled]').length === 0, tampil(r.d));
+    await menu(r, 'data');
+    cek('wajib: Data Diri bisa dibuka lagi', tampil(r.d) === 'data');
+    cek('wajib: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
+
+    r = await buka('src/KI/siswa/index.html', SISWA, { wajib: [] });
+    await tunggu(() => !r.d.getElementById('form-data').hidden);
+    cek('wajib: siswa yang sudah ganti sandi tidak diganggu', tampil(r.d) === 'beranda' && r.d.getElementById('wajib-sandi').hidden);
+
+    r = await buka('src/KI/siswa/index.html', SISWA, { wajib: ['u1'], peserta: false });
+    await tunggu(() => !r.d.getElementById('pesan').hidden);
+    cek('wajib: berlaku juga untuk siswa yang bukan peserta', tampil(r.d) === 'sandi' && !r.d.getElementById('wajib-sandi').hidden);
+
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', wajib: ['s2'] });
+    const a = (id) => r.d.getElementById(id);
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    const baris = () => [...r.d.querySelectorAll('#akun-tabel tbody tr')].map((tr) => tr.children[0].textContent + '=' + tr.children[3].textContent).join(',');
+    cek('admin: terlihat siapa yang belum ganti sandi', baris() === 'Budi=Belum diganti,Ani=Sudah diganti', baris());
+    cek('admin: jumlah yang belum ganti sandi', /1 dari 2/.test(a('akun-sandi-ket').textContent) && !a('akun-sandi-blok').hidden, a('akun-sandi-ket').textContent);
+    isi(r.w, 'akun-sandi', 'belum');
+    cek('admin: saring yang belum ganti', baris() === 'Budi=Belum diganti', baris());
+    isi(r.w, 'akun-sandi', 'sudah');
+    cek('admin: saring yang sudah ganti', baris() === 'Ani=Sudah diganti', baris());
+    isi(r.w, 'akun-sandi', '');
+    isi(r.w, 'pdf-sandi', 'awal-1234');
+    a('pdf-tombol').click();
+    const sel = [...r.d.querySelectorAll('#cetak-akun tbody tr')].map((tr) => tr.children[1].textContent + '=' + tr.children[3].textContent).join(',');
+    cek('pdf: yang sudah ganti sandi tidak dicantumi sandi awal', sel === 'Budi=awal-1234,Ani=sudah diganti', sel);
+    r.w.dispatchEvent(new r.w.Event('afterprint'));
+    await menu(r, 'akun');
+    [...r.d.querySelectorAll('#akun-tabel tbody tr')][1].querySelector('button').click();
+    [...r.d.querySelectorAll('#akun-tabel button')].find((b) => b.textContent === 'Ya, ganti').click();
+    await tunggu(() => !a('akun-hasil').hidden);
+    cek('admin: sandi yang direset admin kembali wajib diganti', baris() === 'Budi=Belum diganti,Ani=Belum diganti', baris());
+    isi(r.w, 'akun-jenis', 'guru');
+    cek('admin: status sandi hanya untuk siswa', a('akun-sandi-blok').hidden && !/Sandi/.test([...r.d.querySelectorAll('#akun-tabel th')].map((x) => x.textContent).join()));
+    cek('admin: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
+  }
+
   r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru' });
   await tunggu(() => r.d.querySelectorAll('#tabel tbody tr').length === 2);
   cek('wali: dua baris dari fungsi database', r.d.querySelectorAll('#tabel tbody tr').length === 2);

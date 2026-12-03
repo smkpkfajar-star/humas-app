@@ -199,6 +199,14 @@
     var s = await klien.auth.getSession();
     var sesi = s && s.data && s.data.session;
     if (!sesi) throw galatPengguna('Sesi berakhir. Silakan keluar lalu masuk lagi.');
+    var db = await klien.rpc('ki_ganti_sandi', { p_lama: lama, p_baru: baru });
+    if (!db.error) return;
+    if (!belumDipasang(db.error)) {
+      if (db.error.code === '28P01') throw galatPengguna('Sandi sekarang salah.');
+      if (db.error.code === '23514') throw galatPengguna('Sandi baru harus berbeda dari sandi sekarang dan minimal 8 karakter.');
+      throw galatPengguna('Sandi belum berhasil diganti. Periksa koneksi lalu coba lagi.');
+    }
+    /* sebelum 07-ki-sandi.sql dipasang */
     var cek = await klien.auth.signInWithPassword({ email: sesi.user.email, password: lama });
     if (cek.error) {
       if (cek.error.status === 400 || /invalid/i.test(cek.error.message)) throw galatPengguna('Sandi sekarang salah.');
@@ -206,6 +214,22 @@
     }
     var r = await klien.auth.updateUser({ password: baru });
     if (r.error) throw galatPengguna('Sandi belum berhasil diganti. Coba sandi lain, atau ulangi beberapa saat lagi.');
+  }
+
+  /* ---- wajib ganti sandi awal (07-ki-sandi.sql) ---- */
+  /** true bila sandi akun yang sedang masuk masih sandi awal. */
+  async function wajibGantiSandi(klien) {
+    var s = await klien.auth.getSession();
+    var uid = s && s.data && s.data.session && s.data.session.user.id;
+    var r = await klien.from('ki_wajib_sandi').select('akun_id').eq('akun_id', uid).maybeSingle();
+    if (belumDipasang(r.error)) return false;
+    return !!hasil(r);
+  }
+  /** Id akun siswa yang belum mengganti sandi; null bila belum dipasang. */
+  async function daftarWajibSandi(klien) {
+    var r = await klien.from('ki_wajib_sandi').select('akun_id');
+    if (belumDipasang(r.error)) return null;
+    return (hasil(r) || []).map(function (x) { return x.akun_id; });
   }
 
   /* ---- persetujuan (06-ki-akun.sql) ---- */
@@ -273,7 +297,7 @@
     TANPA_KELAS: TANPA_KELAS, gabungWali: gabungWali, akunGuru: akunGuru, gabungKelas: gabungKelas, saringAkun: saringAkun,
     catatPersetujuan: catatPersetujuan, daftarPersetujuan: daftarPersetujuan, waktuTampil: waktuTampil,
     saranPengguna: saranPengguna, validasiAkun: validasiAkun, tambahAkun: tambahAkun, pesanGalatAkun: pesanGalatAkun,
-    kelompokAkun: kelompokAkun, barisData: barisData,
+    wajibGantiSandi: wajibGantiSandi, daftarWajibSandi: daftarWajibSandi, kelompokAkun: kelompokAkun, barisData: barisData,
     beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
     saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat

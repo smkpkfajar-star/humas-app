@@ -160,6 +160,7 @@
       BIDANG_SANDI.forEach(function (k) { $('s-' + k).value = ''; });
       $('s-ok').textContent = 'Sandi berhasil diganti. Pakai sandi baru saat masuk berikutnya.';
       $('s-ok').hidden = false;
+      if (!$('wajib-sandi').hidden) bukaKunci();
     }).catch(function (err) {
       $('s-galat').textContent = K.pesanGalat(err);
       $('s-galat').hidden = false;
@@ -169,11 +170,28 @@
     });
   }
 
+  /* ---------- sandi awal wajib diganti sebelum menu lain terbuka ---------- */
+  function kunciSandi() {
+    $('wajib-sandi').hidden = false;
+    P.kunci('sandi');
+  }
+  function bukaKunci() {
+    $('s-ok').textContent = 'Sandi berhasil diganti. Membuka Beranda…';
+    setTimeout(function () {
+      $('wajib-sandi').hidden = true;
+      P.kunci(null);
+      root.location.hash = '#beranda';
+      if (root.scrollTo) root.scrollTo(0, 0);
+      $('s-ok').hidden = true;
+    }, JEDA_BERHASIL);
+  }
+
   async function mulai() {
     try {
       var saya = await root.KIAuth.profil();
       if (!saya) { pesan('Sesi berakhir. Silakan keluar lalu masuk lagi.'); return; }
       if (saya.peran !== 'siswa') { pindah(K.beranda(saya.peran)); return; }
+      if (await K.wajibGantiSandi(root.KIAuth.klien())) kunciSandi();
       var h = await K.muatSaya(root.KIAuth.klien());
       if (!h.peserta) { pesan('Anda belum terdaftar sebagai peserta Kunjungan Industri tahun ajaran ini. Hubungi wali kelas atau Humas.'); return; }
       murid = h.murid;

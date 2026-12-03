@@ -32,6 +32,10 @@ const INVENTARIS = {
   '06-ki-akun.sql': {
     tabel: ['ki_persetujuan'],
     fungsi: ['ki_setujui', 'ki_tambah_siswa']
+  },
+  '07-ki-sandi.sql': {
+    tabel: ['ki_wajib_sandi'],
+    fungsi: ['ki_tandai_wajib_sandi', 'ki_ganti_sandi']
   }
 };
 
@@ -684,4 +688,37 @@ test('uji-ki-akun: transaksi dibatalkan, ringkasan, tanpa commit, tanpa CASE di 
   assert.doesNotMatch(mentah, /\bcommit\s*;/i);
   assert.deepEqual(ifBerCaseTanpaKurung(mentah), []);
   assert.deepEqual(ifBerCaseTanpaKurung(baca('06-ki-akun.sql')), []);
+});
+
+// ---- Wajib ganti sandi awal (07-ki-sandi.sql) ----
+test('07: penanda hanya dibaca; hilang hanya lewat ganti sandi yang diperiksa server', () => {
+  const s = bersih(baca('07-ki-sandi.sql'));
+  assert.match(s, /grant select on public\.ki_wajib_sandi to authenticated;/i);
+  assert.doesNotMatch(s, /grant [^;]*\b(insert|update|delete)\b[^;]*on public\.ki_wajib_sandi/i);
+  assert.match(s, /to_regclass\('public\.ki_wajib_sandi'\) is null/i, 'dijalankan ulang tidak menandai ulang');
+  const f = (n) => s.match(new RegExp('create or replace function public\\.' + n + '\\([\\s\\S]*?\\$\\$[\\s\\S]*?\\$\\$', 'i'))[0];
+  const g = f('ki_ganti_sandi');
+  assert.match(g, /app_peran\(\) is distinct from 'siswa'/i);
+  assert.match(g, /errcode = '28P01'/i);
+  assert.match(g, /extensions\.crypt\(p_baru, v_sidik\) = v_sidik/i, 'sandi baru harus berbeda');
+  assert.match(g, /delete from public\.ki_wajib_sandi where akun_id = auth\.uid\(\)/i);
+  assert.match(f('app_akun_ganti_sandi'), /app_peran\(\) is distinct from 'admin'/i);
+  assert.match(f('app_akun_ganti_sandi'), /insert into public\.ki_wajib_sandi/i);
+  assert.match(s, /after insert on public\.akun/i);
+});
+
+test('sandi-siswa.sql: akun yang direset ditandai wajib ganti bila 07 terpasang', () => {
+  const sql = fs.readFileSync(path.join(DIR, 'sandi-siswa.sql'), 'utf8');
+  assert.match(sql, /to_regclass\('public\.ki_wajib_sandi'\) is not null/);
+  assert.match(sql, /insert into public\.ki_wajib_sandi/);
+});
+
+test('uji-ki-sandi: transaksi dibatalkan, ringkasan, tanpa commit, tanpa CASE di syarat if', () => {
+  const mentah = baca('tests/uji-ki-sandi.sql');
+  const s = bersih(mentah).trim();
+  assert.match(s, /^begin\s*;/i);
+  assert.match(s, /raise\s+exception\s+'UJI-KI-SANDI[\s\S]*?\$\$\s*;\s*rollback\s*;$/i);
+  assert.doesNotMatch(mentah, /\bcommit\s*;/i);
+  assert.deepEqual(ifBerCaseTanpaKurung(mentah), []);
+  assert.deepEqual(ifBerCaseTanpaKurung(baca('07-ki-sandi.sql')), []);
 });

@@ -186,9 +186,16 @@
                             <select class="field__input field__input--polos" id="akun-kelas"><option value="">Semua kelas</option></select>
                         </div>
                     </div>
+                    <div id="akun-sandi-blok" hidden>
+                        <div class="field kp__saring">
+                            <label class="field__label" for="akun-sandi">Status sandi</label>
+                            <select class="field__input field__input--polos" id="akun-sandi"><option value="">Semua</option><option value="belum">Belum diganti</option><option value="sudah">Sudah diganti</option></select>
+                        </div>
+                        <p class="section-note" id="akun-sandi-ket" role="status"></p>
+                    </div>
                     <div class="kp__kartu-grafik" id="pdf-blok">
                         <h3 class="kp__sub">PDF akun siswa per kelas</h3>
-                        <p class="section-note">Mengikuti pilihan Kelas di atas; tiap kelas satu halaman. Di jendela cetak, pilih <strong>Simpan sebagai PDF</strong>. Berkasnya memuat sandi: bagikan hanya ke wali kelas atau siswa kelas itu.</p>
+                        <p class="section-note">Mengikuti pilihan Kelas di atas; tiap kelas satu halaman. Siswa yang sudah mengganti sandi ditulis "sudah diganti". Di jendela cetak, pilih <strong>Simpan sebagai PDF</strong>. Berkasnya memuat sandi: bagikan hanya ke wali kelas atau siswa kelas itu.</p>
                         <div class="field kp__saring">
                             <label class="field__label" for="pdf-sandi">Sandi awal yang dicantumkan</label>
                             <input class="field__input field__input--polos" id="pdf-sandi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="72" aria-describedby="pdf-galat">

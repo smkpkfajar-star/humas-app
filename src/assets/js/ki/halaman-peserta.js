@@ -260,7 +260,7 @@
     var badan = el('tbody');
     g.akun.forEach(function (a, i) {
       var r = el('tr');
-      [i + 1, a.nama, a.nomor_induk, sandi].forEach(function (v) { r.appendChild(el('td', null, String(v))); });
+      [i + 1, a.nama, a.nomor_induk, adaWajib && !a.wajib ? 'sudah diganti' : sandi].forEach(function (v) { r.appendChild(el('td', null, String(v))); });
       badan.appendChild(r);
     });
     t.appendChild(badan);
@@ -289,17 +289,31 @@
     root.print();
   }
 
+  var adaWajib = false; /* true bila 07-ki-sandi.sql terpasang */
+
+  function tampilStatusSandi() {
+    var tampil = adaWajib && $('akun-jenis').value === 'siswa';
+    $('akun-sandi-blok').hidden = !tampil;
+    if (!tampil) return;
+    var belum = akunPer.siswa.filter(function (a) { return a.wajib; }).length;
+    $('akun-sandi-ket').textContent = belum ? belum + ' dari ' + akunPer.siswa.length + ' siswa belum mengganti sandi awal.' : 'Semua siswa sudah mengganti sandi awal.';
+  }
+
   function tampilJenis() {
     $('pdf-blok').hidden = $('akun-jenis').value !== 'siswa';
     akun = akunPer[$('akun-jenis').value];
     isiKelasAkun();
+    tampilStatusSandi();
     gambarAkun();
   }
 
   function gambarAkun() {
     var cocok = K.saringAkun(akun, { kata: $('akun-cari').value, kelas: $('akun-kelas').value });
-    var judulKelas = $('akun-jenis').value === 'guru' ? 'Wali kelas' : 'Kelas';
-    tabel('akun-tabel', ['Nama', judulKelas, 'Nama pengguna', 'Aksi'], cocok.map(function (a) {
+    var guru = $('akun-jenis').value === 'guru', status = adaWajib && !guru;
+    var saringSandi = status ? $('akun-sandi').value : '';
+    if (saringSandi) cocok = cocok.filter(function (a) { return a.wajib === (saringSandi === 'belum'); });
+    var judul = ['Nama', guru ? 'Wali kelas' : 'Kelas', 'Nama pengguna'].concat(status ? ['Sandi'] : [], ['Aksi']);
+    tabel('akun-tabel', judul, cocok.map(function (a) {
       var wadah = el('span');
       var ganti = tombol('Ganti sandi', 'tombol--kecil', function () {
         var ya = tombol('Ya, ganti', 'tombol--kecil tombol--utama', function () {
@@ -308,6 +322,7 @@
           K.gantiSandi(root.KIAuth.klien(), a.id, sandi).then(function () {
             $('akun-hasil').textContent = 'Sandi baru ' + a.nama + ' — nama pengguna: ' + a.nomor_induk + ', sandi: ' + sandi + '. Catat sekarang; tidak ditampilkan lagi.';
             $('akun-hasil').hidden = false;
+            if (status) { a.wajib = true; tampilStatusSandi(); }
             gambarAkun();
           }).catch(function (err) {
             $('akun-hasil').textContent = K.pesanGalat(err);
@@ -319,7 +334,7 @@
       });
       ganti.setAttribute('aria-label', 'Ganti sandi ' + a.nama);
       wadah.appendChild(ganti);
-      return [a.nama, a.kelas || '—', a.nomor_induk, wadah];
+      return [a.nama, a.kelas || '—', a.nomor_induk].concat(status ? [a.wajib ? 'Belum diganti' : 'Sudah diganti'] : [], [wadah]);
     }));
   }
 
@@ -377,7 +392,9 @@
 
   async function muatAkun() {
     var klien = root.KIAuth.klien();
-    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien)]);
+    var dua = await Promise.all([K.akunSiswa(klien), K.akunGuru(klien), K.daftarWajibSandi(klien)]);
+    adaWajib = !!dua[2];
+    dua[0].forEach(function (a) { a.wajib = adaWajib && dua[2].indexOf(a.id) !== -1; });
     akunPer = { siswa: dua[0], guru: dua[1] };
     tampilJenis();
   }
@@ -528,6 +545,7 @@
     root.addEventListener('afterprint', bersihkanCetak);
     root.addEventListener('hashchange', bersihkanCetak);
   }
+  if ($('akun-sandi')) $('akun-sandi').addEventListener('change', gambarAkun);
   if ($('akun-cari')) $('akun-cari').addEventListener('input', gambarAkun);
   if ($('akun-kelas')) ['input', 'change'].forEach(function (n) { $('akun-kelas').addEventListener(n, gambarAkun); });
   if ($('salin')) $('salin').addEventListener('click', salin);

@@ -214,6 +214,13 @@
     nav.addEventListener('click', function () { buka(false); lebar(false); });
   }
 
+  var terkunci = null, segarkan = null;
+  /** Menahan panel pada satu menu (null = bebas lagi). */
+  function kunci(id) {
+    terkunci = id || null;
+    if (segarkan) segarkan();
+  }
+
   /** Memasang kerangka lalu menampilkan satu bagian [data-menu] sesuai #hash; menu pertama bila tidak dikenal.
       o: { nama, keluar } */
   function pasang(peran, o) {
@@ -222,20 +229,25 @@
     function tampil() {
       var h = String(root.location.hash || '').replace('#', '');
       if (!menu.some(function (m) { return m.id === h; })) h = menu[0] && menu[0].id;
+      if (terkunci) h = terkunci;
       Array.prototype.forEach.call(document.querySelectorAll('[data-menu]'), function (s) { s.hidden = s.getAttribute('data-menu') !== h; });
       Array.prototype.forEach.call(document.querySelectorAll('.rel__item'), function (a) {
         var aktif = a.getAttribute('href') === '#' + h;
         a.classList.toggle('rel__item--aktif', aktif);
+        var tertutup = !!terkunci && a.getAttribute('href') !== '#' + terkunci;
+        a.classList.toggle('rel__item--terkunci', tertutup);
+        if (tertutup) a.setAttribute('aria-disabled', 'true'); else a.removeAttribute('aria-disabled');
         if (aktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
       menu.forEach(function (m) { if (m.id === h) document.getElementById('judul').textContent = m.label; });
     }
     root.addEventListener('hashchange', tampil);
+    segarkan = tampil;
     tampil();
   }
 
   return {
     IKON: IKON, hitungKesehatan: hitungKesehatan, menuUntuk: menuUntuk, ringkas: ringkas, punyaCatatan: punyaCatatan, catatanKesehatan: catatanKesehatan,
-    kaosPerKelas: kaosPerKelas, pesanPengingat: pesanPengingat, sandiAcak: sandiAcak, pasang: pasang
+    kaosPerKelas: kaosPerKelas, pesanPengingat: pesanPengingat, sandiAcak: sandiAcak, pasang: pasang, kunci: kunci
   };
 });
