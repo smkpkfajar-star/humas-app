@@ -238,7 +238,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     r.w.dispatchEvent(new r.w.Event('afterprint'));
     await menu(r, 'akun');
     [...r.d.querySelectorAll('#akun-tabel tbody tr')][1].querySelector('button').click();
-    [...r.d.querySelectorAll('#akun-tabel button')].find((b) => b.textContent === 'Ya, ganti').click();
+    for (const t of ['Ganti sandi', 'Ya, ganti']) [...r.d.querySelectorAll('dialog.kp-ubah button')].find((b) => b.textContent === t).click();
     await tunggu(() => !a('akun-hasil').hidden);
     cek('admin: sandi yang direset admin kembali wajib diganti', baris() === 'Budi=Belum diganti,Ani=Belum diganti', baris());
     isi(r.w, 'akun-jenis', 'guru');
@@ -348,7 +348,9 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
 
     r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin' });
     await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
-    cek('kelola: sebelum SQL 09 tombol Ubah tidak ditampilkan', ![...r.d.querySelectorAll('#akun-tabel button')].some((b) => b.textContent === 'Ubah') && r.d.getElementById('akun-status-blok').hidden);
+    r.d.querySelector('#akun-tabel tbody button').click();
+    const lama = r.d.querySelector('dialog.kp-ubah').textContent;
+    cek('kelola: sebelum SQL 09 Ubah tetap ada; ganti sandi bisa, sisanya dijelaskan', r.d.getElementById('akun-status-blok').hidden && /Ganti sandi/.test(lama) && /belum bisa diubah/.test(lama) && !r.d.getElementById('u-nama') && !/Simpan|Nonaktifkan/.test(lama), lama);
   }
 
   r = await buka('src/KI/guru/index.html', GURU, { peran: 'guru' });
@@ -464,11 +466,18 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   isi(r.w, 'akun-jenis', 'siswa');
   isi(r.w, 'akun-cari', 'budi');
   cek('admin: cari akun siswa', r.d.querySelectorAll('#akun-tabel tbody tr').length === 1);
+  cek('akun: tiap baris hanya punya satu tombol, yaitu Ubah', [...r.d.querySelectorAll('#akun-tabel tbody tr')].every((tr) => tr.querySelectorAll('button').length === 1 && tr.querySelector('button').textContent === 'Ubah'), r.d.getElementById('akun-tabel').textContent);
   r.d.querySelector('#akun-tabel tbody button').click();
-  cek('admin: ganti sandi meminta konfirmasi dulu', r.catatan.sandi.length === 0 && /Ya, ganti/.test(r.d.getElementById('akun-tabel').textContent));
-  [...r.d.querySelectorAll('#akun-tabel button')].find((b) => b.textContent === 'Ya, ganti').click();
+  const jendela = () => r.d.querySelector('dialog.kp-ubah');
+  const pencet = (t) => [...jendela().querySelectorAll('button')].find((b) => b.textContent === t).click();
+  pencet('Ganti sandi');
+  cek('admin: ganti sandi meminta konfirmasi dulu', r.catatan.sandi.length === 0 && /Ya, ganti/.test(jendela().textContent));
+  pencet('Ya, ganti');
   await tunggu(() => !r.d.getElementById('akun-hasil').hidden);
   cek('admin: sandi baru dikirim untuk akun itu dan ditampilkan', r.catatan.sandi.length === 1 && r.catatan.sandi[0].p_id === 's2' && r.catatan.sandi[0].p_sandi.length === 10 && r.d.getElementById('akun-hasil').textContent.includes(r.catatan.sandi[0].p_sandi) && /budi\.contoh/.test(r.d.getElementById('akun-hasil').textContent));
+  cek('admin: sandi baru juga tampil di dalam jendela yang masih terbuka', !!jendela() && jendela().textContent.includes(r.catatan.sandi[0].p_sandi));
+  cek('admin: jendela siswa menjelaskan mengapa tidak ada hak admin', /Akun siswa tidak bisa diberi hak admin/.test(jendela().textContent));
+  pencet('Tutup');
   isi(r.w, 'akun-cari', '');
   {
     isi(r.w, 'akun-jenis', 'admin');
@@ -583,7 +592,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
     const g = (id) => r.d.getElementById(id);
     const baris = () => [...r.d.querySelectorAll('#akun-tabel tbody tr')].map((tr) => tr.children[0].textContent).join(',');
-    const ubahBaris = (nama) => [...r.d.querySelectorAll('#akun-tabel tbody tr')].find((tr) => tr.children[0].textContent.startsWith(nama)).querySelectorAll('button')[1].click();
+    const ubahBaris = (nama) => [...r.d.querySelectorAll('#akun-tabel tbody tr')].find((tr) => tr.children[0].textContent.startsWith(nama)).querySelector('button').click();
     const dlg = () => r.d.querySelector('dialog[open]');
     const tekan = (t) => { const b = [...dlg().querySelectorAll('button')].find((x) => x.textContent === t); if (!b) throw new Error('tombol ' + t + ': ' + dlg().textContent); b.click(); };
     isi(r.w, 'akun-jenis', 'guru');
@@ -609,8 +618,16 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     ubahBaris('Admin Satu');
     cek('akses: akun admin hanya bisa diubah statusnya', !g('u-nama') && /Nonaktifkan akun/.test(dlg().textContent) && !/Simpan/.test(dlg().textContent) && !/akses admin/i.test(dlg().textContent), dlg().textContent);
     tekan('Tutup');
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: [], akses: ['u1'] });
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
     cek('akses: admin biasa tidak melihat tautan pindah panel', !/Panel Guru/.test(r.d.querySelector('.rel').textContent));
     cek('akses: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: [], akses: [] });
+    await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
+    isi(r.w, 'akun-jenis', 'guru');
+    r.d.querySelector('#akun-tabel tbody button').click();
+    const isiJ = r.d.querySelector('dialog[open]').textContent;
+    cek('akun: satu jendela memuat nama, sandi, status, dan hak akses guru', !!r.d.getElementById('u-nama') && ['Ganti sandi', 'Nonaktifkan akun', 'Beri akses admin', 'Simpan'].every((t) => isiJ.includes(t)), isiJ);
 
     r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: [], akses: ['u1'], rangkap: true });
     await tunggu(() => !r.d.getElementById('isi').hidden);

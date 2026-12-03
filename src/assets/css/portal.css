@@ -2748,7 +2748,6 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
 /* Unduh sesuai saringan pada menu Peserta KI */
 .kp__ekspor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 @media screen and (max-width: 640px) { .kp .kp__ekspor > .tombol { flex: 1 1 auto; min-height: 46px; } .kp__ekspor > .section-note { flex: 1 1 100%; } }
-.kp-ubah .dlg__kaki .dlg__kiri { flex: 1 1 100%; margin: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); } /* tombol status dan akses di baris sendiri */
 
 /* Saringan status pada menu Akun berdampingan agar tabel cepat terlihat */
 .kp .kp__saring-baris { width: 100%; justify-self: stretch; }
@@ -2757,11 +2756,6 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
 .kp__saring-baris > * { flex: 0 1 260px; min-width: 0; }
 .kp .kp__saring-baris .kp__saring { width: 100%; }
 @media screen and (max-width: 640px) { .kp__saring-baris > * { flex-basis: 100%; } }
-/* Kolom Aksi tabel akun: cukup lebar untuk dua tombol berdampingan, bertumpuk bila layar sempit. */
-@media screen and (min-width: 641px) {
-  .kp .tabel-bungkus .tabel#akun-tabel td.tabel__aksi-kolom { min-width: 200px; width: 200px; }
-}
-@media screen and (min-width: 641px) and (max-width: 1200px) {
-  .kp .tabel-bungkus .tabel#akun-tabel td.tabel__aksi-kolom { min-width: 128px; width: 128px; }
-}
-@media screen and (min-width: 641px) { .kp #akun-tabel td.tabel__aksi-kolom span { justify-content: center; } }
+/* Jendela Ubah akun: tiap pengaturan dalam bagian berjudul */
+.kp-ubah .kp-seksi { display: grid; gap: var(--sp-2); justify-items: start; padding-top: var(--sp-3); border-top: 1px solid var(--border); }
+.kp-ubah .kp-seksi > .kp__sub, .kp-ubah .kp-seksi > p { margin: 0; justify-self: stretch; }
