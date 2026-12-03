@@ -73,7 +73,7 @@ test('hitungKesehatan: jumlah siswa berdata lengkap yang punya catatan, per jeni
     { lengkap: true, riwayat_penyakit: 'tidak ada', alergi_makanan: 'Udang', obat_khusus: '-' },
     { lengkap: false, riwayat_penyakit: 'x' }
   ];
-  assert.deepEqual(P.hitungKesehatan(d), [['Riwayat penyakit', 1], ['Alergi makanan', 1], ['Obat khusus', 1]]);
+  assert.deepEqual(P.hitungKesehatan(d), [['Riwayat penyakit', 1], ['Alergi', 1], ['Obat khusus', 1]]);
 });
 
 test('menu admin: akun mencakup siswa dan guru', () => {

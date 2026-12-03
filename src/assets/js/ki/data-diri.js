@@ -16,7 +16,7 @@
     { k: 'no_wa', label: 'Nomor WA', jenis: 'nomor' },
     { k: 'ukuran_kaos', label: 'Ukuran kaos', jenis: 'ukuran' },
     { k: 'riwayat_penyakit', label: 'Riwayat penyakit', jenis: 'teks', maks: 500, kesehatan: true },
-    { k: 'alergi_makanan', label: 'Alergi makanan', jenis: 'teks', maks: 500, kesehatan: true },
+    { k: 'alergi_makanan', label: 'Alergi', jenis: 'teks', maks: 500, kesehatan: true },
     { k: 'obat_khusus', label: 'Obat khusus', jenis: 'teks', maks: 500, kesehatan: true },
     { k: 'nama_ortu', label: 'Nama orang tua/wali', jenis: 'teks', maks: 120 },
     { k: 'wa_ortu', label: 'Nomor WA orang tua/wali', jenis: 'nomor' }

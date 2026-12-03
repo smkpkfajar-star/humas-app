@@ -14,7 +14,7 @@ test('susun: satu bagian per kelas, urut kelas, nomor mulai dari 1', () => {
 
 test('susun: seluruh isian siswa ada di baris, yang kosong ditulis strip', () => {
   const h = P.susun([A, B], { persetujuan: true });
-  assert.deepStrictEqual(h.kepala, ['No', 'Nama', 'Nomor WA', 'Orang tua/wali', 'WA orang tua', 'Kaos', 'Riwayat penyakit', 'Alergi makanan', 'Obat khusus', 'Data diri', 'Persetujuan']);
+  assert.deepStrictEqual(h.kepala, ['No', 'Nama', 'Nomor WA', 'Orang tua/wali', 'WA orang tua', 'Kaos', 'Riwayat penyakit', 'Alergi', 'Obat khusus', 'Data diri', 'Persetujuan']);
   const ani = h.bagian[1].baris[0];
   assert.strictEqual(ani[1], 'Ani\nNIS 11');
   assert.strictEqual(ani[3], 'Bu Ani');
@@ -40,4 +40,14 @@ test('susun: karakter di luar huruf PDF diganti agar tidak rusak', () => {
 test('namaBerkas menyebut kelas bila dipilih', () => {
   assert.strictEqual(P.namaBerkas('', '2026-12-03'), 'KI-data-peserta-2026-12-03.pdf');
   assert.strictEqual(P.namaBerkas('XI RPL 1', '2026-12-03'), 'KI-data-peserta-xi-rpl-1-2026-12-03.pdf');
+});
+
+test('alergi bersifat umum: tidak disebut alergi makanan di mana pun yang dilihat pengguna', () => {
+  const fsx = require('node:fs'), path = require('node:path');
+  const akar = path.resolve(__dirname, '../..');
+  const berkas = ['src/KI/siswa/index.html', 'src/KI/guru/index.html', 'src/KI/admin/index.html', 'src/assets/js/ki/data-diri.js', 'src/assets/js/ki/panel.js', 'src/assets/js/ki/halaman-peserta.js', 'src/assets/js/ki/pdf.js'];
+  for (const b of berkas) assert.doesNotMatch(fsx.readFileSync(path.join(akar, b), 'utf8'), /alergi makanan/i, b);
+  const form = fsx.readFileSync(path.join(akar, 'src/KI/siswa/index.html'), 'utf8');
+  assert.match(form, /for="f-alergi_makanan">Alergi</);
+  assert.match(form, /id="f-alergi_makanan"[^>]*placeholder="[^"]*udara dingin/);
 });

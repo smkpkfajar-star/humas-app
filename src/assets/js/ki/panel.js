@@ -74,7 +74,7 @@
 
   /** Jumlah siswa (data lengkap) yang punya catatan, per jenis isian kesehatan. */
   function hitungKesehatan(daftar) {
-    return [['riwayat_penyakit', 'Riwayat penyakit'], ['alergi_makanan', 'Alergi makanan'], ['obat_khusus', 'Obat khusus']].map(function (x) {
+    return [['riwayat_penyakit', 'Riwayat penyakit'], ['alergi_makanan', 'Alergi'], ['obat_khusus', 'Obat khusus']].map(function (x) {
       return [x[1], (daftar || []).filter(function (b) { return b.lengkap && punyaCatatan(b[x[0]]); }).length];
     });
   }

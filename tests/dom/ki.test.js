@@ -393,7 +393,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     const batang = (id) => [...g(id).querySelectorAll('.kp__batang')].map((b) => b.firstElementChild.textContent + '=' + b.lastElementChild.textContent).join(',');
     await tunggu(() => g('r-kelas').options.length > 1);
     cek('grafik: ukuran kaos', batang('g-kaos') === 'S=0,M=0,L=1,XL=0,XXL=0,XXXL=0', batang('g-kaos'));
-    cek('grafik: catatan kesehatan per jenis', batang('g-sehat') === 'Riwayat penyakit=1,Alergi makanan=1,Obat khusus=0', batang('g-sehat'));
+    cek('grafik: catatan kesehatan per jenis', batang('g-sehat') === 'Riwayat penyakit=1,Alergi=1,Obat khusus=0', batang('g-sehat'));
     cek('grafik: persetujuan', !g('g-setuju-blok').hidden && batang('g-setuju') === 'Setuju=1,Belum=1', batang('g-setuju'));
     isi(r.w, 'r-kelas', 'XI RPL 2');
     cek('saring: ringkasan mengikuti kelas yang dipilih', /Siswa1/.test(g('angka').textContent.replace(/\s/g, '')) && batang('g-kaos') === 'S=0,M=0,L=0,XL=0,XXL=0,XXXL=0' && batang('grafik') === 'XI RPL 2=0/1', batang('grafik') + ' | ' + g('angka').textContent);
@@ -479,7 +479,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   cek('admin: unduhan CSV dibuat', !!r.catatan.unduh && /^ki-data-peserta-\d{4}-\d{2}-\d{2}\.csv$/.test(r.catatan.nama), r.catatan.nama);
   {
     const kolom = [...r.d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
-    cek('admin: tabel peserta menampilkan data lengkap', kolom === 'Nama|Kelas|Data diri|Nomor WA|Nama orang tua/wali|Nomor WA orang tua/wali|Ukuran kaos|Riwayat penyakit|Alergi makanan|Obat khusus|Persetujuan|Aksi', kolom);
+    cek('admin: tabel peserta menampilkan data lengkap', kolom === 'Nama|Kelas|Data diri|Nomor WA|Nama orang tua/wali|Nomor WA orang tua/wali|Ukuran kaos|Riwayat penyakit|Alergi|Obat khusus|Persetujuan|Aksi', kolom);
     const sel = (i) => [...r.d.querySelectorAll('#tabel tbody tr')[i].children].map((x) => x.textContent);
     cek('admin: nomor orang tua dan kesehatan terbaca di baris', sel(0)[4] === 'Bu Ani' && sel(0)[5].replace(/\D/g, '') === '081298765432' && sel(0)[7] === 'asma', sel(0).join('|'));
     cek('admin: data yang belum diisi ditulis strip', sel(1).slice(3, 10).every((x) => x === '—'), sel(1).join('|'));

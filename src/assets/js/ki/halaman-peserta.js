@@ -202,7 +202,7 @@
 
   function gambarSehat() {
     var sehat = P.catatanKesehatan(menurutKelas('sehat-kelas'));
-    tabel('sehat', ['Nama', 'Kelas', 'Riwayat penyakit', 'Alergi makanan', 'Obat khusus', 'WA orang tua'],
+    tabel('sehat', ['Nama', 'Kelas', 'Riwayat penyakit', 'Alergi', 'Obat khusus', 'WA orang tua'],
       sehat.map(function (b) { return [b.nama, b.kelas, b.riwayat_penyakit, b.alergi_makanan, b.obat_khusus, K.nomorTampil(b.wa_ortu)]; }));
     $('sehat-kosong').hidden = sehat.length > 0;
   }
@@ -554,7 +554,7 @@
     var lembar = [
       { nama: 'Data Peserta', baris: K.barisData(pilihan) },
       { nama: 'Ukuran Kaos', baris: [kaos.judul].concat(kaos.baris) },
-      { nama: 'Catatan Kesehatan', baris: [['Nama', 'Kelas', 'Riwayat penyakit', 'Alergi makanan', 'Obat khusus', 'WA orang tua']].concat(
+      { nama: 'Catatan Kesehatan', baris: [['Nama', 'Kelas', 'Riwayat penyakit', 'Alergi', 'Obat khusus', 'WA orang tua']].concat(
         sehat.map(function (b) { return [b.nama, b.kelas, b.riwayat_penyakit, b.alergi_makanan, b.obat_khusus, K.nomorTampil(b.wa_ortu)]; })) }
     ];
     simpanBerkas(root.KIExcel.buat(lembar), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx');

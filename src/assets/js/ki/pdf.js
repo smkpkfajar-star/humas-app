@@ -23,7 +23,7 @@
   /** o: { persetujuan: true bila catatan persetujuan tersedia } */
   function susun(daftar, o) {
     var setuju = !!(o && o.persetujuan);
-    var kepala = ['No', 'Nama', 'Nomor WA', 'Orang tua/wali', 'WA orang tua', 'Kaos', 'Riwayat penyakit', 'Alergi makanan', 'Obat khusus', 'Data diri'].concat(setuju ? ['Persetujuan'] : []);
+    var kepala = ['No', 'Nama', 'Nomor WA', 'Orang tua/wali', 'WA orang tua', 'Kaos', 'Riwayat penyakit', 'Alergi', 'Obat khusus', 'Data diri'].concat(setuju ? ['Persetujuan'] : []);
     var per = {}, nama = [];
     (daftar || []).forEach(function (b) {
       var k = aman(b.kelas) || '(tanpa kelas)';
