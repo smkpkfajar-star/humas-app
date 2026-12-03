@@ -138,7 +138,8 @@
     };
   }
 
-  function tabel(id, judul, baris, ringkas) {
+  /** beku: kolom terakhir (tombol aksi) menempel di tepi kanan, jadi tidak terdorong keluar layar yang sempit. */
+  function tabel(id, judul, baris, ringkas, beku) {
     var t = $(id);
     t.textContent = '';
     var kep = el('thead'), tr = el('tr');
@@ -156,6 +157,7 @@
       badan.appendChild(r);
     });
     t.appendChild(badan);
+    if (beku) Array.prototype.forEach.call(t.querySelectorAll('tr'), function (r) { r.lastElementChild.classList.add('tabel__aksi-kolom'); });
     if (ringkas) t.classList.add('tabel--ringkas'); else jadikanKartu(t);
   }
 
@@ -372,7 +374,7 @@
       }
       var tanda = (a.rangkap ? (jenis === 'admin' ? ' (guru merangkap)' : ' (+ admin)') : '') + (a.nonaktif ? ' (nonaktif)' : '');
       return [a.nama + tanda].concat(kolomKelas ? [a.kelas || '—'] : [], [a.nomor_induk], status ? [a.wajib ? 'Belum diganti' : 'Sudah diganti'] : [], [wadah]);
-    }));
+    }), false, true);
   }
 
   /* ---------- admin: betulkan nama, pindah kelas, nonaktifkan (09-ki-kelola.sql) ---------- */

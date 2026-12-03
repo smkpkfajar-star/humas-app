@@ -328,20 +328,6 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('rel-buka')) buka(false); });
     nav.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) buka(false); });
 
-    /* Menu melebar saat disorot / difokus keyboard, dan LANGSUNG menciut setelah satu menu diklik
-       (tanpa menunggu kursor keluar); baru bisa melebar lagi setelah kursor meninggalkan menu. */
-    function lebar(ya) { rel.classList.toggle('rel--buka', !!ya); }
-    rel.addEventListener('mouseenter', function () { lebar(true); });
-    rel.addEventListener('mouseleave', function () { lebar(false); });
-    rel.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches(':focus-visible')) lebar(true); });
-    rel.addEventListener('focusout', function () { setTimeout(function () { if (!rel.contains(document.activeElement)) lebar(false); }, 0); });
-    rel.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('a')) {
-        lebar(false);
-        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      }
-    });
-
     panel.appendChild(latar);
 
     tandaiAktif();

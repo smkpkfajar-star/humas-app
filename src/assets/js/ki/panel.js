@@ -135,10 +135,9 @@
     var main = document.querySelector('main');
     var atas = document.querySelector('header.top');
     if (atas) atas.hidden = true;
-    document.body.classList.add('panel-aktif', 'panel-ki');
+    document.body.classList.add('panel-aktif');
 
-    /* nama menu selalu tampil di layar lebar: ikon saja membingungkan pengguna */
-    var rel = el('aside', 'rel rel--buka');
+    var rel = el('aside', 'rel');
     rel.id = 'rel';
     rel.setAttribute('aria-label', 'Menu utama');
     var merek = el('a', 'rel__merek');

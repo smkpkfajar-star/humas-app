@@ -632,13 +632,17 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: [], akses: [] });
     await tunggu(() => r.d.querySelectorAll('#akun-tabel tbody tr').length === 2);
     const rel = r.d.querySelector('.rel');
-    const tetap = () => rel.classList.contains('rel--buka') && r.d.body.classList.contains('panel-ki');
+    const awal = rel.className;
+    const tetap = () => rel.className === awal && [...rel.querySelectorAll('.rel__item .rel__label')].every((x) => x.textContent.trim());
+    rel.dispatchEvent(new r.w.Event('mouseenter'));
     cek('menu: nama menu tampil terus sejak awal', tetap());
     rel.dispatchEvent(new r.w.Event('mouseleave'));
     r.d.querySelector('.rel__item[href="#akun"]').click();
     await tunda(40);
     cek('menu: tidak menciut setelah diklik atau kursor pergi', tetap());
     const urut = (a, b) => !!(r.d.getElementById(a).compareDocumentPosition(r.d.getElementById(b)) & r.w.Node.DOCUMENT_POSITION_FOLLOWING);
+    cek('akun: kolom Aksi dibekukan agar tombol Ubah tidak terdorong keluar layar', !!r.d.querySelector('#akun-tabel thead th:last-child.tabel__aksi-kolom') && [...r.d.querySelectorAll('#akun-tabel tbody tr')].every((tr) => tr.lastElementChild.classList.contains('tabel__aksi-kolom') && /Ubah/.test(tr.lastElementChild.textContent)));
+    cek('akun: tabel lain tidak ikut dibekukan', !r.d.querySelector('#rekap .tabel__aksi-kolom'));
     cek('akun: tabel berada di atas kotak PDF sandi', urut('akun-tabel', 'pdf-blok'));
     cek('akun: pesan sandi baru tetap tepat di atas tabel', urut('akun-hasil', 'akun-tabel'));
   }

@@ -85,3 +85,11 @@ test('cetak: aturan cetak rekap PKL yang menyembunyikan semua isi dibatalkan unt
   assert.match(css, /\.panel \.kp, \.panel \.kp \* \{ visibility: visible; \}/, 'kartu siswa dan daftar kelas');
   assert.match(css, /#cetak-akun, body\.mode-cetak-akun #cetak-akun \* \{ visibility: visible; \}/, 'lembar akun');
 });
+
+test('menu samping (KI dan PKL): lebar tetap dengan nama menu, tidak lagi diringkas menjadi ikon', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../../src/assets/css/portal.css'), 'utf8');
+  assert.doesNotMatch(css, /\.rel:not\(\.rel--buka\)/);
+  assert.doesNotMatch(css, /panel-ki/);
+  assert.match(css, /body\.panel-aktif \.panel \{ --rel-w: 256px; grid-template-columns: 256px minmax\(0, 1fr\);/);
+  for (const f of ['ki/panel.js', 'pkl/kepala.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../../src/assets/js', f), 'utf8'), /rel--buka|panel-ki/, f);
+});

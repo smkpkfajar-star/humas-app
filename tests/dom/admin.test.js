@@ -363,7 +363,15 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   const rr = [...d.querySelectorAll('#tabel tbody tr')].map((r) => r.textContent.replace(/\s+/g, ' ')).join(' || ');
   cek('Riwayat: ringkasan perubahan terbaca (nama pembimbing, bukan id)', /Pembimbing: Pak Budi → Sumirah/.test(rr), rr.slice(0, 200));
 
-  cek('menu samping berupa rel ikon yang melebar saat disorot: tidak ada tombol kecilkan, semua ikon menu berbeda', !d.querySelector('.rel__tepi') && !d.body.classList.contains('rel-mini') && (() => { const p = [...d.querySelectorAll('#rel .rel__item svg path')].map((x) => x.getAttribute('d')); return p.length > 0 && new Set(p).size === p.length; })());
+  {
+    const rel = d.querySelector('#rel');
+    const awal = rel.className;
+    rel.dispatchEvent(new w.Event('mouseenter'));
+    const disorot = rel.className;
+    rel.dispatchEvent(new w.Event('mouseleave'));
+    const ikonMenu = [...d.querySelectorAll('#rel .rel__item svg path')].map((x) => x.getAttribute('d'));
+    cek('menu samping tetap: sorotan kursor tidak mengubah lebarnya, tiap menu bernama, ikon berbeda', awal === 'rel' && disorot === awal && rel.className === awal && !d.querySelector('.rel__tepi') && [...d.querySelectorAll('#rel .rel__item .rel__label')].every((x) => x.textContent.trim()) && ikonMenu.length > 0 && new Set(ikonMenu).size === ikonMenu.length, awal + ' / ' + disorot);
+  }
   cek('tidak ada galat JavaScript selama seluruh skenario admin', galat.length === 0, galat.join(' || '));
   console.log(hasil.join('\n'));
   console.log('Lolos: ' + hasil.filter((x) => x.startsWith('LOLOS')).length + ' / ' + hasil.length);
