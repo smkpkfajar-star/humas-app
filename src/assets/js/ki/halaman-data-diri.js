@@ -117,7 +117,8 @@
     tombol.disabled = true;
     tombol.textContent = 'Menyimpan…';
     var popup = popupProses();
-    Promise.resolve().then(function () { return K.simpan(root.KIAuth.klien(), murid.id, h.nilai); }).then(function () {
+    Promise.resolve().then(function () { return K.catatPersetujuan(root.KIAuth.klien()); })
+      .then(function () { return K.simpan(root.KIAuth.klien(), murid.id, h.nilai); }).then(function () {
       K.KOLOM.forEach(function (f) { $('f-' + f.k).value = h.nilai[f.k]; });
       $('status').textContent = 'Lengkap · tersimpan';
       tersimpan = h.nilai;

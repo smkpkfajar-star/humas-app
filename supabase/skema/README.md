@@ -103,6 +103,11 @@ Untuk Lembar Kontrol PKL (Excel) yang sekarang, bukan empat lembar di atas:
 Jalankan `05-ki.sql` setelah `01`-`04`, lalu `tests/uji-ki.sql` (hasil benar: `UJI-KI SELESAI: 0 FAIL`).
 Data hanya terbaca oleh siswa pemiliknya, wali kelas tahun ajaran aktif, dan admin.
 
+### Persetujuan data dan tambah akun (`06-ki-akun.sql`)
+
+Jalankan `06-ki-akun.sql` setelah `05`, lalu `tests/uji-ki-akun.sql` (hasil benar: `UJI-KI-AKUN SELESAI: 0 FAIL`).
+Sebelum dipasang, siswa tetap bisa menyimpan data, tetapi persetujuan belum tercatat dan admin belum bisa menambah siswa.
+
 ### Mengimpor kelas XI (peserta KI)
 
     python supabase/skema/impor/buat_templat_ki.py "C:\lokasi\kelas-xi.xlsx"

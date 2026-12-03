@@ -7,7 +7,7 @@
   var P = root.KIPanel;
   var $ = function (id) { return document.getElementById(id); };
   var pindah = root.KIPindah || function (url) { root.location.replace(url); };
-  var daftar = [], akun = [], admin = false;
+  var daftar = [], akun = [], admin = false, adaPersetujuan = false;
   var PERAN_HALAMAN = document.querySelector('main').getAttribute('data-peran');
 
   function el(tag, kelas, teks) {
@@ -48,7 +48,7 @@
     var isi = el('dl', 'dlg__rincian');
     [['Kelas', b.kelas], ['NIS', b.nis]].concat(K.KOLOM.map(function (f) {
       return [f.label, f.jenis === 'nomor' ? K.nomorTampil(b[f.k]) : b[f.k]];
-    })).forEach(function (x) {
+    }), adaPersetujuan ? [['Persetujuan data', K.waktuTampil(b.disetujui_pada) || 'Belum tercatat']] : []).forEach(function (x) {
       isi.appendChild(el('dt', null, x[0]));
       isi.appendChild(el('dd', null, x[1] || '—'));
     });
@@ -84,7 +84,7 @@
     var t = $('tabel');
     t.textContent = '';
     var kep = el('thead'), tr = el('tr');
-    ['Nama', 'Kelas', 'Data diri', 'Aksi'].forEach(function (j) { var th = el('th', null, j); th.scope = 'col'; tr.appendChild(th); });
+    ['Nama', 'Kelas', 'Data diri'].concat(adaPersetujuan ? ['Persetujuan'] : [], ['Aksi']).forEach(function (j) { var th = el('th', null, j); th.scope = 'col'; tr.appendChild(th); });
     kep.appendChild(tr);
     t.appendChild(kep);
     var badan = el('tbody');
@@ -95,6 +95,7 @@
       var st = el('td');
       st.appendChild(el('span', 'lencana lencana--' + (b.lengkap ? 'ok' : 'warn'), b.lengkap ? 'Lengkap' : 'Belum lengkap'));
       r.appendChild(st);
+      if (adaPersetujuan) r.appendChild(el('td', null, K.waktuTampil(b.disetujui_pada) || 'Belum'));
       var aksi = el('td');
       var lihat = tombol('Lihat', 'tombol--kecil', function () { rincian(b); });
       lihat.setAttribute('aria-label', 'Lihat data ' + b.nama);
@@ -224,6 +225,62 @@
     }));
   }
 
+  /* ---------- admin: tambah akun ---------- */
+  var BIDANG_AKUN = ['peran', 'nama', 'pengguna', 'kelas', 'sandi'];
+  var penggunaDiketik = false;
+
+  function isiKelasTambah(kelas) {
+    var s = $('tambah-kelas'), lama = s.value;
+    var pilihan = function (nilai, teks) { var o = el('option', null, teks); o.value = nilai; s.appendChild(o); };
+    s.textContent = '';
+    pilihan('', '— pilih kelas —');
+    kelas.forEach(function (k) { pilihan(k.id, k.nama); });
+    s.value = lama;
+    if (s.selectedIndex < 0) s.value = '';
+  }
+
+  function aturPeran() { $('tambah-kelas').closest('.field').hidden = $('tambah-peran').value !== 'siswa'; }
+
+  function tambahAkun(ev) {
+    ev.preventDefault();
+    var isian = {};
+    BIDANG_AKUN.forEach(function (k) { isian[k] = $('tambah-' + k).value; });
+    var h = K.validasiAkun(isian);
+    BIDANG_AKUN.forEach(function (k) {
+      $('et-' + k).textContent = h.galat[k] || '';
+      $('et-' + k).hidden = !h.galat[k];
+      $('tambah-' + k).setAttribute('aria-invalid', h.galat[k] ? 'true' : 'false');
+    });
+    $('tambah-galat').hidden = true;
+    $('tambah-ok').hidden = true;
+    if (!h.ok) { $('tambah-' + Object.keys(h.galat)[0]).focus(); return; }
+    var tombolKirim = $('tambah-kirim');
+    tombolKirim.disabled = true;
+    tombolKirim.textContent = 'Menambahkan…';
+    var n = h.nilai;
+    K.tambahAkun(root.KIAuth.klien(), n).then(function () {
+      ['nama', 'pengguna', 'sandi'].forEach(function (k) { $('tambah-' + k).value = ''; });
+      penggunaDiketik = false;
+      $('tambah-ok').textContent = 'Akun ' + (n.peran === 'siswa' ? 'siswa ' : 'guru ') + n.nama + ' dibuat. Nama pengguna: ' + n.pengguna + '.';
+      $('tambah-ok').hidden = false;
+      return Promise.all([muat(), muatWali(), muatAkun()]).catch(function () {
+        $('tambah-ok').textContent += ' Muat ulang halaman untuk melihat daftar terbaru.';
+      });
+    }).catch(function (err) {
+      $('tambah-galat').textContent = K.pesanGalatAkun(err);
+      $('tambah-galat').hidden = false;
+    }).then(function () {
+      tombolKirim.disabled = false;
+      tombolKirim.textContent = 'Tambah akun';
+    });
+  }
+
+  async function muatAkun() {
+    akun = await K.akunSiswa(root.KIAuth.klien());
+    isiKelasAkun();
+    gambarAkun();
+  }
+
   function salin() {
     var kotak = $('pesan-teks');
     var selesai = function () { $('belum-ket').textContent = 'Pesan disalin.'; };
@@ -256,6 +313,11 @@
 
   async function muat() {
     daftar = await K.daftarPeserta(root.KIAuth.klien());
+    var setuju = await K.daftarPersetujuan(root.KIAuth.klien());
+    adaPersetujuan = !!setuju;
+    var kapan = {};
+    (setuju || []).forEach(function (x) { kapan[x.murid_id] = x.disetujui_pada; });
+    daftar.forEach(function (b) { b.disetujui_pada = kapan[b.murid_id] || null; });
     isiKelas();
     $('isi').hidden = false;
     gambar();
@@ -298,6 +360,7 @@
     });
     t.appendChild(badan);
     jadikanKartu(t);
+    isiKelasTambah(kelas);
     if (!kelas.length) $('wali-ket').textContent = 'Belum ada kelas KI di tahun ajaran aktif.';
   }
 
@@ -310,9 +373,7 @@
       await muat();
       if (admin) {
         await muatWali();
-        akun = await K.akunSiswa(root.KIAuth.klien());
-        isiKelasAkun();
-        gambarAkun();
+        await muatAkun();
       }
     } catch (e) {
       $('ringkas').textContent = '';
@@ -326,6 +387,12 @@
   });
   P.pasang(PERAN_HALAMAN, { nama: ((root.AUTH && root.AUTH.sesi()) || {}).nama, keluar: function () { if (root.AUTH) root.AUTH.keluar(); } });
   if ($('unduh')) $('unduh').addEventListener('click', unduh);
+  if ($('form-akun')) {
+    $('form-akun').addEventListener('submit', tambahAkun);
+    $('tambah-peran').addEventListener('change', aturPeran);
+    $('tambah-nama').addEventListener('input', function () { if (!penggunaDiketik) $('tambah-pengguna').value = K.saranPengguna($('tambah-nama').value); });
+    $('tambah-pengguna').addEventListener('input', function () { penggunaDiketik = !!$('tambah-pengguna').value; });
+  }
   if ($('akun-cari')) $('akun-cari').addEventListener('input', gambarAkun);
   if ($('akun-kelas')) ['input', 'change'].forEach(function (n) { $('akun-kelas').addEventListener(n, gambarAkun); });
   if ($('salin')) $('salin').addEventListener('click', salin);

@@ -118,7 +118,40 @@
                 </section>
                 <section class="kp__bagian" data-menu="akun" aria-labelledby="h-akun" hidden>
                     <h2 class="sr-only" id="h-akun">Akun Siswa</h2>
-                    <p class="section-note">Untuk siswa yang lupa sandi. Sandi baru hanya ditampilkan sekali.</p>
+                    <details class="kp__tambah">
+                        <summary class="tombol tombol--utama">Tambah akun</summary>
+                        <form class="ki-form" id="form-akun" novalidate>
+                        <div class="field">
+                            <label class="field__label" for="tambah-peran">Jenis akun</label>
+                            <select class="field__input field__input--polos" id="tambah-peran" aria-describedby="et-peran"><option value="siswa">Siswa</option><option value="guru">Guru</option></select>
+                            <p class="field__error" id="et-peran" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="tambah-nama">Nama lengkap</label>
+                            <input class="field__input field__input--polos" id="tambah-nama" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="et-nama" maxlength="120">
+                            <p class="field__error" id="et-nama" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="tambah-pengguna">Nama pengguna (untuk masuk)</label>
+                            <input class="field__input field__input--polos" id="tambah-pengguna" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="et-pengguna" maxlength="41">
+                            <p class="field__error" id="et-pengguna" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="tambah-kelas">Kelas</label>
+                            <select class="field__input field__input--polos" id="tambah-kelas" aria-describedby="et-kelas"><option value="">— pilih kelas —</option></select>
+                            <p class="field__error" id="et-kelas" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="tambah-sandi">Sandi awal (minimal 8 karakter)</label>
+                            <input class="field__input field__input--polos" id="tambah-sandi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="et-sandi" maxlength="72">
+                            <p class="field__error" id="et-sandi" hidden></p>
+                        </div>
+                        <p class="form-error" id="tambah-galat" role="alert" hidden></p>
+                            <button type="submit" class="tombol tombol--utama" id="tambah-kirim">Tambah akun</button>
+                        </form>
+                        <p class="notice" id="tambah-ok" role="status" hidden></p>
+                    </details>
+                    <p class="section-note">Daftar akun siswa. Untuk yang lupa sandi, tekan Ganti sandi; sandi baru hanya ditampilkan sekali.</p>
                     <div class="saring saring--admin">
                         <div class="field">
                             <label class="field__label" for="akun-cari">Cari nama atau nama pengguna</label>

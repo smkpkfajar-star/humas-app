@@ -2696,3 +2696,10 @@ dialog.kp-setuju::backdrop { background: rgba(10, 10, 10, .45); }
 dialog.kp-setuju p { margin: 0; line-height: 1.55; font-size: .9375rem; }
 .kp-setuju__aksi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
 body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
+
+/* Panel KI admin: lipatan tambah akun */
+.kp__tambah { justify-self: stretch; display: grid; gap: 14px; }
+.kp__tambah > summary { display: inline-flex; align-items: center; width: fit-content; list-style: none; cursor: pointer; margin-bottom: 14px; }
+.kp__tambah > summary::-webkit-details-marker { display: none; }
+.kp__tambah .ki-form { max-width: 560px; }
+@media screen and (max-width: 640px) { .kp__tambah > summary { width: 100%; justify-content: center; min-height: 46px !important; } }

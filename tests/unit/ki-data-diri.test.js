@@ -171,3 +171,51 @@ test('saringAkun: menurut kelas, tanpa kelas, dan kata cari', () => {
   assert.deepEqual(nama({ kata: 'tsm' }), ['Zaki']);
   assert.equal(nama({}).length, 4);
 });
+
+test('saranPengguna: dari nama menjadi huruf kecil bertitik', () => {
+  assert.equal(K.saranPengguna('  Ahmad  Nur-Hidayat '), 'ahmad.nur.hidayat');
+  assert.equal(K.saranPengguna("M. Rizqi Ma'ruf"), 'm.rizqi.maruf');
+  assert.equal(K.saranPengguna('Désy Ratna'), 'desy.ratna');
+  assert.ok(K.saranPengguna('a'.repeat(80)).length <= 41);
+  assert.equal(K.saranPengguna(''), '');
+});
+
+const akunSah = { peran: 'siswa', nama: 'Ani Contoh', pengguna: 'Ani.Contoh', kelas: 'k1', sandi: 'awal-1234' };
+test('validasiAkun: siswa wajib berkelas, guru tidak; peran admin ditolak', () => {
+  const h = K.validasiAkun(akunSah);
+  assert.equal(h.ok, true);
+  assert.equal(h.nilai.pengguna, 'ani.contoh');
+  assert.ok(K.validasiAkun(Object.assign({}, akunSah, { kelas: '' })).galat.kelas);
+  assert.equal(K.validasiAkun(Object.assign({}, akunSah, { peran: 'guru', kelas: '' })).ok, true);
+  assert.ok(K.validasiAkun(Object.assign({}, akunSah, { peran: 'admin' })).galat.peran);
+  assert.deepEqual(Object.keys(K.validasiAkun({ peran: 'siswa', nama: ' ', pengguna: 'a b', sandi: 'pendek' }).galat).sort(), ['kelas', 'nama', 'pengguna', 'sandi']);
+});
+
+test('tambahAkun: siswa lewat ki_tambah_siswa, guru lewat app_akun_buat', async () => {
+  const panggilan = [];
+  const klien = { rpc: async (f, a) => { panggilan.push([f, a]); return { data: 'id', error: null }; } };
+  await K.tambahAkun(klien, K.validasiAkun(akunSah).nilai);
+  await K.tambahAkun(klien, K.validasiAkun(Object.assign({}, akunSah, { peran: 'guru' })).nilai);
+  assert.deepEqual(panggilan[0], ['ki_tambah_siswa', { p_nama: 'Ani Contoh', p_pengguna: 'ani.contoh', p_sandi: 'awal-1234', p_kelas: 'k1' }]);
+  assert.deepEqual(panggilan[1], ['app_akun_buat', { p_nomor_induk: 'ani.contoh', p_nama: 'Ani Contoh', p_peran: 'guru', p_sandi: 'awal-1234' }]);
+  assert.match(K.pesanGalatAkun({ code: '23505' }), /sudah dipakai/);
+});
+
+test('catatPersetujuan: diam bila belum dipasang, selain itu galat diteruskan', async () => {
+  const klien = (error) => ({ rpc: async () => ({ data: null, error }) });
+  await K.catatPersetujuan(klien(null));
+  await K.catatPersetujuan(klien({ code: 'PGRST202' }));
+  await assert.rejects(() => K.catatPersetujuan(klien({ code: '42501' })));
+});
+
+test('daftarPersetujuan: null bila tabel belum ada', async () => {
+  const klien = (r) => ({ from: () => ({ select: async () => r }) });
+  assert.equal(await K.daftarPersetujuan(klien({ data: null, error: { code: 'PGRST205' } })), null);
+  assert.deepEqual(await K.daftarPersetujuan(klien({ data: [{ murid_id: '1' }], error: null })), [{ murid_id: '1' }]);
+});
+
+test('csv: kolom waktu setuju di akhir', () => {
+  const baris = K.csv([{ nama: 'Ani', disetujui_pada: '2026-12-03T03:00:00Z' }]).split('\r\n');
+  assert.match(baris[0], /"Setuju pada"$/);
+  assert.match(baris[1], /2026/);
+});

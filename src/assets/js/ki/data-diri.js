@@ -84,11 +84,11 @@
   }
 
   function csv(daftar) {
-    var judul = ['Kelas', 'NIS', 'Nama', 'Status'].concat(KOLOM.map(function (f) { return f.label; }));
+    var judul = ['Kelas', 'NIS', 'Nama', 'Status'].concat(KOLOM.map(function (f) { return f.label; }), ['Setuju pada']);
     var baris = (daftar || []).map(function (b) {
       return [b.kelas, b.nis, b.nama, b.lengkap ? 'Lengkap' : 'Belum lengkap'].concat(KOLOM.map(function (f) {
         return f.jenis === 'nomor' ? nomorTampil(b[f.k]) : b[f.k];
-      }));
+      }), [waktuTampil(b.disetujui_pada)]);
     });
     return [judul].concat(baris).map(function (r) { return r.map(selCsv).join(','); }).join('\r\n');
   }
@@ -180,6 +180,49 @@
     if (r.error) throw galatPengguna('Sandi belum berhasil diganti. Coba sandi lain, atau ulangi beberapa saat lagi.');
   }
 
+  /* ---- persetujuan (06-ki-akun.sql) ---- */
+  function belumDipasang(e) { return !!e && ['PGRST202', 'PGRST205', '42P01', '42883'].indexOf(e.code) !== -1; }
+  /** Dicatat dengan jam server. Selama SQL 06 belum dipasang, penyimpanan data tetap berjalan. */
+  async function catatPersetujuan(klien) {
+    var r = await klien.rpc('ki_setujui');
+    if (r.error && !belumDipasang(r.error)) throw r.error;
+  }
+  /** [{ murid_id, disetujui_pada }]; null bila pencatatan belum dipasang. */
+  async function daftarPersetujuan(klien) {
+    var r = await klien.from('ki_persetujuan').select('murid_id, disetujui_pada');
+    if (belumDipasang(r.error)) return null;
+    return hasil(r) || [];
+  }
+  function waktuTampil(v) {
+    return v ? new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  }
+
+  /* ---- admin menambah akun ---- */
+  var POLA_PENGGUNA = /^[a-z0-9][a-z0-9._-]{1,40}$/;
+  function saranPengguna(nama) {
+    return isi(nama).normalize('NFD').replace(/[\u0300-\u036f'’`]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '.').replace(/^\.+/, '').slice(0, 41).replace(/\.+$/, '');
+  }
+  /** isian: { peran, nama, pengguna, kelas, sandi } -> { ok, galat, nilai } */
+  function validasiAkun(isian) {
+    var x = isian || {}, g = {};
+    var n = { peran: x.peran, nama: isi(x.nama), pengguna: isi(x.pengguna).toLowerCase(), kelas: x.kelas || '', sandi: String(x.sandi || '') };
+    if (n.peran !== 'siswa' && n.peran !== 'guru') g.peran = 'Pilih siswa atau guru.';
+    if (!n.nama) g.nama = 'Nama wajib diisi.';
+    if (!POLA_PENGGUNA.test(n.pengguna)) g.pengguna = 'Nama pengguna 2 sampai 41 karakter: huruf kecil, angka, titik, garis bawah, atau strip.';
+    if (n.peran === 'siswa' && !n.kelas) g.kelas = 'Pilih kelas.';
+    if (n.sandi.length < 8) g.sandi = 'Sandi awal minimal 8 karakter.';
+    return { ok: Object.keys(g).length === 0, galat: g, nilai: n };
+  }
+  async function tambahAkun(klien, n) {
+    if (n.peran === 'siswa') hasil(await klien.rpc('ki_tambah_siswa', { p_nama: n.nama, p_pengguna: n.pengguna, p_sandi: n.sandi, p_kelas: n.kelas }));
+    else hasil(await klien.rpc('app_akun_buat', { p_nomor_induk: n.pengguna, p_nama: n.nama, p_peran: 'guru', p_sandi: n.sandi }));
+  }
+  function pesanGalatAkun(e) {
+    if (e && e.code === '23505') return 'Nama pengguna sudah dipakai. Ganti dengan yang lain.';
+    return pesanGalat(e);
+  }
+
   async function daftarGuru(klien) { return hasil(await klien.from('akun').select('id, nama').eq('peran', 'guru').order('nama')) || []; }
   async function setWali(klien, kelasId, guruId) {
     var baris = hasil(await klien.from('kelas').update({ wali_id: guruId || null }).eq('id', kelasId).select('id'));
@@ -200,6 +243,8 @@
   return {
     validasiSandi: validasiSandi, gantiSandiSendiri: gantiSandiSendiri,
     TANPA_KELAS: TANPA_KELAS, gabungKelas: gabungKelas, saringAkun: saringAkun,
+    catatPersetujuan: catatPersetujuan, daftarPersetujuan: daftarPersetujuan, waktuTampil: waktuTampil,
+    saranPengguna: saranPengguna, validasiAkun: validasiAkun, tambahAkun: tambahAkun, pesanGalatAkun: pesanGalatAkun,
     beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
     saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat

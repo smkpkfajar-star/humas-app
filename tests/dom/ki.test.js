@@ -22,7 +22,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
   vc.on('error', (...a) => galatJs.push(a.map(String).join(' ')));
   const dom = new JSDOM(baca(file), { url: 'https://situs.uji/' + file.replace(/^src\//, '').replace('index.html', ''), runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window;
-  const catatan = { upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
+  const catatan = { setuju: 0, akunBaru: [], urutan: [], upsert: [], hapus: [], wali: [], sandi: [], masuk: [], ubahSandi: [], pindah: '', unduh: null, cetak: 0 };
   const klien = {
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'ani.contoh@humas.local' } } } }),
@@ -31,6 +31,8 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
     },
     rpc: async (fn, arg) => {
       if (galat) return { data: null, error: galat };
+      if (fn === 'ki_setujui') { catatan.setuju++; catatan.urutan.push('setuju'); return { data: null, error: null }; }
+      if (fn === 'ki_tambah_siswa' || fn === 'app_akun_buat') { catatan.akunBaru.push([fn, arg]); return arg.p_pengguna === 'sudah.ada' ? { data: null, error: { code: '23505' } } : { data: 'baru', error: null }; }
       if (fn === 'app_akun_ganti_sandi') { catatan.sandi.push(arg); return { data: null, error: null }; }
       return { data: fn === 'ki_peserta_aktif' ? peserta : daftar, error: null };
     },
@@ -38,7 +40,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
       const q = { aksi: 'select' };
       const b = {};
       b.select = (k) => { if (q.aksi === 'select') q.kolom = k; return b; }; b.eq = (k, v) => { q.id = v; return b; }; b.maybeSingle = () => b;
-      b.upsert = (isi) => { q.aksi = 'upsert'; catatan.upsert.push(isi); return b; };
+      b.upsert = (isi) => { q.aksi = 'upsert'; catatan.urutan.push('simpan'); catatan.upsert.push(isi); return b; };
       b.delete = () => { q.aksi = 'delete'; return b; };
       b.update = (isi) => { q.aksi = 'update'; q.isi = isi; return b; };
       b.order = () => b;
@@ -47,6 +49,7 @@ async function buka(file, skrip, { peran = 'siswa', peserta = true, data = null,
         if (q.aksi === 'delete') { catatan.hapus.push(q.id); return { data: [{}], error: null }; }
         if (q.aksi === 'upsert') return { data: null, error: null };
         if (q.aksi === 'update') { catatan.wali.push([q.id, q.isi.wali_id]); return { data: [{ id: q.id }], error: null }; }
+        if (tabel === 'ki_persetujuan') return { data: [{ murid_id: 'm1', disetujui_pada: '2026-12-03T03:00:00Z' }], error: null };
         if (tabel === 'kelas') return { data: KELAS, error: null };
         if (tabel === 'akun') return { data: q.id === 'siswa' ? SISWA_AKUN : GURU_AKUN, error: null };
         if (tabel === 'keanggotaan_kelas' && /murid\(/.test(q.kolom || '')) return { data: [{ kelas: { nama: 'XI RPL 1' }, murid: { akun_id: 's1' } }, { kelas: { nama: 'XI DKV' }, murid: { akun_id: 's2' } }], error: null };
@@ -97,11 +100,14 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   cek('siswa: sebelum menyimpan muncul pop up persetujuan', !!t && t.hasAttribute('open') && /kelancaran Kunjungan Industri/.test(t.textContent) && [...t.querySelectorAll('button')].map((b) => b.textContent).join(',') === 'Tidak setuju,Setuju' && r.catatan.upsert.length === 0);
   await jawab(r.w, 'Tidak setuju');
   await tunda(40);
+  cek('siswa: tidak setuju tidak dicatat', r.catatan.setuju === 0);
   cek('siswa: tidak setuju berarti tidak disimpan dan isian tetap ada', r.catatan.upsert.length === 0 && !persetujuan(r.w) && !r.d.querySelector('dialog.kp-proses') && /belum disimpan/i.test(r.d.getElementById('galat').textContent) && r.d.getElementById('f-nama_ortu').value === 'Bu Ani' && !r.d.getElementById('simpan').disabled);
   kirim(r.w);
   await jawab(r.w, 'Setuju');
   const popup = () => r.d.querySelector('dialog.kp-proses');
   cek('siswa: saat menyimpan muncul pop up proses', !!popup() && popup().hasAttribute('open') && /Menyimpan/.test(popup().textContent));
+  await tunggu(() => r.catatan.upsert.length === 1);
+  cek('siswa: persetujuan dicatat di database sebelum data disimpan', r.catatan.setuju === 1 && r.catatan.urutan.join(',') === 'setuju,simpan', r.catatan.urutan.join(','));
   cek('siswa: pop up berubah menjadi berhasil', await tunggu(() => !!popup() && /berhasil disimpan/i.test(popup().textContent)));
   cek('siswa: setelah berhasil pop up tertutup dan pindah ke Kartu Saya', await tunggu(() => !popup() && tampil(r.d) === 'kartu'), tampil(r.d));
   cek('siswa: kartu mengajak memeriksa dan memberi jalan untuk mengubah', /Periksa/.test(r.d.querySelector('[data-menu="kartu"]').textContent) && !!r.d.querySelector('[data-menu="kartu"] a[href="#data"]'));
@@ -190,7 +196,9 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   r.d.getElementById('cetak-btn').click();
   cek('wali: Cetak Daftar memuat semua siswa dan memanggil print', r.d.querySelectorAll('#cetak-tabel tbody tr').length === 2 && r.catatan.cetak === 1);
   const label = (id) => [...r.d.querySelectorAll('#' + id + ' tbody tr:first-child td')].map((x) => x.getAttribute('data-label')).join('|');
-  cek('HP: tabel peserta berubah menjadi kartu berlabel', r.d.getElementById('tabel').classList.contains('tabel--kartu') && label('tabel') === 'Nama|Kelas|Data diri|Aksi', label('tabel'));
+  cek('HP: tabel peserta berubah menjadi kartu berlabel', r.d.getElementById('tabel').classList.contains('tabel--kartu') && label('tabel') === 'Nama|Kelas|Data diri|Persetujuan|Aksi', label('tabel'));
+  const sel = [...r.d.querySelectorAll('#tabel tbody tr')].map((tr) => tr.children[3].textContent);
+  cek('persetujuan: terlihat siapa yang sudah setuju dan kapan', /2026/.test(sel[0]) && sel[1] === 'Belum', sel.join('|'));
   cek('HP: tabel kesehatan dan cetak juga berlabel', /^Nama\|Kelas\|Riwayat penyakit/.test(label('sehat')) && /^No\|Nama\|Kelas/.test(label('cetak-tabel')), label('sehat'));
   cek('wali: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
 
@@ -217,6 +225,24 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   isi(r.w, 'akun-kelas', 'XI RPL 1');
   cek('admin: akun disaring menurut kelas', baris().join(',') === 'Ani/XI RPL 1', baris().join(','));
   isi(r.w, 'akun-kelas', '');
+  const f = (id) => r.d.getElementById(id);
+  const tambah = async (o) => { for (const k of Object.keys(o)) isi(r.w, 'tambah-' + k, o[k]); f('form-akun').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(60); };
+  await tunggu(() => f('tambah-kelas').options.length > 1);
+  cek('admin: formulir tambah akun hanya siswa atau guru, kelas hanya kelas KI', [...f('tambah-peran').options].map((o) => o.value).join(',') === 'siswa,guru' && [...f('tambah-kelas').options].map((o) => o.textContent).join(',') === '— pilih kelas —,XI RPL 1');
+  isi(r.w, 'tambah-nama', 'Cici Contoh');
+  cek('admin: nama pengguna disarankan dari nama', f('tambah-pengguna').value === 'cici.contoh');
+  await tambah({ sandi: 'pendek' });
+  cek('admin: isian akun salah tidak dikirim', r.catatan.akunBaru.length === 0 && !f('et-kelas').hidden && !f('et-sandi').hidden);
+  await tambah({ kelas: 'k1', sandi: 'awal-1234' });
+  cek('admin: akun siswa baru dibuat dengan kelasnya', r.catatan.akunBaru.length === 1 && r.catatan.akunBaru[0][0] === 'ki_tambah_siswa' && r.catatan.akunBaru[0][1].p_kelas === 'k1' && r.catatan.akunBaru[0][1].p_pengguna === 'cici.contoh', JSON.stringify(r.catatan.akunBaru));
+  cek('admin: berhasil dilaporkan dan formulir dikosongkan', /cici\.contoh/.test(f('tambah-ok').textContent) && !f('tambah-ok').hidden && f('tambah-nama').value === '' && f('tambah-sandi').value === '');
+  isi(r.w, 'tambah-peran', 'guru');
+  cek('admin: guru tidak memilih kelas', f('tambah-kelas').closest('.field').hidden);
+  await tambah({ nama: 'Sudah Ada', pengguna: 'x.guru', sandi: 'awal-1234' });
+  cek('admin: akun guru lewat fungsi akun', r.catatan.akunBaru.at(-1)[0] === 'app_akun_buat' && r.catatan.akunBaru.at(-1)[1].p_peran === 'guru');
+  isi(r.w, 'tambah-peran', 'siswa');
+  await tambah({ nama: 'Sudah Ada', pengguna: 'sudah.ada', kelas: 'k1', sandi: 'awal-1234' });
+  cek('admin: nama pengguna ganda diberi pesan jelas, isian tetap', /sudah dipakai/.test(f('tambah-galat').textContent) && !f('tambah-galat').hidden && f('tambah-nama').value === 'Sudah Ada');
   isi(r.w, 'akun-cari', 'budi');
   cek('admin: cari akun siswa', r.d.querySelectorAll('#akun-tabel tbody tr').length === 1);
   r.d.querySelector('#akun-tabel tbody button').click();

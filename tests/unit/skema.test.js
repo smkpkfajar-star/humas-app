@@ -28,6 +28,10 @@ const INVENTARIS = {
   '05-ki.sql': {
     tabel: ['ki_data_diri'],
     fungsi: ['ki_jaga_data_diri', 'ki_peserta_aktif', 'ki_wali_aktif', 'ki_daftar_peserta']
+  },
+  '06-ki-akun.sql': {
+    tabel: ['ki_persetujuan'],
+    fungsi: ['ki_setujui', 'ki_tambah_siswa']
   }
 };
 
@@ -657,4 +661,27 @@ test('sandi-siswa.sql: tanpa sandi asli, berpagar, dan hanya menyentuh akun sisw
   assert.match(sql, /extensions\.crypt\(v_sandi, extensions\.gen_salt\('bf'\)\)/);
   assert.match(sql, /delete from auth\.sessions/);
   assert.doesNotMatch(sql, /peran\s*(=|in)\s*\(?\s*'(guru|admin)'/);
+});
+
+// ---- Persetujuan dan tambah akun KI (06-ki-akun.sql) ----
+test('06: persetujuan hanya lewat fungsi, tambah siswa hanya admin dan kelas KI aktif', () => {
+  const s = bersih(baca('06-ki-akun.sql'));
+  assert.match(s, /grant select, delete on public\.ki_persetujuan to authenticated;/i);
+  assert.doesNotMatch(s, /grant [^;]*\b(insert|update)\b[^;]*on public\.ki_persetujuan/i);
+  const f = (n) => s.match(new RegExp('create or replace function public\\.' + n + '\\([\\s\\S]*?\\$\\$[\\s\\S]*?\\$\\$', 'i'))[0];
+  assert.match(f('ki_setujui'), /app_peran\(\) is distinct from 'siswa'/i);
+  assert.match(f('ki_setujui'), /ki_peserta_aktif\(v_murid\)/i);
+  assert.match(f('ki_tambah_siswa'), /app_peran\(\) is distinct from 'admin'/i);
+  assert.match(f('ki_tambah_siswa'), /p\.kode = 'ki'/i);
+  assert.match(f('ki_tambah_siswa'), /app_akun_buat\(p_pengguna, p_nama, 'siswa', p_sandi\)/i);
+});
+
+test('uji-ki-akun: transaksi dibatalkan, ringkasan, tanpa commit, tanpa CASE di syarat if', () => {
+  const mentah = baca('tests/uji-ki-akun.sql');
+  const s = bersih(mentah).trim();
+  assert.match(s, /^begin\s*;/i);
+  assert.match(s, /raise\s+exception\s+'UJI-KI-AKUN[\s\S]*?\$\$\s*;\s*rollback\s*;$/i);
+  assert.doesNotMatch(mentah, /\bcommit\s*;/i);
+  assert.deepEqual(ifBerCaseTanpaKurung(mentah), []);
+  assert.deepEqual(ifBerCaseTanpaKurung(baca('06-ki-akun.sql')), []);
 });
