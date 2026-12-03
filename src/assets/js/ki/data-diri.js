@@ -167,6 +167,16 @@
       return !kata || [a.nama, a.nomor_induk, a.kelas].some(function (v) { return isi(v).toLowerCase().indexOf(kata) !== -1; });
     });
   }
+  /** Daftar yang sudah urut kelas -> [{ kelas, akun }] */
+  function kelompokAkun(daftar) {
+    var hasilnya = [], terakhir = null;
+    (daftar || []).forEach(function (a) {
+      var nama = a.kelas || 'Tanpa kelas';
+      if (!terakhir || terakhir.kelas !== nama) { terakhir = { kelas: nama, akun: [] }; hasilnya.push(terakhir); }
+      terakhir.akun.push(a);
+    });
+    return hasilnya;
+  }
   /** Semua akun siswa berikut kelasnya di tahun ajaran aktif. */
   async function akunSiswa(klien) {
     var akun = hasil(await klien.from('akun').select('id, nama, nomor_induk').eq('peran', 'siswa').order('nama')) || [];
@@ -263,7 +273,7 @@
     TANPA_KELAS: TANPA_KELAS, gabungWali: gabungWali, akunGuru: akunGuru, gabungKelas: gabungKelas, saringAkun: saringAkun,
     catatPersetujuan: catatPersetujuan, daftarPersetujuan: daftarPersetujuan, waktuTampil: waktuTampil,
     saranPengguna: saranPengguna, validasiAkun: validasiAkun, tambahAkun: tambahAkun, pesanGalatAkun: pesanGalatAkun,
-    barisData: barisData,
+    kelompokAkun: kelompokAkun, barisData: barisData,
     beranda: beranda, kelasSaya: kelasSaya, akunSiswa: akunSiswa, gantiSandi: gantiSandi, kelasKI: kelasKI, daftarGuru: daftarGuru, setWali: setWali,
     UKURAN: UKURAN, KOLOM: KOLOM, rapikanNomor: rapikanNomor, nomorTampil: nomorTampil, validasi: validasi, lengkap: lengkap,
     saring: saring, rekapKaos: rekapKaos, csv: csv, muatSaya: muatSaya, simpan: simpan, daftarPeserta: daftarPeserta, pesanGalat: pesanGalat

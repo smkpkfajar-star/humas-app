@@ -186,6 +186,16 @@
                             <select class="field__input field__input--polos" id="akun-kelas"><option value="">Semua kelas</option></select>
                         </div>
                     </div>
+                    <div class="kp__kartu-grafik" id="pdf-blok">
+                        <h3 class="kp__sub">PDF akun siswa per kelas</h3>
+                        <p class="section-note">Mengikuti pilihan Kelas di atas; tiap kelas satu halaman. Di jendela cetak, pilih <strong>Simpan sebagai PDF</strong>. Berkasnya memuat sandi: bagikan hanya ke wali kelas atau siswa kelas itu.</p>
+                        <div class="field kp__saring">
+                            <label class="field__label" for="pdf-sandi">Sandi awal yang dicantumkan</label>
+                            <input class="field__input field__input--polos" id="pdf-sandi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="72" aria-describedby="pdf-galat">
+                        </div>
+                        <p class="form-error" id="pdf-galat" role="alert" hidden></p>
+                        <button type="button" class="tombol tombol--utama" id="pdf-tombol" style="justify-self:start">Cetak / simpan PDF</button>
+                    </div>
                     <div class="notice" id="akun-hasil" role="status" hidden></div>
                     <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel akun siswa">
                         <table class="tabel" id="akun-tabel"></table>

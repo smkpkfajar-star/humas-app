@@ -2713,3 +2713,29 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
 @media screen and (max-width: 640px) { .kp__saring { width: 100%; } }
 @media screen and (min-width: 641px) { .kp [data-menu="akun"] .saring--tiga { grid-template-columns: 1fr 2fr 1fr; } }
 @media screen and (max-width: 640px) { .kp [data-menu="unduh"] > .tombol { justify-self: stretch; min-height: 46px; } }
+
+/* Lembar PDF akun siswa: hanya ada saat mencetak */
+#cetak-akun { display: none; }
+@media print {
+  body.mode-cetak-akun > *:not(#cetak-akun) { display: none !important; }
+  body.mode-cetak-akun { background: #fff; }
+  body.mode-cetak-akun #cetak-akun { display: block; color: #000; }
+  .cetak-akun__hal { break-after: page; page-break-after: always; padding: 0 4mm; }
+  .cetak-akun__hal:last-child { break-after: auto; page-break-after: auto; }
+  .cetak-akun__hal h2 { margin: 4px 0 8px; font-size: 15pt; }
+  .cetak-akun__hal p { margin: 0 0 8px; font-size: 10pt; }
+  .cetak-akun__sekolah { font-weight: 600; }
+  .cetak-akun__hal table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 10px; }
+  .cetak-akun__hal th, .cetak-akun__hal td { border: 1px solid #555; padding: 4px 6px; text-align: left; }
+  .cetak-akun__hal th:first-child, .cetak-akun__hal td:first-child { width: 28px; text-align: center; }
+  .cetak-akun__hal tr { break-inside: avoid; }
+}
+/* Aturan cetak rekap PKL di atas menyembunyikan seluruh isi halaman; kembalikan untuk KI */
+@media print {
+  .panel .kp, .panel .kp * { visibility: visible; }
+  body.mode-cetak-akun #cetak-akun, body.mode-cetak-akun #cetak-akun * { visibility: visible; }
+}
+@media print {
+  .panel .kp .tabel-bungkus { max-height: none; overflow: visible; box-shadow: none; }
+  .panel .kp .tabel-bungkus .tabel th, .panel .kp .tabel-bungkus .tabel td { position: static; white-space: normal; max-width: none; min-width: 0; font-size: 9pt; padding: 3px 5px; box-shadow: none; }
+}

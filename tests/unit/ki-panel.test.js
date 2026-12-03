@@ -79,3 +79,9 @@ test('hitungKesehatan: jumlah siswa berdata lengkap yang punya catatan, per jeni
 test('menu admin: akun mencakup siswa dan guru', () => {
   assert.equal(P.menuUntuk('admin').find((m) => m.id === 'akun').label, 'Akun');
 });
+
+test('cetak: aturan cetak rekap PKL yang menyembunyikan semua isi dibatalkan untuk halaman KI', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../../src/assets/css/portal.css'), 'utf8');
+  assert.match(css, /\.panel \.kp, \.panel \.kp \* \{ visibility: visible; \}/, 'kartu siswa dan daftar kelas');
+  assert.match(css, /#cetak-akun, body\.mode-cetak-akun #cetak-akun \* \{ visibility: visible; \}/, 'lembar akun');
+});

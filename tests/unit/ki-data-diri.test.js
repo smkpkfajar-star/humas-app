@@ -226,3 +226,9 @@ test('gabungWali: guru dengan kelas yang diwalikan, bisa lebih dari satu atau ti
   assert.deepEqual(K.saringAkun(h, { kelas: 'XII RPL' }).map((a) => a.nama), ['Bu A']);
   assert.deepEqual(K.saringAkun(h, { kelas: K.TANPA_KELAS }).map((a) => a.nama), ['Pak B']);
 });
+
+test('kelompokAkun: satu kelompok per kelas sesuai urutan daftar; tanpa kelas diberi nama', () => {
+  const h = K.kelompokAkun(K.gabungKelas(AKUN, ANGGOTA));
+  assert.deepEqual(h.map((g) => g.kelas + ':' + g.akun.map((a) => a.nama).join('+')), ['XI DKV:Ani+Budi', 'XI TSM 2:Zaki', 'Tanpa kelas:Cici']);
+  assert.deepEqual(K.kelompokAkun([]), []);
+});

@@ -237,7 +237,60 @@
     if (tanpa) pilihan(K.TANPA_KELAS, guru ? 'Bukan wali' : 'Tanpa kelas');
   }
 
+  /* ---------- admin: PDF akun siswa per kelas (lewat dialog cetak: "Simpan sebagai PDF") ---------- */
+  var judulAsli = null;
+
+  /** Lembar memuat sandi: dibuang begitu selesai dicetak atau pindah menu. */
+  function bersihkanCetak() {
+    var lama = $('cetak-akun');
+    if (lama) lama.remove();
+    document.body.classList.remove('mode-cetak-akun');
+    if (judulAsli !== null) { document.title = judulAsli; judulAsli = null; }
+  }
+
+  function lembarKelas(g, sandi) {
+    var hal = el('section', 'cetak-akun__hal');
+    hal.appendChild(el('p', 'cetak-akun__sekolah', 'SMK Tamansiswa Jetis — Layanan Kunjungan Industri'));
+    hal.appendChild(el('h2', null, 'Daftar Akun Siswa — Kelas ' + g.kelas));
+    hal.appendChild(el('p', null, 'Alamat masuk: ' + root.location.origin + '/KI/'));
+    var t = el('table'), kep = el('thead'), tr = el('tr');
+    ['No', 'Nama', 'Nama pengguna', 'Sandi awal'].forEach(function (j) { tr.appendChild(el('th', null, j)); });
+    kep.appendChild(tr);
+    t.appendChild(kep);
+    var badan = el('tbody');
+    g.akun.forEach(function (a, i) {
+      var r = el('tr');
+      [i + 1, a.nama, a.nomor_induk, sandi].forEach(function (v) { r.appendChild(el('td', null, String(v))); });
+      badan.appendChild(r);
+    });
+    t.appendChild(badan);
+    hal.appendChild(t);
+    hal.appendChild(el('p', 'cetak-akun__catatan', 'Setelah masuk, segera buat sandi sendiri lewat menu Ganti Sandi. Bila sandi sudah diganti, sandi awal di atas tidak berlaku lagi.'));
+    return hal;
+  }
+
+  function cetakAkun() {
+    var sandi = $('pdf-sandi').value.trim();
+    var galat = sandi.length < 8 ? 'Ketik sandi awal yang dibagikan (minimal 8 karakter).' : '';
+    var kelas = $('akun-kelas').value;
+    var kelompok = K.kelompokAkun(K.saringAkun(akunPer.siswa, { kelas: kelas }));
+    if (!galat && !kelompok.length) galat = 'Tidak ada akun siswa untuk dicetak.';
+    $('pdf-galat').textContent = galat;
+    $('pdf-galat').hidden = !galat;
+    if (galat) { $('pdf-sandi').focus(); return; }
+    bersihkanCetak();
+    var wadah = el('div');
+    wadah.id = 'cetak-akun';
+    kelompok.forEach(function (g) { wadah.appendChild(lembarKelas(g, sandi)); });
+    document.body.appendChild(wadah);
+    document.body.classList.add('mode-cetak-akun');
+    judulAsli = document.title;
+    document.title = 'Akun KI - ' + (kelompok.length === 1 ? kelompok[0].kelas : 'semua kelas');
+    root.print();
+  }
+
   function tampilJenis() {
+    $('pdf-blok').hidden = $('akun-jenis').value !== 'siswa';
     akun = akunPer[$('akun-jenis').value];
     isiKelasAkun();
     gambarAkun();
@@ -470,6 +523,11 @@
   [['r-kelas', gambarAngka], ['sehat-kelas', gambarSehat]].forEach(function (x) {
     if ($(x[0])) ['input', 'change'].forEach(function (n) { $(x[0]).addEventListener(n, x[1]); });
   });
+  if ($('pdf-tombol')) {
+    $('pdf-tombol').addEventListener('click', cetakAkun);
+    root.addEventListener('afterprint', bersihkanCetak);
+    root.addEventListener('hashchange', bersihkanCetak);
+  }
   if ($('akun-cari')) $('akun-cari').addEventListener('input', gambarAkun);
   if ($('akun-kelas')) ['input', 'change'].forEach(function (n) { $('akun-kelas').addEventListener(n, gambarAkun); });
   if ($('salin')) $('salin').addEventListener('click', salin);
