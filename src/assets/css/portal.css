@@ -2434,6 +2434,8 @@ html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { 
 .langkah-berikut--selesai { background: var(--bg); border-color: var(--border); color: var(--text-2); font-weight: 500; }
 #bagian-tabel > .wawasan { margin-top: var(--sp-6); }
 .baris-info--bawah { margin-top: var(--sp-6); }
+#bagian-riwayat { margin-top: var(--sp-6); }
+#bagian-riwayat .blok__judul { margin-bottom: var(--sp-2); }
 .wpanel__isi { padding: var(--sp-5); min-height: 218px; }
 .wprogres { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: var(--sp-6); align-items: center; }
 .wprogres__kiri { display: grid; justify-items: center; gap: var(--sp-3); }

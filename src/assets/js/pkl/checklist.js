@@ -2,7 +2,8 @@
    Panel pembimbing — window.PKLChecklist
    Sistem checklist untuk pembimbing: setiap murid bimbingan punya daftar centang.
    Setiap menu adalah halaman sendiri (bagian dibaca dari <main data-bagian="...">):
-     /PKL/pembimbing/        bimbingan : langkah 1 penerjunan -> 2 monitoring -> 3 penarikan -> tombol Catat
+     /PKL/pembimbing/        bimbingan : Kunjungan, tabel langkah 1 penerjunan -> 2 monitoring -> 3 penarikan -> tombol Catat
+     /PKL/pembimbing/detail/ (detail)  : Detail kunjungan: angka, grafik, jadwal, tanggapan panitia, riwayat kunjungan
      /PKL/pembimbing/data/   data      : status PKL, jurnal, MoU, BA, data tempat PKL -> tombol Lengkapi
      /PKL/pembimbing/kelas/  kelas     : (wali kelas) murid di kelas yang diwalasi; hanya dilihat
    Bagian murni (centang, penyaringan) juga bisa dimuat Node untuk uji (tests/unit/checklist.test.js).
@@ -244,7 +245,9 @@
     var b = m ? m.getAttribute('data-bagian') : '';
     return b === 'data' || b === 'kelas' ? b : 'bimbingan';
   }
-  var HALAMAN = { bimbingan: '/PKL/pembimbing/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/' };
+  var HALAMAN = { bimbingan: '/PKL/pembimbing/', detail: '/PKL/pembimbing/detail/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/' };
+  /** Halaman Detail kunjungan: datanya sama dengan Kunjungan (bagian 'bimbingan'), tanpa tabel checklist. */
+  function halamanDetail() { var m = document.querySelector('main[data-bagian]'); return !!m && m.getAttribute('data-bagian') === 'detail'; }
 
   /* ---------- sel centang ---------- */
   function sel(ya, teks, sebagian) {
@@ -303,7 +306,7 @@
     var tampil = saring(semua, tab, kata, opsiSaring());
     var adaFilter = !!(opsiSaring().kelas || opsiSaring().tempat || opsiSaring().status || kata);
     $('f-reset').hidden = !adaFilter;
-    gambarWawasan(semua);
+    if ($('wawasan')) gambarWawasan(semua);
     var t = $('tabel');
     t.textContent = '';
     var kep = el('thead');
@@ -365,7 +368,7 @@
     $('tabel-bungkus').hidden = tampil.length === 0;
     $('kosong-saring').hidden = tampil.length > 0 || !semua.length;
     $('kosong-awal').hidden = semua.length > 0;
-    gambarStrip(semua, hitungTab(semua));
+    if ($('strip')) gambarStrip(semua, hitungTab(semua));
   }
 
   /* ---------- Wawasan: satu panel dengan tampilan yang bisa diganti (progres, perlu perhatian, kunjungan per bulan) ---------- */
@@ -719,6 +722,46 @@
     sm.appendChild(ks);
   }
 
+  /* ---------- Detail kunjungan: riwayat semua kunjungan yang sudah dicatat ---------- */
+  function gambarRiwayat() {
+    var M2 = root.PKLMonitor;
+    var baris = [];
+    daftar.forEach(function (it) {
+      (it.kunjungan || []).forEach(function (k) { baris.push({ it: it, k: k }); });
+    });
+    baris.sort(function (a, b) { return String(b.k.tanggal).localeCompare(String(a.k.tanggal)); });
+    var t = $('riwayat');
+    t.textContent = '';
+    var kep = el('thead'), tr = el('tr');
+    ['Tanggal', 'Murid', 'Tempat PKL', 'Langkah', 'Kehadiran', 'Catatan'].forEach(function (k) { var th = el('th', null, k); th.scope = 'col'; tr.appendChild(th); });
+    kep.appendChild(tr);
+    t.appendChild(kep);
+    var badan = el('tbody');
+    baris.forEach(function (x) {
+      var r = el('tr');
+      r.appendChild(el('td', null, tglId(x.k.tanggal)));
+      r.appendChild(el('td', null, x.it.murid.nama || ''));
+      r.appendChild(el('td', null, (x.it.tempat && x.it.tempat.nama) || '—'));
+      r.appendChild(el('td', null, M2.labelJenis(x.k.jenis || 'monitoring') || '—'));
+      r.appendChild(el('td', null, x.k.kehadiran ? (M2.labelKehadiran ? M2.labelKehadiran(x.k.kehadiran) : x.k.kehadiran) : '—'));
+      r.appendChild(el('td', null, isi(x.k.catatan) || '—'));
+      badan.appendChild(r);
+    });
+    t.appendChild(badan);
+    $('riwayat-bungkus').hidden = !baris.length;
+    $('riwayat-kosong').hidden = baris.length > 0;
+    $('riwayat-jumlah').textContent = baris.length + ' kunjungan tercatat';
+  }
+
+  /** Mengisi halaman Detail kunjungan: angka, grafik, kartu samping, riwayat. */
+  function gambarDetail() {
+    var semua = daftar.map(function (item) { return { item: item, c: centangBimbingan(item, hariIni()) }; });
+    gambarStrip(semua, hitungTab(semua));
+    gambarWawasan(semua);
+    gambarSamping();
+    gambarRiwayat();
+  }
+
   /* ---------- tampilan halaman (judul dan keterangan ada di HTML masing-masing halaman) ---------- */
   function tampilBagian() {
     isiFilter();
@@ -762,6 +805,7 @@
         $('bagian-tabel').hidden = true;
         return;
       }
+      if (halamanDetail()) { gambarDetail(); return; }
       tampilBagian();
       if ($('samping')) gambarSamping();
       if (bagian === 'bimbingan') return arahkanWalas();
@@ -773,12 +817,14 @@
 
   api.mulai = function () {
     bagian = bagianHalaman();
-    document.querySelectorAll('#tabs [data-tab]').forEach(function (b) {
-      b.addEventListener('click', function () { tab = b.getAttribute('data-tab'); gambarTabel(); });
-    });
-    $('cari').addEventListener('input', gambarTabel);
-    ['f-kelas', 'f-tempat', 'f-status'].forEach(function (id) { $(id).addEventListener('change', gambarTabel); });
-    $('f-reset').addEventListener('click', function () { ['f-kelas', 'f-tempat', 'f-status', 'cari'].forEach(function (id) { $(id).value = ''; }); gambarTabel(); });
+    if ($('tabel')) {
+      document.querySelectorAll('#tabs [data-tab]').forEach(function (b) {
+        b.addEventListener('click', function () { tab = b.getAttribute('data-tab'); gambarTabel(); });
+      });
+      $('cari').addEventListener('input', gambarTabel);
+      ['f-kelas', 'f-tempat', 'f-status'].forEach(function (id) { $(id).addEventListener('change', gambarTabel); });
+      $('f-reset').addEventListener('click', function () { ['f-kelas', 'f-tempat', 'f-status', 'cari'].forEach(function (id) { $(id).value = ''; }); gambarTabel(); });
+    }
     root.addEventListener('online', kirimAntrean);
     root.PKLAuth.wajibPeran(['guru', 'admin']).then(function (profil) {
       profilSaya = profil;
@@ -788,6 +834,6 @@
     });
   };
   /* mulai otomatis di halaman panel pembimbing */
-  if ($('h-judul') && $('tabel')) api.mulai();
+  if ($('h-judul') && ($('tabel') || $('riwayat'))) api.mulai();
   return api;
 });

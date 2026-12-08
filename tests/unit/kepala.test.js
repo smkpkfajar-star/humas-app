@@ -9,7 +9,7 @@ test('menu admin memuat semua data layanan; menu pembimbing hanya dua daftar cen
   const admin = semuaId(K.menuAdmin());
   for (const id of ['ringkasan', 'plot', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'walas']) assert.ok(admin.includes(id), id);
   assert.equal(admin.includes('laporan'), false);
-  assert.deepEqual(semuaId(K.menuPembimbing()), ['bimbingan', 'data']);
+  assert.deepEqual(semuaId(K.menuPembimbing()), ['bimbingan', 'detail', 'data']);
   assert.equal(admin.includes('tabel'), false);
   assert.equal(admin.includes('progres'), false);
 });
@@ -35,8 +35,8 @@ test('itemAktif pembimbing: setiap menu punya halaman sendiri', () => {
 });
 test('menu pembimbing: tiap item menuju halamannya sendiri; wali kelas mendapat grup "Wali kelas"', () => {
   assert.deepEqual(K.menuPembimbing().map((g) => g.judul), ['Kunjungan', 'Data']);
-  assert.deepEqual(K.menuPembimbing().map((g) => g.item[0].label), ['Checklist kunjungan', 'Lengkapi data']);
-  assert.deepEqual(K.menuPembimbing().flatMap((g) => g.item.map((i) => i.href)), ['/PKL/pembimbing/', '/PKL/pembimbing/data/']);
+  assert.deepEqual(K.menuPembimbing().flatMap((g) => g.item.map((i) => i.label)), ['Kunjungan', 'Detail kunjungan', 'Lengkapi data']);
+  assert.deepEqual(K.menuPembimbing().flatMap((g) => g.item.map((i) => i.href)), ['/PKL/pembimbing/', '/PKL/pembimbing/detail/', '/PKL/pembimbing/data/']);
   const m = K.menuPembimbing(['XII RPL 1']);
   assert.deepEqual(m.map((g) => g.judul), ['Kunjungan', 'Data', 'Wali kelas']);
   assert.deepEqual(m[2].item.map((i) => i.id), ['kelas']);
@@ -48,6 +48,8 @@ test('bagianPembimbing membaca bagian dari alamat halaman', () => {
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/'), 'bimbingan');
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/data/'), 'data');
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/kelas/'), 'kelas');
+  assert.equal(K.bagianPembimbing('/PKL/pembimbing/detail/'), 'detail');
+  assert.equal(K.itemAktif('pembimbing', { pathname: '/PKL/pembimbing/detail/', search: '', hash: '' }), 'detail');
 });
 
 test('di dalam satu menu tidak ada ikon kembar', () => {

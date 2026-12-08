@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Detail Kunjungan — Panel Pembimbing PKL</title>
+    <meta name="description" content="Ringkasan, jadwal, dan riwayat kunjungan PKL untuk pembimbing SMK Tamansiswa Jetis.">
+    <meta name="theme-color" content="#1E6B4B">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/pkl/auth.js"></script>
+    <script src="/assets/js/pkl/cache.js"></script>
+    <script src="/assets/js/pkl/bentuk.js"></script>
+    <script src="/assets/js/pkl/data.js"></script>
+    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl/kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
+    <style>body:not(.panel-gagal)>header.top{display:none!important}</style>
+</head>
+
+<body>
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan PKL</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <a class="top__back" href="/PKL/" aria-label="Kembali ke Layanan PKL"><span>Layanan PKL</span></a>
+        </div>
+    </header>
+
+    <main class="wrap halaman-penuh" data-bagian="detail">
+        <p class="form-error" id="galat" role="alert" hidden></p>
+        <p class="kabar" id="kabar" role="status" hidden></p>
+
+        <header class="banner">
+            <div class="banner__teks">
+                <h1 id="h-judul" class="section-title">Detail kunjungan</h1>
+                <p class="admin-sub" id="ket">Ringkasan kemajuan, jadwal kunjungan, tanggapan panitia, dan riwayat semua kunjungan yang sudah Anda catat.</p>
+            </div>
+        </header>
+
+        <div class="memuat" id="memuat">
+            <div class="skel-kartu" aria-hidden="true"><span class="skel skel--teks skel--w60"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span></div>
+            <span class="sr-only" role="status">Memuat data</span>
+        </div>
+
+        <div id="isi-halaman" hidden>
+            <dl class="strip" id="strip" hidden></dl>
+
+            <div class="wawasan" id="wawasan" hidden></div>
+            <aside class="baris-info baris-info--bawah" id="samping" aria-label="Jadwal dan tanggapan panitia"></aside>
+
+            <section id="bagian-riwayat" aria-labelledby="h-riwayat">
+                <h2 class="blok__judul" id="h-riwayat">Riwayat kunjungan</h2>
+                <p class="section-note" id="riwayat-jumlah" role="status"></p>
+                <div class="notice" id="riwayat-kosong" role="status" hidden>
+                    <div>
+                        <strong>Belum ada kunjungan tercatat</strong>
+                        <p>Catat kunjungan dari menu Kunjungan.</p>
+                    </div>
+                </div>
+                <div class="tabel-bungkus" id="riwayat-bungkus" tabindex="0" role="region" aria-label="Tabel riwayat kunjungan">
+                    <table class="tabel" id="riwayat"></table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl/monitor.js"></script>
+    <script src="/assets/js/pkl/kontrol.js"></script>
+    <script src="/assets/js/pkl/draf.js"></script>
+    <script src="/assets/js/pkl/kepala.js"></script>
+    <script src="/assets/js/pkl/saring.js"></script>
+    <script src="/assets/js/pkl/walas.js"></script>
+    <script src="/assets/js/pkl/rute.js"></script>
+    <script src="/assets/js/pkl/grafik.js"></script>
+    <script src="/assets/js/pkl/langkah.js"></script>
+    <script src="/assets/js/pkl/checklist.js"></script>
+</body>
+
+</html>

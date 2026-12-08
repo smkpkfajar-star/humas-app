@@ -66,26 +66,31 @@
   }
 
   /* Halaman panel pembimbing: satu menu = satu halaman sendiri (bukan tab dalam satu halaman). */
-  var HALAMAN_PEMBIMBING = { bimbingan: '/PKL/pembimbing/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/' };
+  var HALAMAN_PEMBIMBING = { bimbingan: '/PKL/pembimbing/', detail: '/PKL/pembimbing/detail/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/' };
 
   /**
    * Menu pembimbing:
-   *   Kunjungan : Checklist kunjungan (halaman awal; langkah 1 Penerjunan -> 2 Monitoring -> 3 Penarikan dalam satu tabel)
+   *   Kunjungan : Kunjungan (halaman awal: tabel langkah 1 Penerjunan -> 2 Monitoring -> 3 Penarikan)
+   *               Detail kunjungan (ringkasan, grafik, jadwal, tanggapan panitia, riwayat kunjungan)
    *   Data      : Lengkapi data
    *   Wali kelas: Pantau kelas (hanya bagi wali kelas)
    */
   function menuPembimbing(kelasWalas) {
     var menu = [
-      { judul: 'Kunjungan', item: [{ id: 'bimbingan', label: 'Checklist kunjungan', ikon: 'kunjungan', href: HALAMAN_PEMBIMBING.bimbingan }] },
+      { judul: 'Kunjungan', item: [
+        { id: 'bimbingan', label: 'Kunjungan', ikon: 'kunjungan', href: HALAMAN_PEMBIMBING.bimbingan },
+        { id: 'detail', label: 'Detail kunjungan', ikon: 'rekap', href: HALAMAN_PEMBIMBING.detail }
+      ] },
       { judul: 'Data', item: [{ id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: HALAMAN_PEMBIMBING.data }] }
     ];
     if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: HALAMAN_PEMBIMBING.kelas }] });
     return menu;
   }
 
-  /** Bagian panel pembimbing dari alamat halaman: 'bimbingan' | 'data' | 'kelas'. */
+  /** Bagian panel pembimbing dari alamat halaman: 'bimbingan' | 'detail' | 'data' | 'kelas'. */
   function bagianPembimbing(pathname) {
     var p = String(pathname || '');
+    if (p.indexOf('/PKL/pembimbing/detail') === 0) return 'detail';
     if (p.indexOf('/PKL/pembimbing/data') === 0) return 'data';
     if (p.indexOf('/PKL/pembimbing/kelas') === 0) return 'kelas';
     return 'bimbingan';

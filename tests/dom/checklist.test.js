@@ -10,14 +10,13 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
   w.HTMLElement.prototype.scrollIntoView = () => {};
   const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false && d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
   cek('checklist: halaman selesai memuat dan tabel terisi', siap, galat.join(' || '));
-  cek('checklist: judul dan ringkasan angka tampil', /Checklist kunjungan/.test(d.getElementById('h-judul').textContent) && d.querySelectorAll('#strip .strip__sel').length === 3);
+  cek('kunjungan: judul Kunjungan, halaman hanya tabel (tanpa angka, grafik, kotak jadwal)', d.getElementById('h-judul').textContent === 'Kunjungan' && !d.getElementById('strip') && !d.getElementById('wawasan') && !d.getElementById('samping'));
   cek('checklist: kolom Murid beku dan kolom Aksi ada', !!d.querySelector('#tabel th.tabel__aksi-kolom') && d.querySelectorAll('#tabel tbody td.tabel__aksi-kolom').length > 0);
   const kepL = [...d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
   cek('langkah: satu tabel tanpa tab, kolom 1 Penerjunan, 2 Monitoring, 3 Penarikan, Langkah berikutnya', kepL === 'Murid|Kelas|Tempat PKL|1 · Penerjunan|2 · Monitoring|3 · Penarikan|Langkah berikutnya|Terakhir dikunjungi|Aksi' && !d.getElementById('tahap'), kepL);
   const barisAndi = [...d.querySelectorAll('#tabel tbody tr')].find((tr) => tr.querySelector('.tabel__buka').textContent === 'Andi');
   cek('langkah: Andi sudah diterjunkan dan sedang monitoring; langkah berikutnya Monitoring ke-2', !!barisAndi && barisAndi.querySelectorAll('td')[3].querySelector('.cek--selesai') && barisAndi.querySelectorAll('td')[4].querySelector('.cek--sekarang') && barisAndi.querySelectorAll('td')[5].querySelector('.cek--menunggu') && barisAndi.querySelector('.langkah-berikut').textContent === 'Monitoring ke-2', barisAndi && barisAndi.textContent);
   const urutHal = [...d.querySelectorAll('#bagian-tabel > *')].map((x) => x.id || x.className);
-  cek('tata letak: tabel di atas, grafik di bawah tabel, kotak jadwal di paling bawah', urutHal.indexOf('tabel-bungkus') < urutHal.indexOf('wawasan') && !!d.querySelector('#bagian-tabel ~ #samping'), urutHal.join(','));
   cek('checklist: ada sel centang dengan tanda dan teks', d.querySelectorAll('#tabel .cek').length > 0 && !!d.querySelector('#tabel .cek__tanda'));
   const tabs = [...d.querySelectorAll('#tabs [data-tab]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
   cek('checklist: tab Semua / Belum lengkap / Lengkap dengan hitungan', tabs.length === 3 && /Semua \d+/.test(tabs[0]) && /Belum lengkap \d+/.test(tabs[1]) && /Lengkap \d+/.test(tabs[2]), tabs.join('|'));
@@ -26,19 +25,8 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
   cek('checklist: tab Lengkap menyaring baris', d.querySelectorAll('#tabel tbody tr').length <= semua && d.querySelector('#tabs [data-tab="lengkap"]').getAttribute('aria-selected') === 'true');
   klik(w, d.querySelector('#tabs [data-tab="semua"]'));
 
-  /* kolom samping: jadwal kunjungan, tanggapan panitia, pintasan */
-  const judulS = [...d.querySelectorAll('#samping .scard__judul')].map((x) => x.textContent);
-  cek('kolom samping: kartu Jadwal kunjungan, Tanggapan panitia, dan Perlu dikerjakan tampil', judulS.join('|') === 'Jadwal kunjungan|Tanggapan panitia|Perlu dikerjakan', judulS.join('|'));
-  cek('kolom samping: pintasan menuju halaman Checklist bimbingan dan Lengkapi data', [...d.querySelectorAll('#samping .spintas__tautan')].map((a) => a.getAttribute('href')).join(',') === '/PKL/pembimbing/,/PKL/pembimbing/data/');
-  cek('menu: Checklist kunjungan menyala; Lengkapi data menu sendiri dan tiap menu menuju halaman sendiri', /Checklist kunjungan/.test((d.querySelector('#rel .rel__item[aria-current="page"]') || {}).textContent || '') && /Panel Pembimbing/.test(d.querySelector('#rel .rel__sub').textContent) && [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|') === 'Checklist kunjungan|Lengkapi data', [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|'));
+  cek('menu: Kunjungan menyala; Detail kunjungan dan Lengkapi data menu sendiri', (d.querySelector('#rel .rel__item[aria-current="page"]') || {}).textContent === 'Kunjungan' && /Panel Pembimbing/.test(d.querySelector('#rel .rel__sub').textContent) && [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|') === 'Kunjungan|Detail kunjungan|Lengkapi data', [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|'));
 
-  /* wawasan: grafik progres, perlu perhatian, kunjungan per bulan; penyaring status */
-  cek('wawasan: satu panel dengan tiga tampilan (Progres, Perlu perhatian, Per bulan); awalnya donat + 3 batang', d.querySelectorAll('#wawasan .wpanel').length === 1 && d.querySelectorAll('#wawasan .wsegmen__tombol').length === 3 && !!d.querySelector('#wawasan .donat') && d.querySelectorAll('#wawasan .batang').length === 3);
-  klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)));
-  cek('wawasan: tampilan Per bulan memuat grafik batang 6 bulan', d.querySelectorAll('#wawasan .grafik__batang').length === 6 && [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)).getAttribute('aria-selected') === 'true');
-  klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Perlu perhatian/.test(x.textContent)));
-  cek('wawasan: tampilan Perlu perhatian memuat daftar atau pesan terkendali', !!d.querySelector('#wawasan .wdaftar, #wawasan .wkosong'));
-  klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Progres/.test(x.textContent)));
   const statusOpsi = [...d.querySelectorAll('#f-status option')].map((o) => o.textContent);
   cek('filter: pilihan status bimbingan tersedia', statusOpsi.includes('Terlambat dikunjungi') && statusOpsi.includes('Belum diterjunkan'), statusOpsi.join('|'));
   const semuaBaris = d.querySelectorAll('#tabel tbody tr').length;
@@ -88,6 +76,27 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
   cek('data: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
   }
 
+  /* ---- Detail kunjungan: angka, grafik, kotak jadwal, riwayat ---- */
+  {
+    const r = await bukaHalaman({ file: 'src/PKL/pembimbing/detail/index.html', url: 'https://situs.uji/PKL/pembimbing/detail/', pengguna: guru, db: buatDb(), skrip: SKRIP });
+    const { w, d } = r;
+    await tunggu(() => d.getElementById('isi-halaman').hidden === false && d.querySelectorAll('#riwayat tbody tr').length > 0, 4000);
+    cek('detail: menu Detail kunjungan menyala, judul Detail kunjungan, tanpa tabel checklist', (d.querySelector('#rel .rel__item[aria-current="page"]') || {}).textContent === 'Detail kunjungan' && d.getElementById('h-judul').textContent === 'Detail kunjungan' && !d.getElementById('tabel'));
+    cek('detail: ringkasan angka tampil', d.querySelectorAll('#strip .strip__sel').length === 3);
+    const judulS = [...d.querySelectorAll('#samping .scard__judul')].map((x) => x.textContent);
+    cek('detail: kartu Jadwal kunjungan, Tanggapan panitia, dan Perlu dikerjakan tampil', judulS.join('|') === 'Jadwal kunjungan|Tanggapan panitia|Perlu dikerjakan', judulS.join('|'));
+    cek('detail: pintasan menuju Kunjungan dan Lengkapi data', [...d.querySelectorAll('#samping .spintas__tautan')].map((a) => a.getAttribute('href')).join(',') === '/PKL/pembimbing/,/PKL/pembimbing/data/');
+    cek('detail: grafik satu panel dengan tiga tampilan; awalnya donat + 3 batang', d.querySelectorAll('#wawasan .wpanel').length === 1 && d.querySelectorAll('#wawasan .wsegmen__tombol').length === 3 && !!d.querySelector('#wawasan .donat') && d.querySelectorAll('#wawasan .batang').length === 3);
+    klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)));
+    cek('detail: tampilan Per bulan memuat grafik batang 6 bulan', d.querySelectorAll('#wawasan .grafik__batang').length === 6);
+    klik(w, [...d.querySelectorAll('#wawasan .wsegmen__tombol')].find((x) => /Perlu perhatian/.test(x.textContent)));
+    cek('detail: tampilan Perlu perhatian memuat daftar atau pesan terkendali', !!d.querySelector('#wawasan .wdaftar, #wawasan .wkosong'));
+    const kep = [...d.querySelectorAll('#riwayat thead th')].map((x) => x.textContent).join('|');
+    const tgl = [...d.querySelectorAll('#riwayat tbody tr')].map((tr) => tr.children[0].textContent);
+    cek('detail: riwayat kunjungan (tanggal, murid, tempat, langkah, kehadiran, catatan), terbaru di atas', kep === 'Tanggal|Murid|Tempat PKL|Langkah|Kehadiran|Catatan' && tgl.length === 3 && tgl[0] === '10/12/2026' && /3 kunjungan/.test(d.getElementById('riwayat-jumlah').textContent), kep + ' / ' + tgl.join(','));
+    cek('detail: tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
+  }
+
   /* ---- wali kelas: memantau PKL murid di kelasnya ---- */
   {
     const db2 = buatDb();
@@ -98,7 +107,7 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
     await tunggu(() => !!r.d.querySelector('#rel .rel__item--walas'), 3000);
     cek('wali kelas: menu Pantau kelas muncul dan menyala di halamannya', !!r.d.querySelector('#rel .rel__item--walas[aria-current="page"]') && /Pantau kelas/.test(r.d.querySelector('#rel .rel__item--walas').textContent) && r.d.querySelector('#rel .rel__item--walas').getAttribute('href') === '/PKL/pembimbing/kelas/', r.d.getElementById('rel').textContent.slice(0, 120));
     const menuW = [...r.d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|');
-    cek('wali kelas: Pantau kelas di bawah Checklist kunjungan dan Lengkapi data', menuW === 'Checklist kunjungan|Lengkapi data|Pantau kelas', menuW);
+    cek('wali kelas: Pantau kelas di bawah menu Kunjungan dan Data', menuW === 'Kunjungan|Detail kunjungan|Lengkapi data|Pantau kelas', menuW);
     cek('wali kelas: halaman kelas tanpa kolom samping kunjungan', !r.d.getElementById('samping') && r.d.getElementById('bukan-walas').hidden === true);
     const kep = [...r.d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
     cek('wali kelas: tabel pantauan kelas (murid, pembimbing, tempat, penerjunan, monitoring, penarikan) tanpa kolom Aksi', /Pembimbing/.test(kep) && /Penerjunan/.test(kep) && /Monitoring/.test(kep) && /Penarikan/.test(kep) && !/Aksi/.test(kep), kep);
