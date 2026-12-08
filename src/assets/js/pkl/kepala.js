@@ -66,32 +66,29 @@
   }
 
   /* Halaman panel pembimbing: satu menu = satu halaman sendiri (bukan tab dalam satu halaman). */
-  var HALAMAN_PEMBIMBING = {
-    bimbingan: '/PKL/pembimbing/', kunjungan: '/PKL/pembimbing/kunjungan/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/'
-  };
+  var HALAMAN_PEMBIMBING = { bimbingan: '/PKL/pembimbing/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/' };
 
   /**
-   * Menu panel pembimbing.
-   *   Ikhtisar  : Ringkasan (semua tahap sekaligus, halaman awal)
-   *   Kunjungan : Checklist kunjungan (tab Penerjunan / Monitoring / Penarikan di halamannya)
+   * Menu pembimbing:
+   *   Kunjungan : Checklist kunjungan (halaman awal; langkah 1 Penerjunan -> 2 Monitoring -> 3 Penarikan dalam satu tabel)
    *   Data      : Lengkapi data
    *   Wali kelas: Pantau kelas (hanya bagi wali kelas)
    */
   function menuPembimbing(kelasWalas) {
-    var h = HALAMAN_PEMBIMBING;
     var menu = [
-      { judul: 'Ikhtisar', item: [{ id: 'bimbingan', label: 'Ringkasan', ikon: 'ringkasan', href: h.bimbingan }] },
-      { judul: 'Kunjungan', item: [{ id: 'kunjungan', label: 'Checklist kunjungan', ikon: 'kunjungan', href: h.kunjungan }] },
-      { judul: 'Data', item: [{ id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: h.data }] }
+      { judul: 'Kunjungan', item: [{ id: 'bimbingan', label: 'Checklist kunjungan', ikon: 'kunjungan', href: HALAMAN_PEMBIMBING.bimbingan }] },
+      { judul: 'Data', item: [{ id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: HALAMAN_PEMBIMBING.data }] }
     ];
-    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: h.kelas }] });
+    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: HALAMAN_PEMBIMBING.kelas }] });
     return menu;
   }
 
   /** Bagian panel pembimbing dari alamat halaman: 'bimbingan' | 'data' | 'kelas'. */
   function bagianPembimbing(pathname) {
-    var m = /^\/PKL\/pembimbing\/(kunjungan|data|kelas)(\/|$)/.exec(String(pathname || ''));
-    return m ? m[1] : 'bimbingan';
+    var p = String(pathname || '');
+    if (p.indexOf('/PKL/pembimbing/data') === 0) return 'data';
+    if (p.indexOf('/PKL/pembimbing/kelas') === 0) return 'kelas';
+    return 'bimbingan';
   }
 
   /** id item menu yang aktif untuk lokasi {pathname, search, hash} dan peran. */
@@ -246,7 +243,6 @@
     var admin = profil.peran === 'admin';
     peranSaya = profil.peran;
     var nama = profil.nama || profil.nomor_induk || '—';
-    var judulPanel = admin ? 'Panel Super Admin' : 'Panel Pembimbing';
 
     /* ----- sidebar: isi kerangka dengan menu sebenarnya ----- */
     rel.textContent = '';
@@ -254,14 +250,14 @@
     rel.removeAttribute('aria-busy');
     rel.setAttribute('data-siap', '1');
     var merek = el('a', 'rel__merek');
-    merek.href = admin ? '/PKL/admin/' : HALAMAN_PEMBIMBING.bimbingan;
+    merek.href = admin ? '/PKL/admin/' : '/PKL/pembimbing/';
     var logo = el('img');
     logo.src = '/assets/img/logo-sekolah.png';
     logo.alt = '';
     logo.width = 36; logo.height = 36;
     var teksMerek = el('span', 'rel__teks');
     teksMerek.appendChild(el('span', 'rel__judul', 'Layanan PKL'));
-    ref.sub = el('span', 'rel__sub', judulPanel);
+    ref.sub = el('span', 'rel__sub', admin ? 'Panel Super Admin' : 'Panel Pembimbing');
     teksMerek.appendChild(ref.sub);
     merek.appendChild(logo); merek.appendChild(teksMerek);
     rel.appendChild(merek);
@@ -332,7 +328,7 @@
     burger.setAttribute('aria-expanded', 'false');
     burger.appendChild(ikon('menu'));
     bar.appendChild(burger);
-    ref.barJudul = el('span', 'panel__bar-judul', judulPanel);
+    ref.barJudul = el('span', 'panel__bar-judul', admin ? 'Panel Super Admin' : 'Panel Pembimbing');
     bar.appendChild(ref.barJudul);
     bar.appendChild(el('span', 'panel__bar-ruang'));
     var latar = el('div', 'rel__latar');
@@ -361,7 +357,7 @@
   api.tandaiWalas = function (kelas) {
     if (peranSaya !== 'guru' || !kelas || !kelas.length || !ref.nav || ref.walas) return;
     ref.walas = true;
-    menuPembimbing(kelas).slice(3).forEach(function (grup) {
+    menuPembimbing(kelas).slice(2).forEach(function (grup) {
       ref.nav.appendChild(el('p', 'rel__grup rel__grup--walas', grup.judul));
       grup.item.forEach(function (it) {
         var a = el('a', 'rel__item rel__item--walas');

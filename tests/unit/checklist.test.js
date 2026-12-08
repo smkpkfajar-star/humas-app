@@ -123,17 +123,11 @@ test('bagiStatus: lengkap / sebagian / belum untuk donat', () => {
   assert.deepEqual(C.bagiStatus(dat, 'data'), { lengkap: 0, sebagian: 1, belum: 1 });
 });
 
-test('centangTahap: lengkap mengikuti satu tahap saja; bagiTahap menghitung sudah/sebagian/belum', () => {
+test('langkahKunjungan: urut 1 penerjunan -> 2 monitoring -> 3 penarikan', () => {
   const C = require('../../src/assets/js/pkl/checklist.js');
-  const item = { murid: { id: 'm', kelas_id: null }, kunjungan: [{ jenis: 'penerjunan', tanggal: '2026-11-01' }, { jenis: 'monitoring', tanggal: '2026-11-10' }] };
-  const p = C.centangTahap(item, 'penerjunan', '2026-11-20');
-  const m = C.centangTahap(item, 'monitoring', '2026-11-20');
-  const t = C.centangTahap(item, 'penarikan', '2026-11-20');
-  assert.equal(p.lengkap, true);
-  assert.equal(t.lengkap, false);
-  assert.equal(m.lengkap, m.monitoring.ya);
-  const bagi = C.bagiTahap([{ c: m }], 'monitoring');
-  assert.equal(bagi.lengkap + bagi.sebagian + bagi.belum, 1);
-  assert.equal(C.adalahTahap('monitoring'), true);
-  assert.equal(C.adalahTahap('data'), false);
+  const c = (pen, n, maks, tar) => ({ penerjunan: { ya: pen }, monitoring: { n, maks, ya: maks > 0 && n >= maks }, penarikan: { ya: tar } });
+  assert.deepEqual(C.langkahKunjungan(c(false, 0, 8, false)), { penerjunan: 'sekarang', monitoring: 'menunggu', penarikan: 'menunggu', berikutnya: 'Penerjunan' });
+  assert.deepEqual(C.langkahKunjungan(c(true, 2, 8, false)), { penerjunan: 'selesai', monitoring: 'sekarang', penarikan: 'menunggu', berikutnya: 'Monitoring ke-3' });
+  assert.deepEqual(C.langkahKunjungan(c(true, 8, 8, false)), { penerjunan: 'selesai', monitoring: 'selesai', penarikan: 'sekarang', berikutnya: 'Penarikan' });
+  assert.deepEqual(C.langkahKunjungan(c(true, 3, 8, true)), { penerjunan: 'selesai', monitoring: 'selesai', penarikan: 'selesai', berikutnya: 'Selesai' });
 });

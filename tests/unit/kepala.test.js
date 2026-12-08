@@ -9,7 +9,7 @@ test('menu admin memuat semua data layanan; menu pembimbing hanya dua daftar cen
   const admin = semuaId(K.menuAdmin());
   for (const id of ['ringkasan', 'plot', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'walas']) assert.ok(admin.includes(id), id);
   assert.equal(admin.includes('laporan'), false);
-  assert.deepEqual(semuaId(K.menuPembimbing()), ['bimbingan', 'kunjungan', 'data']);
+  assert.deepEqual(semuaId(K.menuPembimbing()), ['bimbingan', 'data']);
   assert.equal(admin.includes('tabel'), false);
   assert.equal(admin.includes('progres'), false);
 });
@@ -25,22 +25,22 @@ test('itemAktif admin mengikuti hash, bawaan ringkasan', () => {
   assert.equal(K.itemAktif('admin', { pathname: '/PKL/admin/', search: '', hash: '#siswa' }), 'siswa');
   assert.equal(K.itemAktif('admin', { pathname: '/PKL/admin/', search: '', hash: '#walas' }), 'walas');
 });
-test('itemAktif pembimbing: Checklist kunjungan dan Lengkapi data menyalakan menunya sendiri', () => {
+test('itemAktif pembimbing: setiap menu punya halaman sendiri', () => {
   const lok = (pathname) => ({ pathname, search: '', hash: '' });
   assert.equal(K.itemAktif('pembimbing', lok('/PKL/pembimbing/')), 'bimbingan');
   assert.equal(K.itemAktif('pembimbing', lok('/PKL/pembimbing')), 'bimbingan');
   assert.equal(K.itemAktif('pembimbing', lok('/PKL/pembimbing/data/')), 'data');
-  assert.equal(K.itemAktif('pembimbing', lok('/PKL/pembimbing/kunjungan/')), 'kunjungan');
   assert.equal(K.itemAktif('pembimbing', lok('/PKL/pembimbing/kelas/')), 'kelas');
   assert.equal(K.itemAktif('admin', lok('/PKL/pembimbing/')), '');
 });
 test('menu pembimbing: tiap item menuju halamannya sendiri; wali kelas mendapat grup "Wali kelas"', () => {
-  assert.deepEqual(K.menuPembimbing().map((g) => g.judul), ['Ikhtisar', 'Kunjungan', 'Data']);
-  assert.deepEqual(K.menuPembimbing()[1].item.map((i) => [i.label, i.href]), [['Checklist kunjungan', '/PKL/pembimbing/kunjungan/']]);
+  assert.deepEqual(K.menuPembimbing().map((g) => g.judul), ['Kunjungan', 'Data']);
+  assert.deepEqual(K.menuPembimbing().map((g) => g.item[0].label), ['Checklist kunjungan', 'Lengkapi data']);
+  assert.deepEqual(K.menuPembimbing().flatMap((g) => g.item.map((i) => i.href)), ['/PKL/pembimbing/', '/PKL/pembimbing/data/']);
   const m = K.menuPembimbing(['XII RPL 1']);
-  assert.deepEqual(m.map((g) => g.judul), ['Ikhtisar', 'Kunjungan', 'Data', 'Wali kelas']);
-  assert.deepEqual(m[3].item.map((i) => i.id), ['kelas']);
-  assert.equal(m[3].item[0].href, '/PKL/pembimbing/kelas/');
+  assert.deepEqual(m.map((g) => g.judul), ['Kunjungan', 'Data', 'Wali kelas']);
+  assert.deepEqual(m[2].item.map((i) => i.id), ['kelas']);
+  assert.equal(m[2].item[0].href, '/PKL/pembimbing/kelas/');
   const hrefs = m.flatMap((g) => g.item.map((i) => i.href));
   assert.equal(hrefs.some((h) => h.includes('#')), false);
 });
@@ -48,8 +48,6 @@ test('bagianPembimbing membaca bagian dari alamat halaman', () => {
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/'), 'bimbingan');
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/data/'), 'data');
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/kelas/'), 'kelas');
-  assert.equal(K.bagianPembimbing('/PKL/pembimbing/kunjungan/'), 'kunjungan');
-  assert.equal(K.bagianPembimbing('/PKL/pembimbing/kunjunganx/'), 'bimbingan');
 });
 
 test('di dalam satu menu tidak ada ikon kembar', () => {
@@ -58,4 +56,3 @@ test('di dalam satu menu tidak ada ikon kembar', () => {
     assert.equal(new Set(ikon).size, ikon.length, ikon.join(','));
   }
 });
-
