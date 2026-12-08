@@ -141,3 +141,15 @@ test('butirMonitoring: satu butir per monitoring, tanggal yang sudah, butir beri
   assert.equal(C.butirMonitoring({ n: 0, maks: 8, tgl: [] }, false).every((x) => x.status === 'menunggu'), true);
   assert.deepEqual(C.tanggalMonitoring([{ jenis: 'monitoring', tanggal: '2026-12-01' }, { jenis: 'penerjunan', tanggal: '2026-11-01' }, { jenis: 'monitoring', tanggal: '2026-11-15' }]), ['2026-11-15', '2026-12-01']);
 });
+
+test('centangBerkas dan catatanPembimbing untuk wali kelas', () => {
+  const C = require('../../src/assets/js/pkl/checklist.js');
+  const lengkap = C.centangBerkas({ status_pkl: 'Sudah mulai PKL', buku_jurnal: 'Sudah', mou: 'Ikut MoU teman satu tempat', ba: 'Sudah' });
+  assert.equal(lengkap.lengkap, true);
+  const kurang = C.centangBerkas({ status_pkl: null, buku_jurnal: 'Belum', mou: 'Belum', ba: 'Sudah' });
+  assert.deepEqual(kurang.belum, ['Status PKL', 'Jurnal', 'MoU']);
+  assert.equal(kurang.ba.ya, true);
+  const cp = C.catatanPembimbing({ kendala: ' Jauh ', tindak_lanjut: '', kunjungan_tgl: '2026-12-10', kunjungan_jenis: 'monitoring', kunjungan_catatan: 'Baik', kunjungan_tindak_lanjut: 'Pantau' });
+  assert.deepEqual(cp, [{ judul: 'Kendala', teks: 'Jauh' }, { judul: 'Kunjungan monitoring 10/12', teks: 'Baik · Tindak lanjut: Pantau' }]);
+  assert.deepEqual(C.catatanPembimbing({}), []);
+});

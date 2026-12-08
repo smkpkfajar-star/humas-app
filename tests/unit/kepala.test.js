@@ -39,7 +39,8 @@ test('menu pembimbing: tiap item menuju halamannya sendiri; wali kelas mendapat 
   assert.deepEqual(K.menuPembimbing().flatMap((g) => g.item.map((i) => i.href)), ['/PKL/pembimbing/', '/PKL/pembimbing/detail/', '/PKL/pembimbing/data/']);
   const m = K.menuPembimbing(['XII RPL 1']);
   assert.deepEqual(m.map((g) => g.judul), ['Kunjungan', 'Data', 'Wali kelas']);
-  assert.deepEqual(m[2].item.map((i) => i.id), ['kelas']);
+  assert.deepEqual(m[2].item.map((i) => i.id), ['kelas', 'berkas']);
+  assert.equal(m[2].item[1].href, '/PKL/pembimbing/berkas/');
   assert.equal(m[2].item[0].href, '/PKL/pembimbing/kelas/');
   const hrefs = m.flatMap((g) => g.item.map((i) => i.href));
   assert.equal(hrefs.some((h) => h.includes('#')), false);
@@ -49,6 +50,7 @@ test('bagianPembimbing membaca bagian dari alamat halaman', () => {
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/data/'), 'data');
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/kelas/'), 'kelas');
   assert.equal(K.bagianPembimbing('/PKL/pembimbing/detail/'), 'detail');
+  assert.equal(K.bagianPembimbing('/PKL/pembimbing/berkas/'), 'berkas');
   assert.equal(K.itemAktif('pembimbing', { pathname: '/PKL/pembimbing/detail/', search: '', hash: '' }), 'detail');
 });
 

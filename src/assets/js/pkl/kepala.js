@@ -66,14 +66,14 @@
   }
 
   /* Halaman panel pembimbing: satu menu = satu halaman sendiri (bukan tab dalam satu halaman). */
-  var HALAMAN_PEMBIMBING = { bimbingan: '/PKL/pembimbing/', detail: '/PKL/pembimbing/detail/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/' };
+  var HALAMAN_PEMBIMBING = { bimbingan: '/PKL/pembimbing/', detail: '/PKL/pembimbing/detail/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/', berkas: '/PKL/pembimbing/berkas/' };
 
   /**
    * Menu pembimbing:
    *   Kunjungan : Kunjungan (halaman awal: tabel langkah 1 Penerjunan -> 2 Monitoring -> 3 Penarikan)
    *               Detail kunjungan (ringkasan, grafik, jadwal, tanggapan panitia, riwayat kunjungan)
    *   Data      : Lengkapi data
-   *   Wali kelas: Pantau kelas (hanya bagi wali kelas)
+   *   Wali kelas: Pantau kelas (kunjungan), Berkas & catatan (hanya bagi wali kelas)
    */
   function menuPembimbing(kelasWalas) {
     var menu = [
@@ -83,7 +83,10 @@
       ] },
       { judul: 'Data', item: [{ id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: HALAMAN_PEMBIMBING.data }] }
     ];
-    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: HALAMAN_PEMBIMBING.kelas }] });
+    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [
+      { id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: HALAMAN_PEMBIMBING.kelas },
+      { id: 'berkas', label: 'Berkas & catatan', ikon: 'laporan', href: HALAMAN_PEMBIMBING.berkas }
+    ] });
     return menu;
   }
 
@@ -93,6 +96,7 @@
     if (p.indexOf('/PKL/pembimbing/detail') === 0) return 'detail';
     if (p.indexOf('/PKL/pembimbing/data') === 0) return 'data';
     if (p.indexOf('/PKL/pembimbing/kelas') === 0) return 'kelas';
+    if (p.indexOf('/PKL/pembimbing/berkas') === 0) return 'berkas';
     return 'bimbingan';
   }
 

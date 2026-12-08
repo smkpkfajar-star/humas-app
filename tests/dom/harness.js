@@ -186,6 +186,31 @@ function buatKlien(db, pengguna) {
       if (fn === 'pkl_tabel_kontrol') {
         return salin(db.pkl_penempatan.filter((p) => pengguna.peran === 'admin' || p.guru_id === pengguna.id).map((p) => Object.assign({}, p, info(p))).sort(urut));
       }
+      if (fn === 'pkl_berkas_walas' && db._berkasBelumAda) return { data: null, error: { message: 'Could not find the function public.pkl_berkas_walas in the schema cache' } };
+      if (fn === 'pkl_berkas_walas') {
+        db.pkl_catatan_walas = db.pkl_catatan_walas || [];
+        return salin(db.pkl_penempatan.filter((p) => pengguna.peran === 'admin' || (pengguna.peran === 'guru' && info(p).wali)).map((p) => {
+          const kj = db.pkl_kunjungan.filter((k) => k.penempatan_id === p.id && ((k.catatan || '').trim() || (k.tindak_lanjut || '').trim()))
+            .sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1))[0];
+          const cw = db.pkl_catatan_walas.find((x) => x.penempatan_id === p.id);
+          const i = info(p);
+          return { id: p.id, nama: i.nama, kelas: i.kelas, guru_id: p.guru_id, guru_nama: i.guru_nama, tempat_nama: i.tempat_nama,
+            status_pkl: p.status_pkl, buku_jurnal: p.buku_jurnal, mou: p.mou, ba: p.ba, bpjs: p.bpjs, kendala: p.kendala, tindak_lanjut: p.tindak_lanjut,
+            kunjungan_tgl: kj ? kj.tanggal : null, kunjungan_jenis: kj ? kj.jenis : null, kunjungan_catatan: kj ? kj.catatan : null, kunjungan_tindak_lanjut: kj ? kj.tindak_lanjut : null,
+            catatan_walas: cw ? cw.catatan : null, catatan_walas_pada: cw ? cw.diubah_pada : null };
+        }).sort(urut));
+      }
+      if (fn === 'pkl_simpan_catatan_walas') {
+        db.pkl_catatan_walas = db.pkl_catatan_walas || [];
+        const p = db.pkl_penempatan.find((x) => x.id === args.p_penempatan);
+        if (!p) return { data: null, error: { code: 'P0002', message: 'Murid tidak ditemukan' } };
+        if (pengguna.peran !== 'guru' || !info(p).wali) return { data: null, error: { code: '42501', message: 'Hanya wali kelas' } };
+        const waktu = new Date(SEKARANG).toISOString();
+        const ada = db.pkl_catatan_walas.find((x) => x.penempatan_id === p.id);
+        if (ada) Object.assign(ada, { catatan: args.p_catatan.trim(), diubah_pada: waktu });
+        else db.pkl_catatan_walas.push({ penempatan_id: p.id, catatan: args.p_catatan.trim(), diubah_pada: waktu });
+        return { data: waktu, error: null };
+      }
       if (fn === 'pkl_progres' && db._progresGagal) return { data: null, error: { message: 'Could not find the function public.pkl_progres in the schema cache' } };
       if (fn === 'pkl_progres') {
         return salin(milik().map((p) => {

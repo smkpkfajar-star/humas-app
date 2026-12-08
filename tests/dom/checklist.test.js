@@ -108,13 +108,53 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
     await tunggu(() => !!r.d.querySelector('#rel .rel__item--walas'), 3000);
     cek('wali kelas: menu Pantau kelas muncul dan menyala di halamannya', !!r.d.querySelector('#rel .rel__item--walas[aria-current="page"]') && /Pantau kelas/.test(r.d.querySelector('#rel .rel__item--walas').textContent) && r.d.querySelector('#rel .rel__item--walas').getAttribute('href') === '/PKL/pembimbing/kelas/', r.d.getElementById('rel').textContent.slice(0, 120));
     const menuW = [...r.d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|');
-    cek('wali kelas: Pantau kelas di bawah menu Kunjungan dan Data', menuW === 'Kunjungan|Detail kunjungan|Lengkapi data|Pantau kelas', menuW);
+    cek('wali kelas: Pantau kelas di bawah menu Kunjungan dan Data', menuW === 'Kunjungan|Detail kunjungan|Lengkapi data|Pantau kelas|Berkas & catatan', menuW);
     cek('wali kelas: halaman kelas tanpa kolom samping kunjungan', !r.d.getElementById('samping') && r.d.getElementById('bukan-walas').hidden === true);
     const kep = [...r.d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
     cek('wali kelas: tabel pantauan kelas (murid, pembimbing, tempat, penerjunan, monitoring, penarikan) tanpa kolom Aksi', /Pembimbing/.test(kep) && /Penerjunan/.test(kep) && /Monitoring/.test(kep) && /Penarikan/.test(kep) && !/Aksi/.test(kep), kep);
     cek('wali kelas: judul Pantau PKL kelas dan ada baris murid kelasnya', /Pantau PKL kelas/.test(r.d.getElementById('h-judul').textContent) && r.d.querySelectorAll('#tabel tbody tr').length > 0, r.d.getElementById('h-judul').textContent);
     cek('wali kelas: tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
   }
+  /* ---- wali kelas: berkas & catatan murid di kelasnya ---- */
+  {
+    const db4 = buatDb();
+    db4.kelas.find((k) => k.nama === 'XII DKV 1').wali_id = 'g1';
+    const g1 = db4.akun.find((p) => p.id === 'g1');
+    const r = await bukaHalaman({ file: 'src/PKL/pembimbing/berkas/index.html', url: 'https://situs.uji/PKL/pembimbing/berkas/', pengguna: g1, db: db4, skrip: SKRIP });
+    const { w, d } = r;
+    await tunggu(() => d.getElementById('isi-halaman').hidden === false && d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
+    await tunggu(() => !!d.querySelector('#rel .rel__item[aria-current="page"]'), 3000);
+    cek('berkas: menu Berkas & catatan menyala di grup Wali kelas', (d.querySelector('#rel .rel__item[aria-current="page"]') || {}).textContent === 'Berkas & catatan');
+    const kep = [...d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
+    cek('berkas: kolom berkas dan catatan', kep === 'Murid|Kelas|Pembimbing|Status PKL|Jurnal|MoU|BA|Catatan pembimbing|Catatan wali kelas|Aksi', kep);
+    const nama = [...d.querySelectorAll('#tabel tbody .tabel__buka')].map((b) => b.textContent);
+    cek('berkas: hanya murid di kelas yang diwalasi', nama.join(',') === 'Dewi', nama.join(','));
+    cek('berkas: ringkasan angka 4 kotak dan pilihan status berkas', d.querySelectorAll('#strip .strip__sel').length === 4 && [...d.querySelectorAll('#f-status option')].some((o) => o.textContent === 'MoU belum'));
+    klik(w, d.querySelector('#tabel tbody td.tabel__aksi-kolom button'));
+    const dl = d.querySelector('dialog.dlg[open]');
+    cek('berkas: jendela Catatan memuat berkas, catatan pembimbing, dan isian catatan wali kelas', !!dl && dl.querySelectorAll('.berkas-daftar__baris').length === 4 && !!dl.querySelector('#cw-teks') && /Catatan pembimbing/.test(dl.textContent));
+    ketik(w, dl.querySelector('#cw-teks'), '  Orang tua sudah dihubungi  ');
+    dl.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    cek('berkas: catatan wali kelas tersimpan (dirapikan)', await tunggu(() => (db4.pkl_catatan_walas || []).some((x) => x.catatan === 'Orang tua sudah dihubungi'), 2500), r.galat.join(' || '));
+    await tunggu(() => !d.querySelector('dialog.dlg[open]'), 2000);
+    cek('berkas: tabel langsung menampilkan catatan baru', /Orang tua sudah dihubungi/.test(d.querySelector('#tabel tbody tr').textContent) && /disimpan/.test(d.getElementById('kabar').textContent));
+    cek('berkas: tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
+  }
+  {
+    const db5 = buatDb();
+    db5.kelas.find((k) => k.nama === 'XII DKV 1').wali_id = 'g1';
+    db5._berkasBelumAda = true;
+    const r = await bukaHalaman({ file: 'src/PKL/pembimbing/berkas/index.html', url: 'https://situs.uji/PKL/pembimbing/berkas/', pengguna: db5.akun.find((p) => p.id === 'g1'), db: db5, skrip: SKRIP });
+    const muncul = await tunggu(() => r.d.getElementById('galat').hidden === false, 4000);
+    cek('berkas: fungsi database belum dipasang -> pesan jelas, bukan halaman rusak', muncul && /11-pkl-walas\.sql/.test(r.d.getElementById('galat').textContent), r.d.getElementById('galat').textContent);
+  }
+  {
+    const db6 = buatDb();
+    const r = await bukaHalaman({ file: 'src/PKL/pembimbing/berkas/index.html', url: 'https://situs.uji/PKL/pembimbing/berkas/', pengguna: db6.akun.find((p) => p.id === 'g1'), db: db6, skrip: SKRIP });
+    const muncul = await tunggu(() => r.d.getElementById('bukan-walas').hidden === false, 4000);
+    cek('berkas: bukan wali kelas diberi tahu, tabel disembunyikan', muncul && r.d.getElementById('bagian-tabel').hidden === true);
+  }
+
   /* ---- bukan wali kelas membuka halaman Pantau kelas ---- */
   {
     const db3 = buatDb();

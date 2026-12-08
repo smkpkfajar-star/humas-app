@@ -2447,6 +2447,19 @@ html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { 
 .baris-info--bawah { margin-top: var(--sp-6); }
 #bagian-riwayat { margin-top: var(--sp-6); }
 #bagian-riwayat .blok__judul { margin-bottom: var(--sp-2); }
+/* Berkas & catatan (wali kelas) */
+.tabel__catatan { min-width: 200px; max-width: 280px; white-space: normal; font-size: .82rem; line-height: 1.4; }
+.tabel__catatan > span, .tabel__catatan > strong { display: block; }
+.tabel__catatan-judul { font-size: .74rem; color: var(--text-2); font-weight: 600; }
+.tabel__catatan-lagi { margin-top: 2px; font-size: .72rem; color: var(--text-2); }
+.berkas-daftar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--sp-2) var(--sp-4); margin: 0 0 var(--sp-4); }
+.berkas-daftar__baris { display: grid; gap: 2px; }
+.berkas-daftar__baris dt { font-size: .78rem; color: var(--text-2); }
+.berkas-daftar__baris dd { margin: 0; }
+.catatan-daftar { display: grid; gap: var(--sp-2); margin: 0 0 var(--sp-4); padding: 0; list-style: none; }
+.catatan-daftar__baris { padding: var(--sp-2) var(--sp-3); border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+.catatan-daftar__baris strong { display: block; font-size: .78rem; color: var(--text-2); }
+.catatan-daftar__baris p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .wpanel__isi { padding: var(--sp-5); min-height: 218px; }
 .wprogres { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: var(--sp-6); align-items: center; }
 .wprogres__kiri { display: grid; justify-items: center; gap: var(--sp-3); }
