@@ -2,9 +2,12 @@
    Panel pembimbing — window.PKLChecklist
    Sistem checklist untuk pembimbing: setiap murid bimbingan punya daftar centang.
    Setiap menu adalah halaman sendiri (bagian dibaca dari <main data-bagian="...">):
-     /PKL/pembimbing/        bimbingan : penerjunan, monitoring, penarikan -> tombol Catat (kunjungan langkah demi langkah)
-     /PKL/pembimbing/data/   data      : status PKL, jurnal, MoU, BA, data tempat PKL -> tombol Lengkapi
-     /PKL/pembimbing/kelas/  kelas     : (wali kelas) murid di kelas yang diwalasi; hanya dilihat
+     /PKL/pembimbing/             bimbingan  : ringkasan semua tahap (penerjunan, monitoring, penarikan) -> tombol Catat
+     /PKL/pembimbing/penerjunan/  penerjunan : satu tahap saja -> tombol Catat (kunjungan langkah demi langkah)
+     /PKL/pembimbing/monitoring/  monitoring : satu tahap saja -> tombol Catat
+     /PKL/pembimbing/penarikan/   penarikan  : satu tahap saja -> tombol Catat
+     /PKL/pembimbing/data/        data       : status PKL, jurnal, MoU, BA, data tempat PKL -> tombol Lengkapi
+     /PKL/pembimbing/kelas/       kelas      : (wali kelas) murid di kelas yang diwalasi; hanya dilihat
    Bagian murni (centang, penyaringan) juga bisa dimuat Node untuk uji (tests/unit/checklist.test.js).
    Semua teks dari database masuk lewat textContent.
    ========================================================================== */
@@ -185,13 +188,35 @@
     return daftar;
   }
 
+  var TAHAP = { penerjunan: 'Penerjunan', monitoring: 'Monitoring', penarikan: 'Penarikan' };
+  function adalahTahap(bagian) { return Object.prototype.hasOwnProperty.call(TAHAP, bagian); }
+
+  /** Centang satu tahap kunjungan: sama dengan centangBimbingan, tetapi "lengkap" = tahap itu sudah selesai. */
+  function centangTahap(item, tahap, hariIni) {
+    var c = centangBimbingan(item, hariIni);
+    var t = {};
+    Object.keys(c).forEach(function (k) { t[k] = c[k]; });
+    t.lengkap = !!c[tahap].ya;
+    return t;
+  }
+
+  /** Pembagian murid untuk donat satu tahap: sudah / sebagian (monitoring berjalan) / belum. */
+  function bagiTahap(baris, tahap) {
+    var r = { lengkap: 0, sebagian: 0, belum: 0 };
+    baris.forEach(function (b) {
+      var c = b.c[tahap];
+      if (c.ya) r.lengkap++; else if (c.sebagian) r.sebagian++; else r.belum++;
+    });
+    return r;
+  }
+
   function hitungTab(baris) {
     var h = { semua: baris.length, belum: 0, lengkap: 0 };
     baris.forEach(function (b) { if (b.c.lengkap) h.lengkap++; else h.belum++; });
     return h;
   }
 
-  var api = { BATAS_HARI: BATAS_HARI, centangBimbingan: centangBimbingan, centangKelas: centangKelas, centangData: centangData, saring: saring, hitungTab: hitungTab, ringkasProgres: ringkasProgres, perluPerhatian: perluPerhatian, kunjunganPerBulan: kunjunganPerBulan, bagiStatus: bagiStatus, cocokStatus: cocokStatus, STATUS_BIMBINGAN: STATUS_BIMBINGAN, STATUS_DATA: STATUS_DATA };
+  var api = { BATAS_HARI: BATAS_HARI, TAHAP: TAHAP, adalahTahap: adalahTahap, centangTahap: centangTahap, bagiTahap: bagiTahap, centangBimbingan: centangBimbingan, centangKelas: centangKelas, centangData: centangData, saring: saring, hitungTab: hitungTab, ringkasProgres: ringkasProgres, perluPerhatian: perluPerhatian, kunjunganPerBulan: kunjunganPerBulan, bagiStatus: bagiStatus, cocokStatus: cocokStatus, STATUS_BIMBINGAN: STATUS_BIMBINGAN, STATUS_DATA: STATUS_DATA };
   if (typeof document === 'undefined') return api;
 
   /* ======================= Bagian browser ======================= */
@@ -227,9 +252,12 @@
   function bagianHalaman() {
     var m = document.querySelector('main[data-bagian]');
     var b = m ? m.getAttribute('data-bagian') : '';
-    return b === 'data' || b === 'kelas' ? b : 'bimbingan';
+    return b === 'data' || b === 'kelas' || adalahTahap(b) ? b : 'bimbingan';
   }
-  var HALAMAN = { bimbingan: '/PKL/pembimbing/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/' };
+  var HALAMAN = {
+    bimbingan: '/PKL/pembimbing/', penerjunan: '/PKL/pembimbing/penerjunan/', monitoring: '/PKL/pembimbing/monitoring/',
+    penarikan: '/PKL/pembimbing/penarikan/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/'
+  };
 
   /* ---------- sel centang ---------- */
   function sel(ya, teks, sebagian) {
@@ -245,7 +273,10 @@
   var KOLOM = {
     bimbingan: ['Murid', 'Kelas', 'Tempat PKL', 'Penerjunan', 'Monitoring', 'Penarikan', 'Terakhir dikunjungi'],
     kelas: ['Murid', 'Kelas', 'Pembimbing', 'Tempat PKL', 'Penerjunan', 'Monitoring', 'Penarikan', 'Terakhir dikunjungi'],
-    data: ['Murid', 'Kelas', 'Status PKL', 'Jurnal', 'MoU', 'BA', 'Data tempat PKL']
+    data: ['Murid', 'Kelas', 'Status PKL', 'Jurnal', 'MoU', 'BA', 'Data tempat PKL'],
+    penerjunan: ['Murid', 'Kelas', 'Tempat PKL', 'Penerjunan', 'Terakhir dikunjungi'],
+    monitoring: ['Murid', 'Kelas', 'Tempat PKL', 'Monitoring', 'Terakhir dikunjungi'],
+    penarikan: ['Murid', 'Kelas', 'Tempat PKL', 'Penarikan', 'Terakhir dikunjungi']
   };
 
   function barisTabel() {
@@ -255,7 +286,8 @@
       });
     }
     return daftar.map(function (item) {
-      return { item: item, c: bagian === 'data' ? centangData(item) : centangBimbingan(item, hariIni()) };
+      var c = bagian === 'data' ? centangData(item) : adalahTahap(bagian) ? centangTahap(item, bagian, hariIni()) : centangBimbingan(item, hariIni());
+      return { item: item, c: c };
     });
   }
 
@@ -298,12 +330,13 @@
       nama.appendChild(bn);
       r.appendChild(nama);
       r.appendChild(el('td', null, m.kelas || ''));
-      if (bagian === 'bimbingan' || bagian === 'kelas') {
+      if (bagian !== 'data') {
         if (bagian === 'kelas') r.appendChild(el('td', null, item.pembimbing || '—'));
         r.appendChild(el('td', null, (item.tempat && item.tempat.nama) || '—'));
-        r.appendChild(sel(c.penerjunan.ya, c.penerjunan.tgl ? tglPendek(c.penerjunan.tgl) : ''));
-        r.appendChild(sel(c.monitoring.ya, c.monitoring.n + '/' + c.monitoring.maks, c.monitoring.sebagian));
-        r.appendChild(sel(c.penarikan.ya, c.penarikan.tgl ? tglPendek(c.penarikan.tgl) : ''));
+        var semuaTahap = !adalahTahap(bagian);
+        if (semuaTahap || bagian === 'penerjunan') r.appendChild(sel(c.penerjunan.ya, c.penerjunan.tgl ? tglPendek(c.penerjunan.tgl) : ''));
+        if (semuaTahap || bagian === 'monitoring') r.appendChild(sel(c.monitoring.ya, c.monitoring.n + '/' + c.monitoring.maks, c.monitoring.sebagian));
+        if (semuaTahap || bagian === 'penarikan') r.appendChild(sel(c.penarikan.ya, c.penarikan.tgl ? tglPendek(c.penarikan.tgl) : ''));
         var tk = el('td');
         if (c.terakhir) {
           tk.appendChild(document.createTextNode(tglPendek(c.terakhir) + ' (' + c.hari + ' hari lalu)'));
@@ -372,7 +405,7 @@
       tk.appendChild(el('small', null, ((x.b.item.tempat && x.b.item.tempat.nama) ? x.b.item.tempat.nama + ' · ' : '') + x.alasan));
       li.appendChild(tk);
       li.appendChild(el('span', 'wdaftar__lencana wdaftar__lencana--' + (x.b.c.terlambat ? 'bahaya' : 'waspada'), x.b.c.terlambat ? x.b.c.hari + ' hr' : 'Baru'));
-      if (bagian === 'bimbingan') {
+      if (bagian !== 'data') {
         var tb = el('button', 'tombol tombol--kecil', 'Catat');
         tb.type = 'button';
         tb.setAttribute('aria-label', 'Catat kunjungan ' + x.b.item.murid.nama);
@@ -390,6 +423,21 @@
     if (!semua.length) { w.hidden = true; return; }
     w.hidden = false;
     var G = root.PKLGrafik;
+    if (adalahTahap(bagian)) {
+      var tahap = bagian, label = TAHAP[tahap];
+      var tw = [{ id: 'progres', label: 'Progres', render: function (isiW) {
+        var baris = ringkasProgres(semua, 'bimbingan').filter(function (r) { return r.label === label; });
+        G.progres(isiW, bagiTahap(semua, tahap), semua.length, baris);
+      } }];
+      if (tahap === 'monitoring') tw.push({ id: 'perhatian', label: 'Perlu perhatian', render: function (isiW) { tampilPerhatian(isiW, semua); } });
+      tw.push({ id: 'bulanan', label: 'Per bulan', render: function (isiW) {
+        var tanggal = [];
+        daftar.forEach(function (it) { (it.kunjungan || []).forEach(function (k) { if ((k.jenis || 'monitoring') === tahap) tanggal.push(k.tanggal); }); });
+        G.bulanan(isiW, G.hitungBulan(tanggal, hariIni(), 6), label.toLowerCase());
+      } });
+      w.appendChild(G.panel('Ringkasan ' + label.toLowerCase(), tw, tampilanW, bagian));
+      return;
+    }
     var tampilan = [
       { id: 'progres', label: bagian === 'data' ? 'Kelengkapan' : 'Progres', render: function (isiW) { G.progres(isiW, bagiStatus(semua, bagian), semua.length, ringkasProgres(semua, bagian)); } },
       { id: 'perhatian', label: bagian === 'data' ? 'Yang kurang' : 'Perlu perhatian', render: function (isiW) { tampilPerhatian(isiW, semua); } }
@@ -427,6 +475,7 @@
     isiOpsi($('f-tempat'), tempat, 'Semua tempat PKL');
     isiOpsi($('f-status'), bagian === 'data' ? STATUS_DATA : STATUS_BIMBINGAN, 'Semua status');
     $('kelas-pilih').hidden = kelas.length < 2;
+    $('status-pilih').hidden = adalahTahap(bagian); /* satu tahap: tab Belum/Sudah sudah cukup */
     $('tempat-pilih').hidden = bagian === 'data' ? tempat.length < 2 : tempat.length < 2;
   }
 
@@ -435,6 +484,8 @@
     dl.textContent = '';
     var items = bagian === 'data'
       ? [['Murid', semua.length, false], ['Data lengkap', h.lengkap, false], ['Perlu dilengkapi', h.belum, h.belum > 0]]
+      : adalahTahap(bagian)
+      ? [['Murid', semua.length, false], ['Sudah ' + TAHAP[bagian].toLowerCase(), h.lengkap, false], ['Belum ' + TAHAP[bagian].toLowerCase(), h.belum, true]]
       : [['Murid', semua.length, false], ['Terlambat dikunjungi', semua.filter(function (b) { return b.c.terlambat; }).length, true], ['Checklist lengkap', h.lengkap, false]];
     items.forEach(function (x) {
       var d = el('div', 'strip__sel');
@@ -674,7 +725,7 @@
     var belumData = data.filter(function (b) { return !b.c.lengkap; }).length;
     var ks = kartuS('Perlu dikerjakan');
     var ul3 = el('ul', 'spintas');
-    [[HALAMAN.bimbingan, 'Kunjungan terlambat', telat, telat ? 'bahaya' : 'ok'], [HALAMAN.data, 'Data belum lengkap', belumData, belumData ? 'waspada' : 'ok']].forEach(function (x) {
+    [[HALAMAN.monitoring, 'Kunjungan terlambat', telat, telat ? 'bahaya' : 'ok'], [HALAMAN.data, 'Data belum lengkap', belumData, belumData ? 'waspada' : 'ok']].forEach(function (x) {
       var li = el('li');
       var a = el('a', 'spintas__tautan');
       a.href = x[0];
@@ -741,9 +792,6 @@
 
   api.mulai = function () {
     bagian = bagianHalaman();
-    /* dropdown di atas halaman: pindah antara Checklist bimbingan dan Lengkapi data */
-    var pilihBagian = $('pilih-bagian');
-    if (pilihBagian) pilihBagian.addEventListener('change', function () { if (pilihBagian.value) root.location.href = pilihBagian.value; });
     document.querySelectorAll('#tabs [data-tab]').forEach(function (b) {
       b.addEventListener('click', function () { tab = b.getAttribute('data-tab'); gambarTabel(); });
     });

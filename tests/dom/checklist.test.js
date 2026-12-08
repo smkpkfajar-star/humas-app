@@ -10,7 +10,7 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
   w.HTMLElement.prototype.scrollIntoView = () => {};
   const siap = await tunggu(() => d.getElementById('isi-halaman').hidden === false && d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
   cek('checklist: halaman selesai memuat dan tabel terisi', siap, galat.join(' || '));
-  cek('checklist: judul dan ringkasan angka tampil', /Checklist bimbingan/.test(d.getElementById('h-judul').textContent) && d.querySelectorAll('#strip .strip__sel').length === 3);
+  cek('checklist: judul dan ringkasan angka tampil', /Ringkasan bimbingan/.test(d.getElementById('h-judul').textContent) && d.querySelectorAll('#strip .strip__sel').length === 3);
   cek('checklist: kolom Murid beku dan kolom Aksi ada', !!d.querySelector('#tabel th.tabel__aksi-kolom') && d.querySelectorAll('#tabel tbody td.tabel__aksi-kolom').length > 0);
   cek('checklist: ada sel centang dengan tanda dan teks', d.querySelectorAll('#tabel .cek').length > 0 && !!d.querySelector('#tabel .cek__tanda'));
   const tabs = [...d.querySelectorAll('#tabs [data-tab]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
@@ -23,10 +23,8 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
   /* kolom samping: jadwal kunjungan, tanggapan panitia, pintasan */
   const judulS = [...d.querySelectorAll('#samping .scard__judul')].map((x) => x.textContent);
   cek('kolom samping: kartu Jadwal kunjungan, Tanggapan panitia, dan Perlu dikerjakan tampil', judulS.join('|') === 'Jadwal kunjungan|Tanggapan panitia|Perlu dikerjakan', judulS.join('|'));
-  cek('kolom samping: pintasan menuju halaman Checklist bimbingan dan Lengkapi data', [...d.querySelectorAll('#samping .spintas__tautan')].map((a) => a.getAttribute('href')).join(',') === '/PKL/pembimbing/,/PKL/pembimbing/data/');
-  const pilih = d.getElementById('pilih-bagian');
-  cek('dropdown: pilihan Checklist bimbingan / Lengkapi data di atas halaman, Checklist terpilih', !!pilih && [...pilih.options].map((o) => o.textContent).join('|') === 'Checklist bimbingan|Lengkapi data' && pilih.value === '/PKL/pembimbing/');
-  cek('menu: Checklist bimbingan menyala dan tiap menu menuju halaman sendiri', /Checklist bimbingan/.test((d.querySelector('#rel .rel__item[aria-current="page"]') || {}).textContent || '') && /Panel Pembimbing/.test(d.querySelector('#rel .rel__sub').textContent) && [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|') === 'Checklist bimbingan', [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|'));
+  cek('kolom samping: pintasan menuju halaman Checklist bimbingan dan Lengkapi data', [...d.querySelectorAll('#samping .spintas__tautan')].map((a) => a.getAttribute('href')).join(',') === '/PKL/pembimbing/monitoring/,/PKL/pembimbing/data/');
+  cek('menu: Ringkasan menyala; Penerjunan, Monitoring, Penarikan, Lengkapi data masing-masing menu sendiri dan tiap menu menuju halaman sendiri', /Ringkasan/.test((d.querySelector('#rel .rel__item[aria-current="page"]') || {}).textContent || '') && /Panel Pembimbing/.test(d.querySelector('#rel .rel__sub').textContent) && [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|') === 'Ringkasan|Penerjunan|Monitoring|Penarikan|Lengkapi data', [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|'));
 
   /* wawasan: grafik progres, perlu perhatian, kunjungan per bulan; penyaring status */
   cek('wawasan: satu panel dengan tiga tampilan (Progres, Perlu perhatian, Per bulan); awalnya donat + 3 batang', d.querySelectorAll('#wawasan .wpanel').length === 1 && d.querySelectorAll('#wawasan .wsegmen__tombol').length === 3 && !!d.querySelector('#wawasan .donat') && d.querySelectorAll('#wawasan .batang').length === 3);
@@ -72,7 +70,7 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
   await tunggu(() => d.getElementById('isi-halaman').hidden === false && d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
   cek('data: halaman tanpa kolom samping kunjungan, judul Lengkapi data', !d.getElementById('samping') && /Lengkapi data/.test(d.getElementById('h-judul').textContent));
   const menuData = [...d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|');
-  cek('data: tetap Panel Pembimbing; dropdown memilih Lengkapi data', d.querySelector('#rel .rel__sub').textContent === 'Panel Pembimbing' && menuData === 'Checklist bimbingan' && d.getElementById('pilih-bagian').value === '/PKL/pembimbing/data/', menuData);
+  cek('data: tetap Panel Pembimbing; menu Lengkapi data menyala', d.querySelector('#rel .rel__sub').textContent === 'Panel Pembimbing' && /Lengkapi data/.test(d.querySelector('#rel .rel__item[aria-current="page"]').textContent), menuData);
   cek('data: judul berganti dan kolom data (status, jurnal, MoU, BA, tempat) tampil', /Lengkapi data/.test(d.getElementById('h-judul').textContent) && [...d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|').includes('Jurnal'), d.getElementById('h-judul').textContent);
   const btnLengkapi = [...d.querySelectorAll('#tabel tbody td.tabel__aksi-kolom button')].find((b) => /Lengkapi/.test(b.textContent));
   klik(w, btnLengkapi);
@@ -82,6 +80,27 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
   dl.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
   cek('data: perubahan tersimpan ke tempat PKL', await tunggu(() => db.pkl_tempat.some((t) => t.alamat === 'Jl. Uji 1'), 2500), galat.join(' || '));
   cek('data: tanpa galat JavaScript', galat.length === 0, galat.join(' || '));
+  }
+
+  /* ---- halaman per tahap: Penerjunan, Monitoring, Penarikan ---- */
+  for (const [tahap, nama] of [['penerjunan', 'Penerjunan'], ['monitoring', 'Monitoring'], ['penarikan', 'Penarikan']]) {
+    const r = await bukaHalaman({ file: 'src/PKL/pembimbing/' + tahap + '/index.html', url: 'https://situs.uji/PKL/pembimbing/' + tahap + '/', pengguna: guru, db: buatDb(), skrip: SKRIP });
+    await tunggu(() => r.d.getElementById('isi-halaman').hidden === false && r.d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
+    const kep = [...r.d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
+    cek(tahap + ': hanya kolom tahapnya sendiri dan tombol Catat', kep === 'Murid|Kelas|Tempat PKL|' + nama + '|Terakhir dikunjungi|Aksi' && /Catat/.test(r.d.querySelector('#tabel tbody td.tabel__aksi-kolom').textContent), kep);
+    cek(tahap + ': judul dan menu ' + nama + ' menyala, tanpa kolom samping', r.d.getElementById('h-judul').textContent === nama && r.d.querySelector('#rel .rel__item[aria-current="page"]').textContent === nama && !r.d.getElementById('samping'));
+    const h = r.d.querySelectorAll('#tabs [data-tab]');
+    const nSemua = Number(h[0].querySelector('.tab-garis__n').textContent), nBelum = Number(h[1].querySelector('.tab-garis__n').textContent), nSudah = Number(h[2].querySelector('.tab-garis__n').textContent);
+    cek(tahap + ': tab Belum/Sudah menjumlah ke Semua, ringkasan satu batang', nSemua === nBelum + nSudah && /Sudah/.test(h[2].textContent) && r.d.querySelectorAll('#wawasan .batang').length === 1 && r.d.getElementById('status-pilih').hidden);
+    cek(tahap + ': tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
+  }
+  {
+    const r = await bukaHalaman({ file: 'src/PKL/pembimbing/penerjunan/index.html', url: 'https://situs.uji/PKL/pembimbing/penerjunan/', pengguna: guru, db: buatDb(), skrip: SKRIP });
+    await tunggu(() => r.d.querySelectorAll('#tabel tbody tr').length > 0, 4000);
+    const sebelum = r.d.querySelectorAll('#tabel tbody tr').length;
+    klik(r.w, r.d.querySelector('#tabs [data-tab="belum"]'));
+    const nama = [...r.d.querySelectorAll('#tabel tbody tr .tabel__buka')].map((b) => b.textContent);
+    cek('penerjunan: tab Belum diterjunkan hanya berisi murid yang belum diterjunkan', r.d.querySelectorAll('#tabel tbody tr').length <= sebelum && !nama.includes('Andi'), nama.join(','));
   }
 
   /* ---- wali kelas: memantau PKL murid di kelasnya ---- */
@@ -94,7 +113,7 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
     await tunggu(() => !!r.d.querySelector('#rel .rel__item--walas'), 3000);
     cek('wali kelas: menu Pantau kelas muncul dan menyala di halamannya', !!r.d.querySelector('#rel .rel__item--walas[aria-current="page"]') && /Pantau kelas/.test(r.d.querySelector('#rel .rel__item--walas').textContent) && r.d.querySelector('#rel .rel__item--walas').getAttribute('href') === '/PKL/pembimbing/kelas/', r.d.getElementById('rel').textContent.slice(0, 120));
     const menuW = [...r.d.querySelectorAll('#rel .rel__item')].map((a) => a.textContent).join('|');
-    cek('wali kelas: menu Checklist bimbingan dan Pantau kelas', menuW === 'Checklist bimbingan|Pantau kelas', menuW);
+    cek('wali kelas: Pantau kelas di bawah menu tahap', menuW === 'Ringkasan|Penerjunan|Monitoring|Penarikan|Lengkapi data|Pantau kelas', menuW);
     cek('wali kelas: halaman kelas tanpa kolom samping kunjungan', !r.d.getElementById('samping') && r.d.getElementById('bukan-walas').hidden === true);
     const kep = [...r.d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
     cek('wali kelas: tabel pantauan kelas (murid, pembimbing, tempat, penerjunan, monitoring, penarikan) tanpa kolom Aksi', /Pembimbing/.test(kep) && /Penerjunan/.test(kep) && /Monitoring/.test(kep) && /Penarikan/.test(kep) && !/Aksi/.test(kep), kep);

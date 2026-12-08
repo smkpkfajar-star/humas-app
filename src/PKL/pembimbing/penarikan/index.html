@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Penarikan — Panel Pembimbing PKL</title>
+    <meta name="description" content="Checklist penarikan PKL untuk pembimbing SMK Tamansiswa Jetis.">
+    <meta name="theme-color" content="#1E6B4B">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/pkl/auth.js"></script>
+    <script src="/assets/js/pkl/cache.js"></script>
+    <script src="/assets/js/pkl/bentuk.js"></script>
+    <script src="/assets/js/pkl/data.js"></script>
+    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl/kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
+    <style>body:not(.panel-gagal)>header.top{display:none!important}</style>
+</head>
+
+<body>
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan PKL</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <a class="top__back" href="/PKL/" aria-label="Kembali ke Layanan PKL"><span>Layanan PKL</span></a>
+        </div>
+    </header>
+
+    <main class="wrap halaman-penuh" data-bagian="penarikan">
+        <p class="form-error" id="galat" role="alert" hidden></p>
+        <p class="kabar" id="kabar" role="status" hidden></p>
+
+        <header class="banner">
+            <div class="banner__teks">
+                <h1 id="h-judul" class="section-title">Penarikan</h1>
+                <p class="admin-sub" id="ket">Penarikan murid bimbingan Anda dari tempat PKL di akhir masa PKL. Tekan Catat untuk mencatat penarikan.</p>
+            </div>
+        </header>
+
+        <div class="memuat" id="memuat">
+            <div class="skel-kartu" aria-hidden="true"><span class="skel skel--teks skel--w60"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span><span class="skel skel--baris"></span></div>
+            <span class="sr-only" role="status">Memuat data</span>
+        </div>
+
+        <div id="isi-halaman" hidden>
+            <dl class="strip" id="strip" hidden></dl>
+
+            <section id="bagian-tabel" aria-label="Checklist penarikan">
+                <div class="wawasan" id="wawasan" hidden></div>
+                <div class="tabs-garis" id="tabs" role="tablist" aria-label="Saring penarikan">
+                    <button type="button" class="tab-garis" role="tab" data-tab="semua" aria-selected="true">Semua <span class="tab-garis__n">0</span></button>
+                    <button type="button" class="tab-garis" role="tab" data-tab="belum" aria-selected="false" tabindex="-1">Belum ditarik <span class="tab-garis__n">0</span></button>
+                    <button type="button" class="tab-garis" role="tab" data-tab="lengkap" aria-selected="false" tabindex="-1">Sudah ditarik <span class="tab-garis__n">0</span></button>
+                </div>
+                <div class="saring saring--tabel">
+                    <div class="saring__pilih">
+                        <div class="field field--cari">
+                            <label class="field__label" for="cari">Cari murid</label>
+                            <div class="field__control">
+                                <input class="field__input field__input--polos" id="cari" type="search" autocomplete="off" placeholder="Nama, kelas, atau tempat PKL">
+                            </div>
+                        </div>
+                        <div class="field" id="kelas-pilih" hidden>
+                            <label class="field__label" for="f-kelas">Kelas</label>
+                            <div class="field__control">
+                                <select class="field__input field__input--polos" id="f-kelas"><option value="">Semua kelas</option></select>
+                            </div>
+                        </div>
+                        <div class="field" id="tempat-pilih" hidden>
+                            <label class="field__label" for="f-tempat">Tempat PKL</label>
+                            <div class="field__control">
+                                <select class="field__input field__input--polos" id="f-tempat"><option value="">Semua tempat PKL</option></select>
+                            </div>
+                        </div>
+                        <div class="field" id="status-pilih" hidden>
+                            <label class="field__label" for="f-status">Status</label>
+                            <div class="field__control">
+                                <select class="field__input field__input--polos" id="f-status"><option value="">Semua status</option></select>
+                            </div>
+                        </div>
+                        <button type="button" class="tombol" id="f-reset" hidden>Atur ulang</button>
+                    </div>
+                </div>
+                <p class="section-note" id="jumlah" role="status"></p>
+                <div class="notice" id="kosong-awal" role="status" hidden>
+                    <div>
+                        <strong>Belum ada murid bimbingan</strong>
+                        <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
+                    </div>
+                </div>
+                <div class="notice" id="kosong-saring" role="status" hidden>
+                    <div>
+                        <strong>Tidak ada murid yang cocok</strong>
+                        <p>Ganti tab atau ubah kata pencarian.</p>
+                    </div>
+                </div>
+                <div class="tabel-bungkus" id="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel penarikan murid">
+                    <table class="tabel" id="tabel"></table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl/monitor.js"></script>
+    <script src="/assets/js/pkl/kontrol.js"></script>
+    <script src="/assets/js/pkl/draf.js"></script>
+    <script src="/assets/js/pkl/kepala.js"></script>
+    <script src="/assets/js/pkl/saring.js"></script>
+    <script src="/assets/js/pkl/walas.js"></script>
+    <script src="/assets/js/pkl/rute.js"></script>
+    <script src="/assets/js/pkl/grafik.js"></script>
+    <script src="/assets/js/pkl/langkah.js"></script>
+    <script src="/assets/js/pkl/checklist.js"></script>
+</body>
+
+</html>
