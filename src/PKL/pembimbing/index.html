@@ -25,6 +25,7 @@
     <script src="/assets/js/pkl/data.js"></script>
     <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl/kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
     <style>body:not(.panel-gagal)>header.top{display:none!important}</style>
+    <script>/* alamat lama (#data, #kelas) dulu satu halaman; sekarang halaman sendiri */if(/^#(data|kelas)$/.test(location.hash))location.replace('/PKL/pembimbing/'+location.hash.slice(1)+'/');</script>
 </head>
 
 <body>
@@ -41,14 +42,14 @@
         </div>
     </header>
 
-    <main class="wrap halaman-penuh">
+    <main class="wrap halaman-penuh" data-bagian="bimbingan">
         <p class="form-error" id="galat" role="alert" hidden></p>
         <p class="kabar" id="kabar" role="status" hidden></p>
 
         <header class="banner">
             <div class="banner__teks">
                 <h1 id="h-judul" class="section-title">Checklist bimbingan</h1>
-                <p class="admin-sub" id="ket">&nbsp;</p>
+                <p class="admin-sub" id="ket">Centang kunjungan setiap murid bimbingan Anda: penerjunan, monitoring, dan penarikan. Tekan Catat untuk mencatat kunjungan.</p>
             </div>
         </header>
 
@@ -102,6 +103,7 @@
                     <div>
                         <strong>Belum ada murid bimbingan</strong>
                         <p>Hubungi Humas bila seharusnya sudah ada murid yang ditugaskan kepada Anda.</p>
+                        <p id="ke-kelas" hidden><a class="tombol tombol--utama" href="/PKL/pembimbing/kelas/">Buka Pantau kelas</a></p>
                     </div>
                 </div>
                 <div class="notice" id="kosong-saring" role="status" hidden>

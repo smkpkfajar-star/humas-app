@@ -65,14 +65,25 @@
     ];
   }
 
-  /** Menu pembimbing: dua daftar centang (bimbingan, data); wali kelas mendapat grup sendiri "Kelas saya". */
+  /* Halaman panel pembimbing: satu menu = satu halaman sendiri (bukan tab dalam satu halaman). */
+  var HALAMAN_PEMBIMBING = { bimbingan: '/PKL/pembimbing/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/' };
+
+  /** Menu pembimbing: dua halaman (kunjungan, data); wali kelas mendapat grup sendiri "Wali kelas". */
   function menuPembimbing(kelasWalas) {
     var menu = [{ judul: 'Bimbingan', item: [
-      { id: 'bimbingan', label: 'Checklist bimbingan', ikon: 'kunjungan', href: '/PKL/pembimbing/#bimbingan' },
-      { id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: '/PKL/pembimbing/#data' }
+      { id: 'bimbingan', label: 'Checklist bimbingan', ikon: 'kunjungan', href: HALAMAN_PEMBIMBING.bimbingan },
+      { id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: HALAMAN_PEMBIMBING.data }
     ] }];
-    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: '/PKL/pembimbing/#kelas' }] });
+    if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: HALAMAN_PEMBIMBING.kelas }] });
     return menu;
+  }
+
+  /** Bagian panel pembimbing dari alamat halaman: 'bimbingan' | 'data' | 'kelas'. */
+  function bagianPembimbing(pathname) {
+    var p = String(pathname || '');
+    if (p.indexOf('/PKL/pembimbing/data') === 0) return 'data';
+    if (p.indexOf('/PKL/pembimbing/kelas') === 0) return 'kelas';
+    return 'bimbingan';
   }
 
   /** id item menu yang aktif untuk lokasi {pathname, search, hash} dan peran. */
@@ -84,8 +95,7 @@
     }
     if (path.indexOf('/PKL/pembimbing') === 0) {
       if (peran === 'admin') return '';
-      var h = String(lok.hash || '').replace('#', '');
-      return h === 'data' || h === 'kelas' ? h : 'bimbingan';
+      return bagianPembimbing(path);
     }
     return '';
   }
@@ -97,7 +107,7 @@
       { id: 'ke-akun', label: 'Kelola akun', ikon: 'akun', href: '/PKL/admin/#profil' }];
   }
 
-  var api = { menuRangkap: menuRangkap, menuAdmin: menuAdmin, menuPembimbing: menuPembimbing, itemAktif: itemAktif, pasang: function () {}, lencana: function () {}, tandaiWalas: function () {} };
+  var api = { HALAMAN_PEMBIMBING: HALAMAN_PEMBIMBING, bagianPembimbing: bagianPembimbing, menuRangkap: menuRangkap, menuAdmin: menuAdmin, menuPembimbing: menuPembimbing, itemAktif: itemAktif, pasang: function () {}, lencana: function () {}, tandaiWalas: function () {} };
   if (typeof document === 'undefined') return api;
 
   /* ---------- Bagian browser ---------- */
