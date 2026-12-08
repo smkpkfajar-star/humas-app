@@ -3,9 +3,7 @@
    Sistem checklist untuk pembimbing: setiap murid bimbingan punya daftar centang.
    Setiap menu adalah halaman sendiri (bagian dibaca dari <main data-bagian="...">):
      /PKL/pembimbing/             bimbingan  : ringkasan semua tahap (penerjunan, monitoring, penarikan) -> tombol Catat
-     /PKL/pembimbing/penerjunan/  penerjunan : satu tahap saja -> tombol Catat (kunjungan langkah demi langkah)
-     /PKL/pembimbing/monitoring/  monitoring : satu tahap saja -> tombol Catat
-     /PKL/pembimbing/penarikan/   penarikan  : satu tahap saja -> tombol Catat
+     /PKL/pembimbing/kunjungan/   kunjungan  : satu tahap per tab (#penerjunan, #monitoring, #penarikan) -> tombol Catat
      /PKL/pembimbing/data/        data       : status PKL, jurnal, MoU, BA, data tempat PKL -> tombol Lengkapi
      /PKL/pembimbing/kelas/       kelas      : (wali kelas) murid di kelas yang diwalasi; hanya dilihat
    Bagian murni (centang, penyaringan) juga bisa dimuat Node untuk uji (tests/unit/checklist.test.js).
@@ -252,11 +250,16 @@
   function bagianHalaman() {
     var m = document.querySelector('main[data-bagian]');
     var b = m ? m.getAttribute('data-bagian') : '';
-    return b === 'data' || b === 'kelas' || adalahTahap(b) ? b : 'bimbingan';
+    if (b === 'kunjungan') return tahapDariHash();
+    return b === 'data' || b === 'kelas' ? b : 'bimbingan';
+  }
+  /** Halaman Checklist kunjungan: tahap dari #hash, bawaan penerjunan. */
+  function tahapDariHash() {
+    var h = String(root.location.hash || '').replace('#', '');
+    return adalahTahap(h) ? h : 'penerjunan';
   }
   var HALAMAN = {
-    bimbingan: '/PKL/pembimbing/', penerjunan: '/PKL/pembimbing/penerjunan/', monitoring: '/PKL/pembimbing/monitoring/',
-    penarikan: '/PKL/pembimbing/penarikan/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/'
+    bimbingan: '/PKL/pembimbing/', kunjungan: '/PKL/pembimbing/kunjungan/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/'
   };
 
   /* ---------- sel centang ---------- */
@@ -725,7 +728,7 @@
     var belumData = data.filter(function (b) { return !b.c.lengkap; }).length;
     var ks = kartuS('Perlu dikerjakan');
     var ul3 = el('ul', 'spintas');
-    [[HALAMAN.monitoring, 'Kunjungan terlambat', telat, telat ? 'bahaya' : 'ok'], [HALAMAN.data, 'Data belum lengkap', belumData, belumData ? 'waspada' : 'ok']].forEach(function (x) {
+    [[HALAMAN.kunjungan + '#monitoring', 'Kunjungan terlambat', telat, telat ? 'bahaya' : 'ok'], [HALAMAN.data, 'Data belum lengkap', belumData, belumData ? 'waspada' : 'ok']].forEach(function (x) {
       var li = el('li');
       var a = el('a', 'spintas__tautan');
       a.href = x[0];
@@ -739,9 +742,31 @@
   }
 
   /* ---------- tampilan halaman (judul dan keterangan ada di HTML masing-masing halaman) ---------- */
+  var LABEL_TAB = { penerjunan: 'diterjunkan', monitoring: 'penuh', penarikan: 'ditarik' };
   function tampilBagian() {
+    if (adalahTahap(bagian)) {
+      /* tab tahap di atas tabel, dan label tab Belum/Sudah sesuai tahap */
+      document.querySelectorAll('#tahap [data-tahap]').forEach(function (b) {
+        var on = b.getAttribute('data-tahap') === bagian;
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+      });
+      var lb = document.querySelector('#tabs [data-tab="belum"]'), ls = document.querySelector('#tabs [data-tab="lengkap"]');
+      if (lb) lb.firstChild.textContent = 'Belum ' + LABEL_TAB[bagian] + ' ';
+      if (ls) ls.firstChild.textContent = 'Sudah ' + LABEL_TAB[bagian] + ' ';
+    }
     isiFilter();
     gambarTabel();
+  }
+
+  /** Ganti tahap di halaman Checklist kunjungan tanpa memuat ulang. */
+  function gantiTahap(t) {
+    if (!adalahTahap(t) || t === bagian) return;
+    bagian = t;
+    tab = 'semua';
+    ['f-kelas', 'f-tempat', 'f-status', 'cari'].forEach(function (id) { $(id).value = ''; });
+    if (root.history && root.history.replaceState) root.history.replaceState(null, '', '#' + t);
+    tampilBagian();
   }
 
   /* ---------- antrean kirim saat tanpa sinyal ---------- */
@@ -792,6 +817,17 @@
 
   api.mulai = function () {
     bagian = bagianHalaman();
+    var tabTahap = document.querySelectorAll('#tahap [data-tahap]');
+    tabTahap.forEach(function (b, i) {
+      b.addEventListener('click', function () { gantiTahap(b.getAttribute('data-tahap')); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var j = (i + (e.key === 'ArrowRight' ? 1 : tabTahap.length - 1)) % tabTahap.length;
+        tabTahap[j].focus();
+        gantiTahap(tabTahap[j].getAttribute('data-tahap'));
+      });
+    });
+    if (tabTahap.length) root.addEventListener('hashchange', function () { if (profilSaya) gantiTahap(tahapDariHash()); });
     document.querySelectorAll('#tabs [data-tab]').forEach(function (b) {
       b.addEventListener('click', function () { tab = b.getAttribute('data-tab'); gambarTabel(); });
     });

@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Penerjunan — Panel Pembimbing PKL</title>
-    <meta name="description" content="Checklist penerjunan PKL untuk pembimbing SMK Tamansiswa Jetis.">
+    <title>Checklist Kunjungan — Panel Pembimbing PKL</title>
+    <meta name="description" content="Checklist kunjungan PKL (penerjunan, monitoring, penarikan) untuk pembimbing SMK Tamansiswa Jetis.">
     <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
@@ -41,14 +41,14 @@
         </div>
     </header>
 
-    <main class="wrap halaman-penuh" data-bagian="penerjunan">
+    <main class="wrap halaman-penuh" data-bagian="kunjungan">
         <p class="form-error" id="galat" role="alert" hidden></p>
         <p class="kabar" id="kabar" role="status" hidden></p>
 
         <header class="banner">
             <div class="banner__teks">
-                <h1 id="h-judul" class="section-title">Penerjunan</h1>
-                <p class="admin-sub" id="ket">Penerjunan murid bimbingan Anda ke tempat PKL. Tekan Catat untuk mencatat penerjunan.</p>
+                <h1 id="h-judul" class="section-title">Checklist kunjungan</h1>
+                <p class="admin-sub" id="ket">Pilih tahap kunjungan: penerjunan, monitoring, atau penarikan. Tekan Catat untuk mencatat kunjungan murid.</p>
             </div>
         </header>
 
@@ -58,11 +58,16 @@
         </div>
 
         <div id="isi-halaman" hidden>
+            <div class="wsegmen tahap-pilih" id="tahap" role="tablist" aria-label="Tahap kunjungan">
+                <button type="button" class="wsegmen__tombol" role="tab" data-tahap="penerjunan" aria-selected="true">Penerjunan</button>
+                <button type="button" class="wsegmen__tombol" role="tab" data-tahap="monitoring" aria-selected="false" tabindex="-1">Monitoring</button>
+                <button type="button" class="wsegmen__tombol" role="tab" data-tahap="penarikan" aria-selected="false" tabindex="-1">Penarikan</button>
+            </div>
+
             <dl class="strip" id="strip" hidden></dl>
 
-            <section id="bagian-tabel" aria-label="Checklist penerjunan">
-                <div class="wawasan" id="wawasan" hidden></div>
-                <div class="tabs-garis" id="tabs" role="tablist" aria-label="Saring penerjunan">
+            <section id="bagian-tabel" aria-label="Checklist kunjungan">
+                <div class="tabs-garis" id="tabs" role="tablist" aria-label="Saring murid">
                     <button type="button" class="tab-garis" role="tab" data-tab="semua" aria-selected="true">Semua <span class="tab-garis__n">0</span></button>
                     <button type="button" class="tab-garis" role="tab" data-tab="belum" aria-selected="false" tabindex="-1">Belum diterjunkan <span class="tab-garis__n">0</span></button>
                     <button type="button" class="tab-garis" role="tab" data-tab="lengkap" aria-selected="false" tabindex="-1">Sudah diterjunkan <span class="tab-garis__n">0</span></button>
@@ -109,9 +114,10 @@
                         <p>Ganti tab atau ubah kata pencarian.</p>
                     </div>
                 </div>
-                <div class="tabel-bungkus" id="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel penerjunan murid">
+                <div class="tabel-bungkus" id="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel kunjungan murid">
                     <table class="tabel" id="tabel"></table>
                 </div>
+                <div class="wawasan" id="wawasan" hidden></div>
             </section>
         </div>
     </main>

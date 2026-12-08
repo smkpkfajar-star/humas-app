@@ -41,9 +41,7 @@
     siswa: 'M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5',
     lengkapi: 'M12 20h9M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z',
     kelas: 'M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
-    tabel: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M3 15h18M9 3v18',
-    terjun: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3',
-    tarik: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11'
+    tabel: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M3 15h18M9 3v18'
   };
 
   /* ---------- Menu per peran (bagian murni, bisa diuji) ---------- */
@@ -69,14 +67,13 @@
 
   /* Halaman panel pembimbing: satu menu = satu halaman sendiri (bukan tab dalam satu halaman). */
   var HALAMAN_PEMBIMBING = {
-    bimbingan: '/PKL/pembimbing/', penerjunan: '/PKL/pembimbing/penerjunan/', monitoring: '/PKL/pembimbing/monitoring/',
-    penarikan: '/PKL/pembimbing/penarikan/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/'
+    bimbingan: '/PKL/pembimbing/', kunjungan: '/PKL/pembimbing/kunjungan/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/'
   };
 
   /**
-   * Menu panel pembimbing: setiap tahap kunjungan punya halaman sendiri.
+   * Menu panel pembimbing.
    *   Ikhtisar  : Ringkasan (semua tahap sekaligus, halaman awal)
-   *   Kunjungan : Penerjunan, Monitoring, Penarikan
+   *   Kunjungan : Checklist kunjungan (tab Penerjunan / Monitoring / Penarikan di halamannya)
    *   Data      : Lengkapi data
    *   Wali kelas: Pantau kelas (hanya bagi wali kelas)
    */
@@ -84,11 +81,7 @@
     var h = HALAMAN_PEMBIMBING;
     var menu = [
       { judul: 'Ikhtisar', item: [{ id: 'bimbingan', label: 'Ringkasan', ikon: 'ringkasan', href: h.bimbingan }] },
-      { judul: 'Kunjungan', item: [
-        { id: 'penerjunan', label: 'Penerjunan', ikon: 'terjun', href: h.penerjunan },
-        { id: 'monitoring', label: 'Monitoring', ikon: 'kunjungan', href: h.monitoring },
-        { id: 'penarikan', label: 'Penarikan', ikon: 'tarik', href: h.penarikan }
-      ] },
+      { judul: 'Kunjungan', item: [{ id: 'kunjungan', label: 'Checklist kunjungan', ikon: 'kunjungan', href: h.kunjungan }] },
       { judul: 'Data', item: [{ id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: h.data }] }
     ];
     if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [{ id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: h.kelas }] });
@@ -97,7 +90,7 @@
 
   /** Bagian panel pembimbing dari alamat halaman: 'bimbingan' | 'data' | 'kelas'. */
   function bagianPembimbing(pathname) {
-    var m = /^\/PKL\/pembimbing\/(penerjunan|monitoring|penarikan|data|kelas)(\/|$)/.exec(String(pathname || ''));
+    var m = /^\/PKL\/pembimbing\/(kunjungan|data|kelas)(\/|$)/.exec(String(pathname || ''));
     return m ? m[1] : 'bimbingan';
   }
 
