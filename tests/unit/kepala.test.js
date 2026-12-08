@@ -9,7 +9,8 @@ test('menu admin memuat semua data layanan; menu pembimbing hanya dua daftar cen
   const admin = semuaId(K.menuAdmin());
   for (const id of ['ringkasan', 'plot', 'profil', 'siswa', 'tempat', 'kunjungan', 'kejadian', 'walas']) assert.ok(admin.includes(id), id);
   assert.equal(admin.includes('laporan'), false);
-  assert.deepEqual(semuaId(K.menuPembimbing()), ['bimbingan', 'data']);
+  assert.deepEqual(semuaId(K.menuPembimbing()), ['bimbingan']);
+  assert.deepEqual(semuaId(K.menuPembimbing(null, 'data')), ['data']);
   assert.equal(admin.includes('tabel'), false);
   assert.equal(admin.includes('progres'), false);
 });
@@ -35,7 +36,8 @@ test('itemAktif pembimbing: setiap menu punya halaman sendiri', () => {
 });
 test('menu pembimbing: tiap item menuju halamannya sendiri; wali kelas mendapat grup "Wali kelas"', () => {
   assert.deepEqual(K.menuPembimbing().map((g) => g.judul), ['Bimbingan']);
-  assert.deepEqual(K.menuPembimbing()[0].item.map((i) => i.href), ['/PKL/pembimbing/', '/PKL/pembimbing/data/']);
+  assert.deepEqual(K.menuPembimbing()[0].item.map((i) => i.href), ['/PKL/pembimbing/']);
+  assert.deepEqual(K.menuPembimbing(['XII RPL 1'], 'data').map((g) => g.judul), ['Data murid']);
   const m = K.menuPembimbing(['XII RPL 1']);
   assert.deepEqual(m.map((g) => g.judul), ['Bimbingan', 'Wali kelas']);
   assert.deepEqual(m[1].item.map((i) => i.id), ['kelas']);
@@ -54,4 +56,13 @@ test('di dalam satu menu tidak ada ikon kembar', () => {
     const ikon = menu.flatMap((g) => g.item.map((i) => i.ikon));
     assert.equal(new Set(ikon).size, ikon.length, ikon.join(','));
   }
+});
+
+test('panel guru: Panel Pembimbing dan Panel Data PKL terpisah dan saling menautkan', () => {
+  assert.equal(K.panelGuru('/PKL/pembimbing/'), 'pembimbing');
+  assert.equal(K.panelGuru('/PKL/pembimbing/kelas/'), 'pembimbing');
+  assert.equal(K.panelGuru('/PKL/pembimbing/data/'), 'data');
+  assert.equal(K.PANEL_GURU.data.judul, 'Panel Data PKL');
+  assert.deepEqual(K.menuPindah('pembimbing').map((i) => [i.label, i.href]), [['Panel Data PKL', '/PKL/pembimbing/data/']]);
+  assert.deepEqual(K.menuPindah('data').map((i) => [i.label, i.href]), [['Panel Pembimbing', '/PKL/pembimbing/']]);
 });
