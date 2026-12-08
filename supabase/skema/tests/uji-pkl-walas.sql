@@ -190,6 +190,33 @@ select public.zz_pw_kembali();
 
 select public.zz_pw_cek('hanya satu baris catatan untuk murid itu', public.zz_pw_nilai($q$select count(*) from public.pkl_catatan_walas where penempatan_id = '9b000000-0000-4000-8000-000000000701'$q$) = 1);
 
+-- Status PKL oleh wali kelas
+select public.zz_pw_sebagai('9a000000-0000-4000-8000-000000000702');
+select public.zz_pw_cek('wali kelas menetapkan status Belum boleh PKL', public.zz_pw_jalan($q$select public.pkl_simpan_status_walas('9b000000-0000-4000-8000-000000000701', 'Belum boleh PKL')$q$) = 'OK 1');
+select public.zz_pw_cek('status baru terbaca lewat berkas wali kelas', public.zz_pw_teks($q$select status_pkl from public.pkl_berkas_walas() where id = '9b000000-0000-4000-8000-000000000701'$q$) = 'Belum boleh PKL');
+select public.zz_pw_cek('status tidak dikenal ditolak database', public.zz_pw_jalan($q$select public.pkl_simpan_status_walas('9b000000-0000-4000-8000-000000000701', 'Asal-asalan')$q$) = 'GALAT 23514');
+select public.zz_pw_cek('wali kelas tidak bisa mengubah status murid kelas lain', public.zz_pw_jalan($q$select public.pkl_simpan_status_walas('9b000000-0000-4000-8000-000000000702', 'Belum boleh PKL')$q$) = 'GALAT 42501');
+select public.zz_pw_kembali();
+select public.zz_pw_cek('status tersimpan di penempatan (terlihat pembimbing dan panitia)', (select status_pkl from public.pkl_penempatan where id = '9b000000-0000-4000-8000-000000000701') = 'Belum boleh PKL');
+select public.zz_pw_cek('perubahan status mencatat wali kelas sebagai pengubah', (select diperbarui_oleh from public.pkl_penempatan where id = '9b000000-0000-4000-8000-000000000701') = '9a000000-0000-4000-8000-000000000702');
+
+select public.zz_pw_sebagai('9a000000-0000-4000-8000-000000000703');
+select public.zz_pw_cek('pembimbing yang bukan wali tidak memakai fungsi status wali kelas', public.zz_pw_jalan($q$select public.pkl_simpan_status_walas('9b000000-0000-4000-8000-000000000701', 'Sudah mulai PKL')$q$) = 'GALAT 42501');
+select public.zz_pw_kembali();
+
+select public.zz_pw_sebagai('9a000000-0000-4000-8000-000000000711');
+select public.zz_pw_cek('siswa tidak bisa mengubah status', public.zz_pw_jalan($q$select public.pkl_simpan_status_walas('9b000000-0000-4000-8000-000000000701', 'Sudah mulai PKL')$q$) = 'GALAT 42501');
+select public.zz_pw_kembali();
+
+select public.zz_pw_sebagai('9a000000-0000-4000-8000-000000000701');
+select public.zz_pw_cek('admin melihat catatan wali kelas lewat fungsi berkas', public.zz_pw_teks($q$select catatan_walas from public.pkl_berkas_walas() where id = '9b000000-0000-4000-8000-000000000701'$q$) = 'Catatan baru');
+select public.zz_pw_kembali();
+
+select public.zz_pw_sebagai('9a000000-0000-4000-8000-000000000702');
+select public.zz_pw_cek('wali kelas bisa mengosongkan status lagi', public.zz_pw_jalan($q$select public.pkl_simpan_status_walas('9b000000-0000-4000-8000-000000000701', '')$q$) = 'OK 1');
+select public.zz_pw_kembali();
+select public.zz_pw_cek('status kosong tersimpan sebagai null', (select status_pkl is null from public.pkl_penempatan where id = '9b000000-0000-4000-8000-000000000701'));
+
 do $$
 declare
   n_ok bigint;

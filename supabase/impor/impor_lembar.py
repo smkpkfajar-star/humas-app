@@ -36,7 +36,8 @@ OPSI = {
     'penyerahan_resmi': ('Sudah', 'Belum'),
     'ba': ('Sudah', 'Belum'),
     'status_pkl': ('Sudah mulai PKL', 'Belum mulai - belum tuntas', 'Menyusul - pembinaan',
-                   'Menunggu tempat baru', 'Kegiatan pengganti', 'Pindah tempat', 'Mengundurkan diri'),
+                   'Menunggu tempat baru', 'Kegiatan pengganti', 'Pindah tempat', 'Mengundurkan diri',
+                   'Belum boleh PKL'),
     'mou': ('Sudah TTD dan kembali', 'Draf ditinggal di DUDI', 'Belum', 'Ikut MoU teman satu tempat'),
     'bpjs': ('Terdaftar', 'Terdaftar (kode susulan)', 'Belum - proses Dukcapil', 'Belum terdaftar'),
 }

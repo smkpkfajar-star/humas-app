@@ -250,7 +250,8 @@
         ['BA', function (r) { return r.ba; }],
         ['BPJS', function (r) { return r.bpjs; }],
         ['Kendala', function (r) { return r.kendala; }],
-        ['Tindak lanjut', function (r) { return r.tindak_lanjut; }]
+        ['Tindak lanjut', function (r) { return r.tindak_lanjut; }],
+        ['Catatan wali kelas', function (r) { return r.catatan_walas; }]
       ] },
       { id: 'tempat', judul: 'Tempat PKL', kolom: [
         ['Nama', function (r) { return r.nama; }],
@@ -677,7 +678,7 @@
     status_akun: { Aktif: 'ok', Nonaktif: 'warn' },
     aksi_audit: { Tambah: 'ok', Ubah: 'info', Hapus: 'bahaya', 'Ganti sandi': 'warn' },
     jenis_kunjungan: { Penerjunan: 'info', Monitoring: 'netral', Penarikan: 'warn' },
-    status_pkl: { 'Sudah mulai PKL': 'ok', 'Mengundurkan diri': 'bahaya' },
+    status_pkl: { 'Sudah mulai PKL': 'ok', 'Mengundurkan diri': 'bahaya', 'Belum boleh PKL': 'bahaya' },
     kehadiran: { hadir: 'ok', izin: 'warn', sakit: 'warn', alpha: 'bahaya' },
     status_kejadian: { Selesai: 'ok', Proses: 'warn' },
     bantuan: { Ya: 'bahaya', Tidak: 'netral' },
@@ -774,6 +775,11 @@
     var ada = function (r, id) { return !r.error && (r.data || []).some(function (x) { return x.akun_id === id; }); };
     d.profil.forEach(function (p) { p.nonaktif = ada(hak[0], p.id); p.rangkap = p.peran === 'guru' && ada(hak[1], p.id); });
     d.bisaStatus = !hak[0].error && !hak[1].error;
+    /* catatan wali kelas (11-pkl-walas.sql); bila belum dipasang, kolomnya kosong */
+    var cw = await klien().rpc('pkl_berkas_walas');
+    var petaCw = {};
+    if (!cw.error) (cw.data || []).forEach(function (x) { petaCw[x.id] = x.catatan_walas || ''; });
+    d.siswa.forEach(function (m) { m.catatan_walas = petaCw[m.id] || ''; });
     return d;
   }
 

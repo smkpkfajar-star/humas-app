@@ -105,15 +105,17 @@
   function centangBerkas(b) {
     var belum = K.kontrolBelumLengkap(b || {});
     var c = {
-      status: { ya: belum.indexOf('Status PKL') === -1, nilai: isi(b.status_pkl) },
+      status: { ya: belum.indexOf('Status PKL') === -1 && isi(b.status_pkl) !== BELUM_BOLEH, kosong: belum.indexOf('Status PKL') !== -1, nilai: isi(b.status_pkl) },
       jurnal: { ya: belum.indexOf('Jurnal') === -1, nilai: isi(b.buku_jurnal) },
       mou: { ya: belum.indexOf('MoU') === -1, nilai: isi(b.mou) },
       ba: { ya: belum.indexOf('BA') === -1, nilai: isi(b.ba) },
       belum: belum
     };
-    c.lengkap = belum.length === 0;
+    c.diblok = { ya: isi(b.status_pkl) !== BELUM_BOLEH };
+    c.lengkap = belum.length === 0 && c.diblok.ya;
     return c;
   }
+  var BELUM_BOLEH = 'Belum boleh PKL';
 
   /** Catatan pembimbing untuk satu murid, urut: kendala, tindak lanjut, catatan kunjungan terakhir. [{ judul, teks }] */
   function catatanPembimbing(b) {
@@ -128,7 +130,7 @@
     return hasil;
   }
 
-  var STATUS_BERKAS = [['status', 'Status PKL belum diisi'], ['jurnal', 'Jurnal belum'], ['mou', 'MoU belum'], ['ba', 'BA belum']];
+  var STATUS_BERKAS = [['diblok', 'Belum boleh PKL'], ['status', 'Status PKL belum diisi'], ['jurnal', 'Jurnal belum'], ['mou', 'MoU belum'], ['ba', 'BA belum']];
 
   var STATUS_BIMBINGAN = [
     ['terlambat', 'Terlambat dikunjungi'], ['belum-diterjunkan', 'Belum diterjunkan'], ['belum-pernah', 'Belum pernah dikunjungi'],
@@ -144,6 +146,7 @@
   function cocokStatus(b, status, bagian) {
     if (!status) return true;
     var c = b.c;
+    if (bagian === 'berkas' && status === 'status') return !!c.status.kosong;
     if (bagian === 'data' || bagian === 'berkas') return c[status] ? !c[status].ya : true;
     if (status === 'terlambat') return !!c.terlambat;
     if (status === 'belum-diterjunkan') return !c.penerjunan.ya;
@@ -576,6 +579,7 @@
     dl.textContent = '';
     var items = bagian === 'berkas'
       ? [['Murid', semua.length, false], ['Berkas lengkap', h.lengkap, false], ['Berkas belum lengkap', h.belum, h.belum > 0],
+         ['Belum boleh PKL', semua.filter(function (b) { return isi(b.item.berkas.status_pkl) === BELUM_BOLEH; }).length, false],
          ['Belum ada catatan wali kelas', semua.filter(function (b) { return !isi(b.item.berkas.catatan_walas); }).length, false]]
       : bagian === 'data'
       ? [['Murid', semua.length, false], ['Data lengkap', h.lengkap, false], ['Perlu dilengkapi', h.belum, h.belum > 0]]
@@ -745,6 +749,22 @@
       form.appendChild(ul);
     } else form.appendChild(el('p', 'section-note', 'Pembimbing belum menulis catatan untuk murid ini.'));
 
+    form.appendChild(el('h3', 'langkah__tanya', 'Status PKL'));
+    var fs = el('div', 'field field--lebar');
+    var ls = el('label', 'field__label', 'Status PKL ' + b.nama);
+    ls.setAttribute('for', 'cw-status');
+    var sel = el('select', 'field__input');
+    sel.id = 'cw-status';
+    var statusAwal = isi(b.status_pkl);
+    sel.appendChild(new Option('Belum diisi', ''));
+    var opsiStatus = K.OPSI.status_pkl.slice();
+    if (statusAwal && opsiStatus.indexOf(statusAwal) === -1) opsiStatus.push(statusAwal);
+    opsiStatus.forEach(function (o) { sel.appendChild(new Option(o, o)); });
+    sel.value = statusAwal;
+    fs.appendChild(ls); fs.appendChild(sel);
+    fs.appendChild(el('p', 'field__bantu', 'Pilih "' + BELUM_BOLEH + '" bila murid belum memenuhi syarat berangkat PKL. Perubahan terlihat oleh pembimbing dan panitia.'));
+    form.appendChild(fs);
+
     form.appendChild(el('h3', 'langkah__tanya', 'Catatan wali kelas'));
     var w = el('div', 'field field--lebar');
     var lab = el('label', 'field__label', 'Catatan Anda untuk ' + b.nama);
@@ -764,7 +784,7 @@
     var kaki = el('div', 'dlg__kaki');
     var batal = el('button', 'tombol', 'Batal'); batal.type = 'button';
     batal.addEventListener('click', function () { dlg.close(); });
-    var simpan = el('button', 'tombol tombol--utama', 'Simpan catatan'); simpan.type = 'submit';
+    var simpan = el('button', 'tombol tombol--utama', 'Simpan'); simpan.type = 'submit';
     kaki.appendChild(batal); kaki.appendChild(simpan);
     form.appendChild(kaki);
     dlg.appendChild(form);
@@ -775,15 +795,28 @@
       gl.hidden = true;
       if (ta.value.length > MAKS_CATATAN) { gl.textContent = 'Catatan paling panjang ' + MAKS_CATATAN + ' karakter.'; gl.hidden = false; return; }
       simpan.disabled = true; batal.disabled = true; simpan.textContent = 'Menyimpan…';
-      root.PKLData.simpanCatatanWalas(b.id, ta.value).then(function (waktu) {
+      var statusBaru = sel.value;
+      var ubahStatus = statusBaru !== isi(b.status_pkl);
+      var ubahCatatan = ta.value.trim() !== isi(b.catatan_walas);
+      var pesan = [];
+      var jalan = Promise.resolve();
+      if (ubahStatus) jalan = jalan.then(function () { return root.PKLData.simpanStatusWalas(b.id, statusBaru); }).then(function () {
+        b.status_pkl = statusBaru || null;
+        pesan.push(statusBaru ? 'status diubah menjadi "' + statusBaru + '"' : 'status dikosongkan');
+      });
+      if (ubahCatatan) jalan = jalan.then(function () { return root.PKLData.simpanCatatanWalas(b.id, ta.value); }).then(function (waktu) {
         b.catatan_walas = ta.value.trim();
         b.catatan_walas_pada = waktu || new Date().toISOString();
+        pesan.push(b.catatan_walas ? 'catatan disimpan' : 'catatan dikosongkan');
+      });
+      jalan.then(function () {
         dlg.close();
-        kabar(b.catatan_walas ? 'Catatan untuk ' + b.nama + ' disimpan.' : 'Catatan untuk ' + b.nama + ' dikosongkan.');
+        kabar(pesan.length ? b.nama + ': ' + pesan.join(', ') + '.' : 'Tidak ada perubahan untuk ' + b.nama + '.');
         gambarTabel();
       }).catch(function (err) {
-        gl.textContent = (err && err.message) || 'Catatan belum bisa disimpan. Coba lagi.'; gl.hidden = false;
-        simpan.disabled = false; batal.disabled = false; simpan.textContent = 'Simpan catatan';
+        if (pesan.length) gambarTabel();
+        gl.textContent = (err && err.message) || 'Belum bisa disimpan. Coba lagi.'; gl.hidden = false;
+        simpan.disabled = false; batal.disabled = false; simpan.textContent = 'Simpan';
       });
     });
     document.body.appendChild(dlg);

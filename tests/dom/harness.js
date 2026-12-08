@@ -211,6 +211,13 @@ function buatKlien(db, pengguna) {
         else db.pkl_catatan_walas.push({ penempatan_id: p.id, catatan: args.p_catatan.trim(), diubah_pada: waktu });
         return { data: waktu, error: null };
       }
+      if (fn === 'pkl_simpan_status_walas') {
+        const p = db.pkl_penempatan.find((x) => x.id === args.p_penempatan);
+        if (!p) return { data: null, error: { code: 'P0002', message: 'Murid tidak ditemukan' } };
+        if (pengguna.peran !== 'guru' || !info(p).wali) return { data: null, error: { code: '42501', message: 'Hanya wali kelas' } };
+        p.status_pkl = args.p_status.trim() || null;
+        return { data: new Date(SEKARANG).toISOString(), error: null };
+      }
       if (fn === 'pkl_progres' && db._progresGagal) return { data: null, error: { message: 'Could not find the function public.pkl_progres in the schema cache' } };
       if (fn === 'pkl_progres') {
         return salin(milik().map((p) => {

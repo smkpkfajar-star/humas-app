@@ -137,7 +137,9 @@ Bila `01`, `03`, atau `09` dijalankan ulang, jalankan `10` lagi.
 Jalankan `11-pkl-walas.sql` setelah `10`, lalu `tests/uji-pkl-walas.sql` (hasil benar: `UJI-PKL-WALAS SELESAI: 0 FAIL`).
 Wali kelas melihat berkas (status PKL, jurnal, MoU, BA), catatan pembimbing, dan menulis satu catatan sendiri
 per murid di kelas yang ia walasi (menu "Berkas & catatan" di panel pembimbing). Pembimbing yang bukan wali,
-siswa, dan admin tidak bisa menulis catatan wali kelas. Bila `01` atau `03` dijalankan ulang, jalankan `11` lagi.
+siswa, dan admin tidak bisa menulis catatan wali kelas. Wali kelas juga bisa mengubah Status PKL murid di kelasnya,
+termasuk status baru `Belum boleh PKL` (panitia mengubahnya lewat menu Murid dan melihat catatan wali kelas di sana).
+Bila `01` atau `03` dijalankan ulang, jalankan `11` lagi.
 
 ### Mengimpor kelas XI (peserta KI)
 

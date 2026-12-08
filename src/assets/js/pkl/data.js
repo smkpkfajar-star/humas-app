@@ -312,6 +312,20 @@
     return r.data;
   }
 
+  /** Wali kelas mengubah status PKL satu murid (id penempatan); '' = kosongkan. -> waktu simpan (ISO). */
+  async function simpanStatusWalas(penempatanId, status) {
+    var r = await c().rpc('pkl_simpan_status_walas', { p_penempatan: penempatanId, p_status: String(status == null ? '' : status) });
+    if (r.error) {
+      var m = r.error.message || '';
+      if (/schema cache/i.test(m)) throw new Error('Fitur ubah status oleh wali kelas belum aktif. Jalankan ulang supabase/skema/11-pkl-walas.sql di Supabase.');
+      if (r.error.code === '42501') throw new Error('Hanya wali kelas murid ini yang boleh mengubah status PKL.');
+      if (r.error.code === '23514') throw new Error('Pilihan status belum dikenal database. Jalankan ulang supabase/skema/11-pkl-walas.sql di Supabase.');
+      throw new Error('Status belum bisa disimpan. Periksa koneksi lalu coba lagi.');
+    }
+    buangCache('siswa');
+    return r.data;
+  }
+
   /**
    * Kelas tahun ajaran aktif yang diwalasi pengguna (kelas.wali_id).
    * -> ['XII RPL 1', ...]; kosong bila bukan wali kelas.
@@ -397,7 +411,7 @@
 
   root.PKLData = {
     daftarSiswaBimbingan: daftarSiswaBimbingan, daftarSiswaBimbinganLama: belumTersedia,
-    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, tabelKontrol: tabelKontrol, progresPkl: progresPkl, berkasWalas: berkasWalas, simpanCatatanWalas: simpanCatatanWalas, kelasWalasSaya: kelasWalasSaya, waktuCache: waktuCache, buangCache: buangCache, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
+    simpanTempat: simpanTempat, muatPeriode: muatPeriode, unggahBukti: unggahBukti, urlBukti: urlBukti, ambilSiswa: ambilSiswa, tabelKontrol: tabelKontrol, progresPkl: progresPkl, berkasWalas: berkasWalas, simpanCatatanWalas: simpanCatatanWalas, simpanStatusWalas: simpanStatusWalas, kelasWalasSaya: kelasWalasSaya, waktuCache: waktuCache, buangCache: buangCache, simpanKontrol: simpanKontrol, simpanKejadian: simpanKejadian,
     simpanKunjungan: simpanKunjungan, simpanKunjunganBanyak: simpanKunjunganBanyak, ambilLaporan: belumTersedia,
     tambahCatatan: belumTersedia, ubahStatus: belumTersedia, urlBerkas: belumTersedia,
     kirimLaporan: belumTersedia, punyaPembimbing: belumTersedia, statusLaporanSaya: belumTersedia

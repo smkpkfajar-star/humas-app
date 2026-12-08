@@ -153,3 +153,19 @@ test('centangBerkas dan catatanPembimbing untuk wali kelas', () => {
   assert.deepEqual(cp, [{ judul: 'Kendala', teks: 'Jauh' }, { judul: 'Kunjungan monitoring 10/12', teks: 'Baik · Tindak lanjut: Pantau' }]);
   assert.deepEqual(C.catatanPembimbing({}), []);
 });
+
+test('status Belum boleh PKL: berkas tidak lengkap dan tersaring sendiri', () => {
+  const C = require('../../src/assets/js/pkl/checklist.js');
+  const b = { status_pkl: 'Belum boleh PKL', buku_jurnal: 'Sudah', mou: 'Sudah TTD dan kembali', ba: 'Sudah' };
+  const c = C.centangBerkas(b);
+  assert.equal(c.lengkap, false);
+  assert.equal(c.diblok.ya, false);
+  assert.equal(c.status.ya, false);
+  assert.equal(c.status.kosong, false);
+  assert.equal(C.cocokStatus({ c }, 'diblok', 'berkas'), true);
+  assert.equal(C.cocokStatus({ c }, 'status', 'berkas'), false);
+  const kosong = C.centangBerkas({ status_pkl: null });
+  assert.equal(C.cocokStatus({ c: kosong }, 'status', 'berkas'), true);
+  assert.equal(C.cocokStatus({ c: kosong }, 'diblok', 'berkas'), false);
+  assert.ok(require('../../src/assets/js/pkl/kontrol.js').OPSI.status_pkl.includes('Belum boleh PKL'));
+});

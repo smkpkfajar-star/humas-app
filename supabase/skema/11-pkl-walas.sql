@@ -3,11 +3,29 @@
 --
 -- Isi   : pkl_catatan_walas (satu catatan wali kelas per penempatan),
 --         pkl_berkas_walas() (berkas + catatan pembimbing + catatan wali kelas),
---         pkl_simpan_catatan_walas() (wali kelas menulis catatannya).
+--         pkl_simpan_catatan_walas() (wali kelas menulis catatannya),
+--         status PKL baru 'Belum boleh PKL' dan pkl_simpan_status_walas()
+--         (wali kelas mengubah status PKL murid di kelasnya).
 -- Dipakai halaman /PKL/pembimbing/berkas/ (menu "Berkas & catatan").
 -- Urutan: JALANKAN SETELAH 01-inti.sql .. 10-ki-akses.sql.
 -- Aman dijalankan berulang di Supabase SQL Editor (sebagai postgres).
 -- =====================================================================
+
+-- Status PKL: tambah 'Belum boleh PKL' (ditetapkan wali kelas atau panitia, mis. syarat belum dipenuhi).
+do $$
+declare r record;
+begin
+  for r in
+    select c.conname from pg_constraint c
+    where c.conrelid = 'public.pkl_penempatan'::regclass and c.contype = 'c'
+      and pg_get_constraintdef(c.oid) like '%status_pkl%'
+  loop
+    execute format('alter table public.pkl_penempatan drop constraint %I', r.conname);
+  end loop;
+end $$;
+alter table public.pkl_penempatan add constraint pkl_penempatan_status_pkl_check check (status_pkl is null or status_pkl in (
+  'Sudah mulai PKL', 'Belum mulai - belum tuntas', 'Menyusul - pembinaan', 'Menunggu tempat baru',
+  'Kegiatan pengganti', 'Pindah tempat', 'Mengundurkan diri', 'Belum boleh PKL'));
 
 -- Satu catatan wali kelas per murid PKL. Hanya diakses lewat fungsi di bawah.
 create table if not exists public.pkl_catatan_walas (
@@ -97,7 +115,40 @@ begin
 end;
 $$;
 
+-- Wali kelas mengubah status PKL satu murid di kelasnya (null/'' = kosongkan). -> waktu simpan.
+create or replace function public.pkl_simpan_status_walas(p_penempatan uuid, p_status text)
+returns timestamptz
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  v_kelas  uuid;
+  v_status text := nullif(btrim(coalesce(p_status, '')), '');
+  v_waktu  timestamptz;
+begin
+  select x.kelas_id into v_kelas
+  from public.pkl_penempatan x
+  join public.kelas k on k.id = x.kelas_id
+  join public.tahun_ajaran ta on ta.id = k.tahun_ajaran_id and ta.aktif
+  where x.id = p_penempatan;
+  if v_kelas is null then
+    raise exception 'Murid tidak ditemukan di tahun ajaran aktif.' using errcode = 'P0002';
+  end if;
+  if public.app_peran() is distinct from 'guru' or not public.app_wali(v_kelas) then
+    raise exception 'Hanya wali kelas murid ini yang boleh mengubah status PKL.' using errcode = '42501';
+  end if;
+  -- pilihan yang tidak dikenal ditolak oleh check pkl_penempatan_status_pkl_check (23514)
+  update public.pkl_penempatan set status_pkl = v_status where id = p_penempatan
+  returning diperbarui_pada into v_waktu;
+  return v_waktu;
+end;
+$$;
+
 revoke all on function public.pkl_berkas_walas() from public, anon;
 revoke all on function public.pkl_simpan_catatan_walas(uuid, text) from public, anon;
+revoke all on function public.pkl_simpan_status_walas(uuid, text) from public, anon;
+grant execute on function public.pkl_simpan_status_walas(uuid, text) to authenticated;
 grant execute on function public.pkl_berkas_walas() to authenticated;
 grant execute on function public.pkl_simpan_catatan_walas(uuid, text) to authenticated;

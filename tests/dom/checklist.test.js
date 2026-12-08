@@ -129,15 +129,20 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
     cek('berkas: kolom berkas dan catatan', kep === 'Murid|Kelas|Pembimbing|Status PKL|Jurnal|MoU|BA|Catatan pembimbing|Catatan wali kelas|Aksi', kep);
     const nama = [...d.querySelectorAll('#tabel tbody .tabel__buka')].map((b) => b.textContent);
     cek('berkas: hanya murid di kelas yang diwalasi', nama.join(',') === 'Dewi', nama.join(','));
-    cek('berkas: ringkasan angka 4 kotak dan pilihan status berkas', d.querySelectorAll('#strip .strip__sel').length === 4 && [...d.querySelectorAll('#f-status option')].some((o) => o.textContent === 'MoU belum'));
+    cek('berkas: ringkasan angka 4 kotak dan pilihan status berkas', d.querySelectorAll('#strip .strip__sel').length === 5 && [...d.querySelectorAll('#f-status option')].some((o) => o.textContent === 'MoU belum'));
     klik(w, d.querySelector('#tabel tbody td.tabel__aksi-kolom button'));
     const dl = d.querySelector('dialog.dlg[open]');
     cek('berkas: jendela Catatan memuat berkas, catatan pembimbing, dan isian catatan wali kelas', !!dl && dl.querySelectorAll('.berkas-daftar__baris').length === 4 && !!dl.querySelector('#cw-teks') && /Catatan pembimbing/.test(dl.textContent));
+    const pilih = dl.querySelector('#cw-status');
+    cek('berkas: pilihan status memuat Belum boleh PKL', !!pilih && [...pilih.options].some((o) => o.value === 'Belum boleh PKL'));
+    pilih.value = 'Belum boleh PKL';
+    pilih.dispatchEvent(new w.Event('change', { bubbles: true }));
     ketik(w, dl.querySelector('#cw-teks'), '  Orang tua sudah dihubungi  ');
     dl.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
     cek('berkas: catatan wali kelas tersimpan (dirapikan)', await tunggu(() => (db4.pkl_catatan_walas || []).some((x) => x.catatan === 'Orang tua sudah dihubungi'), 2500), r.galat.join(' || '));
     await tunggu(() => !d.querySelector('dialog.dlg[open]'), 2000);
     cek('berkas: tabel langsung menampilkan catatan baru', /Orang tua sudah dihubungi/.test(d.querySelector('#tabel tbody tr').textContent) && /disimpan/.test(d.getElementById('kabar').textContent));
+    cek('berkas: status Belum boleh PKL tersimpan dan tampil', (db4.pkl_penempatan.find((p) => p.id === 's3') || {}).status_pkl === 'Belum boleh PKL' && /Belum boleh PKL/.test(d.querySelector('#tabel tbody tr').textContent), d.getElementById('kabar').textContent);
     cek('berkas: tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
   }
   {

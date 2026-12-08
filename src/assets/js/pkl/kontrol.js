@@ -14,7 +14,7 @@
   /* Daftar pilihan persis seperti lembar kontrol (dan check di database). */
   var OPSI = {
     status_pkl: ['Sudah mulai PKL', 'Belum mulai - belum tuntas', 'Menyusul - pembinaan', 'Menunggu tempat baru',
-      'Kegiatan pengganti', 'Pindah tempat', 'Mengundurkan diri'],
+      'Kegiatan pengganti', 'Pindah tempat', 'Mengundurkan diri', 'Belum boleh PKL'],
     mou: ['Sudah TTD dan kembali', 'Draf ditinggal di DUDI', 'Belum', 'Ikut MoU teman satu tempat'],
     bpjs: ['Terdaftar', 'Terdaftar (kode susulan)', 'Belum - proses Dukcapil', 'Belum terdaftar'],
     yn: ['Sudah', 'Belum'],
@@ -27,7 +27,7 @@
   var MAKS_KEJADIAN = 4000;
 
   /* Status yang berarti murid belum berangkat PKL. */
-  var BELUM_MULAI = ['', 'Belum mulai - belum tuntas', 'Menyusul - pembinaan', 'Menunggu tempat baru'];
+  var BELUM_MULAI = ['', 'Belum mulai - belum tuntas', 'Menyusul - pembinaan', 'Menunggu tempat baru', 'Belum boleh PKL'];
   var BPJS_BELUM = ['Belum terdaftar', 'Belum - proses Dukcapil'];
 
   /** Dipanggil setelah periode dimuat dari database ({mulai, selesai}). */
