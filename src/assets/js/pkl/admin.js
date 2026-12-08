@@ -678,7 +678,7 @@
     status_akun: { Aktif: 'ok', Nonaktif: 'warn' },
     aksi_audit: { Tambah: 'ok', Ubah: 'info', Hapus: 'bahaya', 'Ganti sandi': 'warn' },
     jenis_kunjungan: { Penerjunan: 'info', Monitoring: 'netral', Penarikan: 'warn' },
-    status_pkl: { 'Sudah mulai PKL': 'ok', 'Mengundurkan diri': 'bahaya', 'Belum boleh PKL': 'bahaya' },
+    status_pkl: { 'Sudah mulai PKL': 'ok', 'Mengundurkan diri': 'bahaya', 'Belum boleh PKL': 'blok' },
     kehadiran: { hadir: 'ok', izin: 'warn', sakit: 'warn', alpha: 'bahaya' },
     status_kejadian: { Selesai: 'ok', Proses: 'warn' },
     bantuan: { Ya: 'bahaya', Tidak: 'netral' },

@@ -319,6 +319,18 @@
     return td;
   }
 
+  /** Sel Status PKL: "Belum boleh PKL" merah (tanda !), selain itu seperti sel centang biasa. */
+  function selStatus(st) {
+    if (st.nilai !== BELUM_BOLEH) return sel(st.ya, st.nilai);
+    var td = el('td');
+    var s = el('span', 'cek cek--bahaya');
+    s.appendChild(el('span', 'cek__tanda', '!'));
+    s.appendChild(el('span', 'cek__teks', st.nilai));
+    s.setAttribute('aria-label', 'Perhatian: ' + st.nilai);
+    td.appendChild(s);
+    return td;
+  }
+
   /** Sel satu langkah kunjungan: selesai (✓ + tanggal), sekarang (yang perlu dikerjakan), menunggu (langkah sebelumnya belum). */
   function selLangkah(status, teks) {
     var td = el('td');
@@ -408,16 +420,18 @@
     var badan = el('tbody');
     tampil.forEach(function (b) {
       var item = b.item, m = item.murid, c = b.c;
-      var r = el('tr', 'tabel__baris');
+      var diblok = isi((item.berkas || m || {}).status_pkl) === BELUM_BOLEH;
+      var r = el('tr', 'tabel__baris' + (diblok ? ' tabel__baris--blok' : ''));
       var nama = el('td', 'tabel__nama');
       var bn = el('button', 'tabel__buka', m.nama || '(tanpa nama)');
       bn.type = 'button';
       nama.appendChild(bn);
+      if (diblok) nama.appendChild(el('span', 'tanda-blok', BELUM_BOLEH));
       r.appendChild(nama);
       r.appendChild(el('td', null, m.kelas || ''));
       if (bagian === 'berkas') {
         r.appendChild(el('td', null, item.pembimbing || '—'));
-        r.appendChild(sel(c.status.ya, c.status.nilai));
+        r.appendChild(selStatus(c.status));
         r.appendChild(sel(c.jurnal.ya));
         r.appendChild(sel(c.mou.ya, c.mou.ya ? '' : c.mou.nilai));
         r.appendChild(sel(c.ba.ya));
@@ -452,7 +466,7 @@
         } else tk.appendChild(el('span', 'tabel__kosong', 'Belum pernah'));
         r.appendChild(tk);
       } else {
-        r.appendChild(sel(c.status.ya, c.status.nilai));
+        r.appendChild(selStatus(c.status));
         r.appendChild(sel(c.jurnal.ya));
         r.appendChild(sel(c.mou.ya));
         r.appendChild(sel(c.ba.ya));
@@ -727,8 +741,9 @@
       var d = el('div', 'berkas-daftar__baris');
       d.appendChild(el('dt', null, x2[0]));
       var dd = el('dd');
-      var s2 = el('span', 'cek ' + (x2[1].ya ? 'cek--ya' : 'cek--tidak'));
-      s2.appendChild(el('span', 'cek__tanda', x2[1].ya ? '✓' : '○'));
+      var blok = x2[1].nilai === BELUM_BOLEH;
+      var s2 = el('span', 'cek ' + (blok ? 'cek--bahaya' : x2[1].ya ? 'cek--ya' : 'cek--tidak'));
+      s2.appendChild(el('span', 'cek__tanda', blok ? '!' : x2[1].ya ? '✓' : '○'));
       s2.appendChild(el('span', 'cek__teks', x2[1].nilai || 'Belum diisi'));
       dd.appendChild(s2);
       d.appendChild(dd);

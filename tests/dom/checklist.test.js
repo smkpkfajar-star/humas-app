@@ -143,6 +143,8 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
     await tunggu(() => !d.querySelector('dialog.dlg[open]'), 2000);
     cek('berkas: tabel langsung menampilkan catatan baru', /Orang tua sudah dihubungi/.test(d.querySelector('#tabel tbody tr').textContent) && /disimpan/.test(d.getElementById('kabar').textContent));
     cek('berkas: status Belum boleh PKL tersimpan dan tampil', (db4.pkl_penempatan.find((p) => p.id === 's3') || {}).status_pkl === 'Belum boleh PKL' && /Belum boleh PKL/.test(d.querySelector('#tabel tbody tr').textContent), d.getElementById('kabar').textContent);
+    const brs = d.querySelector('#tabel tbody tr');
+    cek('berkas: Belum boleh PKL ditandai merah (baris, tanda di nama, sel status)', brs.classList.contains('tabel__baris--blok') && !!brs.querySelector('.tabel__nama .tanda-blok') && !!brs.querySelector('.cek--bahaya'));
     cek('berkas: tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
   }
   {

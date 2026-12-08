@@ -2852,3 +2852,18 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
   body.panel-aktif main[data-bagian] #bagian-tabel .field--cari { grid-column: 1 / -1; }
   body.panel-aktif main[data-bagian] #bagian-tabel #f-reset { grid-column: 1 / -1; justify-self: stretch; }
 }
+
+/* Status "Belum boleh PKL": merah dan mencolok di semua tabel (pembimbing, wali kelas, superadmin). */
+.cek--bahaya { color: #B42318; font-weight: 700; }
+.cek--bahaya .cek__tanda { background: #B42318; color: #fff; }
+.cek--bahaya .cek__teks { color: #B42318; }
+.tanda-blok { display: inline-flex; align-items: center; margin-left: var(--sp-2); padding: 2px 8px; border-radius: 999px; background: #B42318; color: #fff; font-size: .72rem; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+#tabel tbody tr.tabel__baris--blok > td { background: #FEF3F2; }
+#tabel tbody tr.tabel__baris--blok > td:first-child { box-shadow: inset 4px 0 0 #B42318; }
+.lencana--blok, body.panel-aktif .lencana--blok { padding: 3px 10px; border: 1px solid #B42318; border-radius: 999px; background: #B42318; color: #fff; font-weight: 700; }
+body.panel-aktif .lencana--blok::before { display: none; }
+@media (max-width: 640px) {
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr.tabel__baris--blok { border: 2px solid #B42318; background: #FEF3F2; }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr.tabel__baris--blok > td { background: transparent; box-shadow: none; }
+  main[data-bagian] .tabel.tabel--hp .tanda-blok { margin: 6px 0 0; display: table; }
+}
