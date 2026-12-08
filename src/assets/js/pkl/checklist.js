@@ -283,6 +283,10 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function tglPendek(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
+  /** Label kolom di setiap sel (data-label): di HP tabel menjadi kartu dan label ini tampil di depan nilainya. */
+  function labelKartu(tr, judul) {
+    Array.prototype.forEach.call(tr.children, function (td, i) { td.setAttribute('data-label', judul[i] || ''); });
+  }
   function potong(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; }
   function kabar(teks, galat) {
     var k = $(galat ? 'galat' : 'kabar');
@@ -328,7 +332,7 @@
   /** Sel monitoring: satu kotak bernomor untuk setiap monitoring (ke-1 s.d. ke-8), dengan tanggal yang sudah. */
   function selMonitoring(status, mon) {
     if (!(mon.maks > 0)) return selLangkah(status, mon.n ? String(mon.n) : '');
-    var td = el('td');
+    var td = el('td', 'tabel__lebar');
     var bungkus = el('div', 'mon-langkah' + (status === 'menunggu' ? ' mon-langkah--menunggu' : ''));
     bungkus.appendChild(el('span', 'mon-langkah__ringkas', mon.n + ' dari ' + mon.maks));
     var ul = el('ol', 'mon-langkah__daftar');
@@ -402,7 +406,7 @@
     tampil.forEach(function (b) {
       var item = b.item, m = item.murid, c = b.c;
       var r = el('tr', 'tabel__baris');
-      var nama = el('td');
+      var nama = el('td', 'tabel__nama');
       var bn = el('button', 'tabel__buka', m.nama || '(tanpa nama)');
       bn.type = 'button';
       nama.appendChild(bn);
@@ -462,6 +466,7 @@
         r.appendChild(aksi);
         r.addEventListener('click', function () { if (bagian === 'berkas') dialogCatatanWalas(item.berkas); else if (bagian === 'data') dialogLengkapi(item); else mulaiCatat(item); });
       } else r.style.cursor = 'default';
+      labelKartu(r, KOLOM[bagian].concat(bagian !== 'kelas' ? ['Aksi'] : []));
       badan.appendChild(r);
     });
     t.appendChild(badan);
@@ -958,7 +963,9 @@
       r.appendChild(el('td', null, (x.it.tempat && x.it.tempat.nama) || '—'));
       r.appendChild(el('td', null, (M2.labelJenis(x.k.jenis || 'monitoring') || '—') + (x.ke ? ' ke-' + x.ke : '')));
       r.appendChild(el('td', null, x.k.kehadiran ? (M2.labelKehadiran ? M2.labelKehadiran(x.k.kehadiran) : x.k.kehadiran) : '—'));
-      r.appendChild(el('td', null, isi(x.k.catatan) || '—'));
+      r.appendChild(el('td', 'tabel__catatan', isi(x.k.catatan) || '—'));
+      r.children[0].className = 'tabel__nama';
+      labelKartu(r, ['Tanggal', 'Murid', 'Tempat PKL', 'Langkah', 'Kehadiran', 'Catatan']);
       badan.appendChild(r);
     });
     t.appendChild(badan);

@@ -2791,3 +2791,64 @@ body.panel-aktif .kp-setuju__aksi .tombol { min-height: 44px; }
 /* Jendela Ubah akun: tiap pengaturan dalam bagian berjudul */
 .kp-ubah .kp-seksi { display: grid; gap: var(--sp-2); justify-items: start; padding-top: var(--sp-3); border-top: 1px solid var(--border); }
 .kp-ubah .kp-seksi > .kp__sub, .kp-ubah .kp-seksi > p { margin: 0; justify-self: stretch; }
+
+/* ==========================================================================
+   Panel pembimbing di HP (<= 640px): setiap baris tabel menjadi kartu murid.
+   Berlaku untuk tabel .tabel--hp (Kunjungan, Lengkapi data, Pantau kelas, Berkas & catatan,
+   Riwayat). Label kolom dari data-label (diisi checklist.js). Tombol besar, tanpa geser ke samping.
+   ========================================================================== */
+@media (max-width: 640px) {
+  main[data-bagian] .tabel-bungkus { max-height: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp,
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody { display: block; width: 100%; min-width: 0; }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp thead { display: none; }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr { display: block; margin: 0 0 var(--sp-3); padding: 2px var(--sp-4) var(--sp-3); border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td {
+    display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--sp-3); align-items: center;
+    position: static; width: auto; min-width: 0; max-width: none; padding: 8px 0;
+    border: 0; border-bottom: 1px solid var(--garis-lembut, var(--border)); background: transparent; box-shadow: none;
+    white-space: normal; overflow-wrap: anywhere; text-align: left; font-size: .9rem;
+  }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td::before { content: attr(data-label); font-size: .74rem; font-weight: 600; color: var(--text-2); }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td:last-child { border-bottom: 0; }
+  /* nama murid: judul kartu */
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td.tabel__nama { display: block; padding: var(--sp-3) 0 var(--sp-2); font-size: 1.02rem; font-weight: 700; }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td.tabel__nama::before { content: none; }
+  main[data-bagian] .tabel.tabel--hp .tabel__buka { padding: 0; font-size: inherit; font-weight: inherit; text-align: left; }
+  /* sel lebar (monitoring, catatan): label di atas, isi selebar kartu */
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td.tabel__lebar,
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td.tabel__catatan { display: block; }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td.tabel__lebar::before,
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td.tabel__catatan::before { display: block; margin-bottom: 6px; }
+  /* tombol aksi selebar kartu */
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td.tabel__aksi-kolom { display: block; padding-top: var(--sp-3); }
+  main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr > td.tabel__aksi-kolom::before { content: none; }
+  main[data-bagian] .tabel.tabel--hp td.tabel__aksi-kolom .tombol { width: 100%; min-height: 46px; font-size: 1rem; }
+  /* monitoring ke-1 s.d. ke-8: 4 kotak per baris, cukup besar untuk jari */
+  main[data-bagian] .mon-langkah { min-width: 0; }
+  main[data-bagian] .mon-langkah__daftar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  main[data-bagian] .mon-langkah__butir { width: auto; padding: 6px 0 4px; }
+  main[data-bagian] .mon-langkah__ke { font-size: .9rem; }
+  main[data-bagian] .mon-langkah__tgl { font-size: .7rem; }
+  /* penyaring, tab, dan kotak angka */
+  main[data-bagian] .saring--tabel .saring__pilih { grid-template-columns: 1fr 1fr; }
+  main[data-bagian] .saring--tabel .field--cari { grid-column: 1 / -1; }
+  main[data-bagian] .saring--tabel .field__input { min-height: 46px; font-size: 16px; }
+  main[data-bagian] .saring--tabel #f-reset { grid-column: 1 / -1; min-height: 44px; }
+  main[data-bagian] .tabs-garis { gap: var(--sp-4); }
+  main[data-bagian] .tab-garis { min-height: 44px; }
+  main[data-bagian] #isi-halaman > .strip:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
+  main[data-bagian] .banner .admin-sub { font-size: .9rem; }
+  main[data-bagian] .langkah-berikut { white-space: normal; }
+  /* jendela catatan wali kelas */
+  .berkas-daftar { grid-template-columns: 1fr 1fr; }
+  /* menimpa aturan lama berbasis id (#tabel td:first-child menempel; #bagian-tabel .field--cari) */
+  main[data-bagian] #tabel.tabel--hp tbody tr > td { position: static; box-shadow: none; background: transparent; }
+  main[data-bagian] .tabel.tabel--hp tbody tr > td { justify-items: start; }
+  main[data-bagian] .tabel.tabel--hp tbody tr > td.tabel__lebar,
+  main[data-bagian] .tabel.tabel--hp tbody tr > td.tabel__catatan,
+  main[data-bagian] .tabel.tabel--hp tbody tr > td.tabel__aksi-kolom { justify-items: stretch; }
+  body.panel-aktif main[data-bagian] #bagian-tabel .saring__pilih { grid-template-columns: 1fr 1fr; }
+  body.panel-aktif main[data-bagian] #bagian-tabel .field--cari { grid-column: 1 / -1; }
+  body.panel-aktif main[data-bagian] #bagian-tabel #f-reset { grid-column: 1 / -1; justify-self: stretch; }
+}
