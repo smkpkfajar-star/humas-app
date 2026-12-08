@@ -15,7 +15,7 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
   const kepL = [...d.querySelectorAll('#tabel thead th')].map((x) => x.textContent).join('|');
   cek('langkah: satu tabel tanpa tab, kolom 1 Penerjunan, 2 Monitoring, 3 Penarikan, Langkah berikutnya', kepL === 'Murid|Kelas|Tempat PKL|1 · Penerjunan|2 · Monitoring|3 · Penarikan|Langkah berikutnya|Terakhir dikunjungi|Aksi' && !d.getElementById('tahap'), kepL);
   const barisAndi = [...d.querySelectorAll('#tabel tbody tr')].find((tr) => tr.querySelector('.tabel__buka').textContent === 'Andi');
-  cek('langkah: Andi sudah diterjunkan dan sedang monitoring; langkah berikutnya Monitoring ke-2', !!barisAndi && barisAndi.querySelectorAll('td')[3].querySelector('.cek--selesai') && barisAndi.querySelectorAll('td')[4].querySelector('.cek--sekarang') && barisAndi.querySelectorAll('td')[5].querySelector('.cek--menunggu') && barisAndi.querySelector('.langkah-berikut').textContent === 'Monitoring ke-2', barisAndi && barisAndi.textContent);
+  cek('langkah: Andi sudah diterjunkan; monitoring 8 kotak (ke-1 selesai 10/12, ke-2 berikutnya); langkah berikutnya Monitoring ke-2', !!barisAndi && barisAndi.querySelectorAll('td')[3].querySelector('.cek--selesai') && barisAndi.querySelectorAll('td')[4].querySelectorAll('.mon-langkah__butir').length === 8 && barisAndi.querySelectorAll('td')[4].querySelectorAll('.mon-langkah__butir--selesai').length === 1 && barisAndi.querySelectorAll('td')[4].querySelectorAll('.mon-langkah__butir')[1].classList.contains('mon-langkah__butir--sekarang') && /10\/12/.test(barisAndi.querySelectorAll('td')[4].querySelector('.mon-langkah__butir--selesai').textContent) && /1 dari 8/.test(barisAndi.querySelectorAll('td')[4].textContent) && barisAndi.querySelectorAll('td')[5].querySelector('.cek--menunggu') && barisAndi.querySelector('.langkah-berikut').textContent === 'Monitoring ke-2', barisAndi && barisAndi.textContent);
   const urutHal = [...d.querySelectorAll('#bagian-tabel > *')].map((x) => x.id || x.className);
   cek('checklist: ada sel centang dengan tanda dan teks', d.querySelectorAll('#tabel .cek').length > 0 && !!d.querySelector('#tabel .cek__tanda'));
   const tabs = [...d.querySelectorAll('#tabs [data-tab]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
@@ -94,6 +94,7 @@ const SKRIP = ['src/assets/js/pkl/bentuk.js', 'src/assets/js/pkl/data.js', 'src/
     const kep = [...d.querySelectorAll('#riwayat thead th')].map((x) => x.textContent).join('|');
     const tgl = [...d.querySelectorAll('#riwayat tbody tr')].map((tr) => tr.children[0].textContent);
     cek('detail: riwayat kunjungan (tanggal, murid, tempat, langkah, kehadiran, catatan), terbaru di atas', kep === 'Tanggal|Murid|Tempat PKL|Langkah|Kehadiran|Catatan' && tgl.length === 3 && tgl[0] === '10/12/2026' && /3 kunjungan/.test(d.getElementById('riwayat-jumlah').textContent), kep + ' / ' + tgl.join(','));
+    cek('detail: riwayat menulis nomor monitoring (Monitoring ke-1)', [...d.querySelectorAll('#riwayat tbody tr')].some((tr) => tr.children[3].textContent === 'Monitoring ke-1'));
     cek('detail: tanpa galat JavaScript', r.galat.length === 0, r.galat.join(' || '));
   }
 

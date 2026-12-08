@@ -131,3 +131,13 @@ test('langkahKunjungan: urut 1 penerjunan -> 2 monitoring -> 3 penarikan', () =>
   assert.deepEqual(C.langkahKunjungan(c(true, 8, 8, false)), { penerjunan: 'selesai', monitoring: 'selesai', penarikan: 'sekarang', berikutnya: 'Penarikan' });
   assert.deepEqual(C.langkahKunjungan(c(true, 3, 8, true)), { penerjunan: 'selesai', monitoring: 'selesai', penarikan: 'selesai', berikutnya: 'Selesai' });
 });
+
+test('butirMonitoring: satu butir per monitoring, tanggal yang sudah, butir berikutnya disorot', () => {
+  const C = require('../../src/assets/js/pkl/checklist.js');
+  const b = C.butirMonitoring({ n: 2, maks: 8, tgl: ['2026-11-10', '2026-11-24'] }, true);
+  assert.equal(b.length, 8);
+  assert.deepEqual(b.slice(0, 3).map((x) => [x.ke, x.status, x.tgl]), [[1, 'selesai', '2026-11-10'], [2, 'selesai', '2026-11-24'], [3, 'sekarang', '']]);
+  assert.equal(b[7].status, 'menunggu');
+  assert.equal(C.butirMonitoring({ n: 0, maks: 8, tgl: [] }, false).every((x) => x.status === 'menunggu'), true);
+  assert.deepEqual(C.tanggalMonitoring([{ jenis: 'monitoring', tanggal: '2026-12-01' }, { jenis: 'penerjunan', tanggal: '2026-11-01' }, { jenis: 'monitoring', tanggal: '2026-11-15' }]), ['2026-11-15', '2026-12-01']);
+});

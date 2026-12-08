@@ -23,6 +23,26 @@
 
   function isi(v) { return String(v == null ? '' : v).trim(); }
 
+  /** Tanggal monitoring satu murid, urut dari yang pertama (indeks 0 = monitoring ke-1). */
+  function tanggalMonitoring(kunjungan) {
+    return (kunjungan || []).filter(function (k) { return (k.jenis || 'monitoring') === 'monitoring'; })
+      .map(function (k) { return String(k.tanggal).slice(0, 10); }).sort();
+  }
+
+  /**
+   * Butir monitoring ke-1 s.d. ke-maks untuk ditampilkan satu per satu.
+   * status: 'selesai' (sudah, dengan tgl bila diketahui) | 'sekarang' (berikutnya) | 'menunggu'.
+   * aktif = false bila langkah monitoring belum boleh dimulai (belum diterjunkan) atau sudah ditutup (ditarik).
+   */
+  function butirMonitoring(mon, aktif) {
+    var hasil = [];
+    for (var i = 1; i <= (mon.maks || 0); i++) {
+      var sudah = i <= mon.n;
+      hasil.push({ ke: i, status: sudah ? 'selesai' : aktif && i === mon.n + 1 ? 'sekarang' : 'menunggu', tgl: sudah ? (mon.tgl || [])[i - 1] || '' : '' });
+    }
+    return hasil;
+  }
+
   /** Centang kunjungan satu murid. item: { murid, tempat, kunjungan }. */
   function centangBimbingan(item, hariIni) {
     var q = M.untukKelas((item.murid || {}).kelas_id).kuota(item.kunjungan || []);
@@ -36,7 +56,7 @@
     var monitoringLengkap = q.maksMonitoring > 0 && q.monitoring >= q.maksMonitoring;
     var c = {
       penerjunan: { ya: q.penerjunan, tgl: tanggal('penerjunan') },
-      monitoring: { n: q.monitoring, maks: q.maksMonitoring, ya: monitoringLengkap, sebagian: q.monitoring > 0 && !monitoringLengkap },
+      monitoring: { n: q.monitoring, maks: q.maksMonitoring, ya: monitoringLengkap, sebagian: q.monitoring > 0 && !monitoringLengkap, tgl: tanggalMonitoring(item.kunjungan) },
       penarikan: { ya: q.penarikan, tgl: tanggal('penarikan') },
       terakhir: terakhir, hari: hari,
       terlambat: !q.penarikan && hari != null && hari > BATAS_HARI
@@ -54,7 +74,7 @@
     var penuh = maks > 0 && n >= maks;
     var c = {
       penerjunan: { ya: !!b.penerjunan_tgl, tgl: b.penerjunan_tgl ? String(b.penerjunan_tgl).slice(0, 10) : '' },
-      monitoring: { n: n, maks: maks, ya: penuh, sebagian: n > 0 && !penuh },
+      monitoring: { n: n, maks: maks, ya: penuh, sebagian: n > 0 && !penuh, tgl: [] },
       penarikan: { ya: !!b.penarikan_tgl, tgl: b.penarikan_tgl ? String(b.penarikan_tgl).slice(0, 10) : '' },
       terakhir: terakhir, hari: hari,
       terlambat: !b.penarikan_tgl && hari != null && hari > BATAS_HARI
@@ -207,7 +227,7 @@
     return h;
   }
 
-  var api = { BATAS_HARI: BATAS_HARI, langkahKunjungan: langkahKunjungan, centangBimbingan: centangBimbingan, centangKelas: centangKelas, centangData: centangData, saring: saring, hitungTab: hitungTab, ringkasProgres: ringkasProgres, perluPerhatian: perluPerhatian, kunjunganPerBulan: kunjunganPerBulan, bagiStatus: bagiStatus, cocokStatus: cocokStatus, STATUS_BIMBINGAN: STATUS_BIMBINGAN, STATUS_DATA: STATUS_DATA };
+  var api = { BATAS_HARI: BATAS_HARI, langkahKunjungan: langkahKunjungan, butirMonitoring: butirMonitoring, tanggalMonitoring: tanggalMonitoring, centangBimbingan: centangBimbingan, centangKelas: centangKelas, centangData: centangData, saring: saring, hitungTab: hitungTab, ringkasProgres: ringkasProgres, perluPerhatian: perluPerhatian, kunjunganPerBulan: kunjunganPerBulan, bagiStatus: bagiStatus, cocokStatus: cocokStatus, STATUS_BIMBINGAN: STATUS_BIMBINGAN, STATUS_DATA: STATUS_DATA };
   if (typeof document === 'undefined') return api;
 
   /* ======================= Bagian browser ======================= */
@@ -273,6 +293,27 @@
     return td;
   }
 
+  /** Sel monitoring: satu kotak bernomor untuk setiap monitoring (ke-1 s.d. ke-8), dengan tanggal yang sudah. */
+  function selMonitoring(status, mon) {
+    if (!(mon.maks > 0)) return selLangkah(status, mon.n ? String(mon.n) : '');
+    var td = el('td');
+    var bungkus = el('div', 'mon-langkah' + (status === 'menunggu' ? ' mon-langkah--menunggu' : ''));
+    bungkus.appendChild(el('span', 'mon-langkah__ringkas', mon.n + ' dari ' + mon.maks));
+    var ul = el('ol', 'mon-langkah__daftar');
+    butirMonitoring(mon, status === 'sekarang').forEach(function (b) {
+      var li = el('li', 'mon-langkah__butir mon-langkah__butir--' + b.status);
+      li.appendChild(el('span', 'mon-langkah__ke', b.status === 'selesai' ? '✓' : String(b.ke)));
+      li.appendChild(el('span', 'mon-langkah__tgl', b.tgl ? tglPendek(b.tgl) : b.status === 'sekarang' ? 'ke-' + b.ke : ''));
+      var ket = 'Monitoring ke-' + b.ke + ': ' + (b.status === 'selesai' ? 'sudah' + (b.tgl ? ' ' + tglPendek(b.tgl) : '') : b.status === 'sekarang' ? 'berikutnya' : 'belum');
+      li.setAttribute('aria-label', ket);
+      li.title = ket;
+      ul.appendChild(li);
+    });
+    bungkus.appendChild(ul);
+    td.appendChild(bungkus);
+    return td;
+  }
+
   var KOLOM = {
     bimbingan: ['Murid', 'Kelas', 'Tempat PKL', '1 · Penerjunan', '2 · Monitoring', '3 · Penarikan', 'Langkah berikutnya', 'Terakhir dikunjungi'],
     kelas: ['Murid', 'Kelas', 'Pembimbing', 'Tempat PKL', '1 · Penerjunan', '2 · Monitoring', '3 · Penarikan', 'Langkah berikutnya', 'Terakhir dikunjungi'],
@@ -334,7 +375,7 @@
         r.appendChild(el('td', null, (item.tempat && item.tempat.nama) || '—'));
         var lk = langkahKunjungan(c);
         r.appendChild(selLangkah(lk.penerjunan, c.penerjunan.tgl ? tglPendek(c.penerjunan.tgl) : ''));
-        r.appendChild(selLangkah(lk.monitoring, lk.monitoring === 'menunggu' ? '' : c.monitoring.n + '/' + c.monitoring.maks));
+        r.appendChild(selMonitoring(lk.monitoring, c.monitoring));
         r.appendChild(selLangkah(lk.penarikan, c.penarikan.tgl ? tglPendek(c.penarikan.tgl) : ''));
         var tdB = el('td');
         tdB.appendChild(el('span', 'langkah-berikut' + (lk.berikutnya === 'Selesai' ? ' langkah-berikut--selesai' : ''), lk.berikutnya));
@@ -729,6 +770,12 @@
     daftar.forEach(function (it) {
       (it.kunjungan || []).forEach(function (k) { baris.push({ it: it, k: k }); });
     });
+    /* nomor monitoring per murid: ke-1, ke-2, ... menurut tanggal */
+    daftar.forEach(function (it) {
+      (it.kunjungan || []).filter(function (k) { return (k.jenis || 'monitoring') === 'monitoring'; })
+        .sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); })
+        .forEach(function (k, i) { baris.forEach(function (x) { if (x.k === k) x.ke = i + 1; }); });
+    });
     baris.sort(function (a, b) { return String(b.k.tanggal).localeCompare(String(a.k.tanggal)); });
     var t = $('riwayat');
     t.textContent = '';
@@ -742,7 +789,7 @@
       r.appendChild(el('td', null, tglId(x.k.tanggal)));
       r.appendChild(el('td', null, x.it.murid.nama || ''));
       r.appendChild(el('td', null, (x.it.tempat && x.it.tempat.nama) || '—'));
-      r.appendChild(el('td', null, M2.labelJenis(x.k.jenis || 'monitoring') || '—'));
+      r.appendChild(el('td', null, (M2.labelJenis(x.k.jenis || 'monitoring') || '—') + (x.ke ? ' ke-' + x.ke : '')));
       r.appendChild(el('td', null, x.k.kehadiran ? (M2.labelKehadiran ? M2.labelKehadiran(x.k.kehadiran) : x.k.kehadiran) : '—'));
       r.appendChild(el('td', null, isi(x.k.catatan) || '—'));
       badan.appendChild(r);

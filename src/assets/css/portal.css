@@ -2432,6 +2432,17 @@ html.panel-awal header.top, html.panel-awal main, html.panel-awal footer.foot { 
 .cek--menunggu { opacity: .55; }
 .langkah-berikut { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--brand-tint); border: 1px solid var(--brand-border); color: var(--brand); font-size: .8rem; font-weight: 600; white-space: nowrap; }
 .langkah-berikut--selesai { background: var(--bg); border-color: var(--border); color: var(--text-2); font-weight: 500; }
+/* Monitoring ke-1 s.d. ke-8: satu kotak bernomor per kunjungan */
+.mon-langkah { display: grid; gap: 4px; min-width: max-content; }
+.mon-langkah__ringkas { font-size: .75rem; font-weight: 600; color: var(--text-2); }
+.mon-langkah__daftar { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.mon-langkah__butir { display: grid; justify-items: center; gap: 1px; width: 34px; padding: 3px 0 2px; border-radius: 6px; border: 1px solid var(--border); background: #fff; color: var(--text-2); line-height: 1.1; }
+.mon-langkah__ke { font-size: .78rem; font-weight: 700; }
+.mon-langkah__tgl { min-height: .9em; font-size: .62rem; }
+.mon-langkah__butir--selesai { border-color: #86C9A0; background: #E9F7EF; color: #166534; }
+.mon-langkah__butir--sekarang { border-color: #E9B949; background: #FDF6E3; color: #8A5A00; box-shadow: 0 0 0 2px rgba(233, 185, 73, .3); }
+.mon-langkah__butir--menunggu { opacity: .6; }
+.mon-langkah--menunggu .mon-langkah__butir { opacity: .45; }
 #bagian-tabel > .wawasan { margin-top: var(--sp-6); }
 .baris-info--bawah { margin-top: var(--sp-6); }
 #bagian-riwayat { margin-top: var(--sp-6); }
