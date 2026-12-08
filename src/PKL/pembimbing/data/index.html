@@ -4,9 +4,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Lengkapi Data — Panel Data PKL</title>
+    <title>Lengkapi Data — Panel Pembimbing PKL</title>
     <meta name="description" content="Kelengkapan data murid dan tempat PKL untuk pembimbing SMK Tamansiswa Jetis.">
-    <meta name="theme-color" content="#1D5FA8">
+    <meta name="theme-color" content="#1E6B4B">
     <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex">
     <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
@@ -27,7 +27,7 @@
     <style>body:not(.panel-gagal)>header.top{display:none!important}</style>
 </head>
 
-<body class="tema-biru">
+<body>
     <header class="top">
         <div class="wrap top__inner">
             <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
@@ -45,10 +45,19 @@
         <p class="form-error" id="galat" role="alert" hidden></p>
         <p class="kabar" id="kabar" role="status" hidden></p>
 
-        <header class="banner">
+        <header class="banner banner--aksi">
             <div class="banner__teks">
                 <h1 id="h-judul" class="section-title">Lengkapi data</h1>
                 <p class="admin-sub" id="ket">Centang kelengkapan data murid dan tempat PKL (status, jurnal, MoU, BA, alamat, kontak, pendamping). Tekan Lengkapi untuk mengisinya.</p>
+            </div>
+            <div class="banner__tindakan field">
+                <label class="field__label" for="pilih-bagian">Tampilkan</label>
+                <div class="field__control">
+                    <select class="field__input field__input--polos" id="pilih-bagian">
+                        <option value="/PKL/pembimbing/">Checklist bimbingan</option>
+                        <option value="/PKL/pembimbing/data/" selected>Lengkapi data</option>
+                    </select>
+                </div>
             </div>
         </header>
 

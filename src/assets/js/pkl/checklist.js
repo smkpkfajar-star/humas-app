@@ -741,6 +741,9 @@
 
   api.mulai = function () {
     bagian = bagianHalaman();
+    /* dropdown di atas halaman: pindah antara Checklist bimbingan dan Lengkapi data */
+    var pilihBagian = $('pilih-bagian');
+    if (pilihBagian) pilihBagian.addEventListener('change', function () { if (pilihBagian.value) root.location.href = pilihBagian.value; });
     document.querySelectorAll('#tabs [data-tab]').forEach(function (b) {
       b.addEventListener('click', function () { tab = b.getAttribute('data-tab'); gambarTabel(); });
     });
