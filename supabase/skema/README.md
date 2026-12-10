@@ -141,6 +141,11 @@ siswa, dan admin tidak bisa menulis catatan wali kelas. Wali kelas juga bisa men
 termasuk status baru `Belum boleh PKL` (panitia mengubahnya lewat menu Murid dan melihat catatan wali kelas di sana).
 Bila `01` atau `03` dijalankan ulang, jalankan `11` lagi.
 
+### Ganti sandi semua guru (`12-pkl-sandi-guru.sql`)
+
+Jalankan `12-pkl-sandi-guru.sql` setelah `11`, lalu `tests/uji-pkl-sandi-guru.sql` (hasil benar: `UJI-PKL-SANDI-GURU SELESAI: 0 FAIL`).
+Dipakai tombol "Ganti sandi semua guru" di menu Akun superadmin PKL. Admin, guru berakses admin, dan siswa tidak berubah.
+
 ### Mengimpor kelas XI (peserta KI)
 
     python supabase/skema/impor/buat_templat_ki.py "C:\lokasi\kelas-xi.xlsx"

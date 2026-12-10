@@ -810,3 +810,16 @@ test('10: foto bukti PKL terbuka untuk guru berakses admin (penyimpanan tidak me
   assert.match(s, /grant execute on function public\.app_punya_admin\(\) to authenticated;/i);
   for (const n of ['pkl_bukti_baca', 'pkl_bukti_hapus']) assert.match(s, new RegExp('create policy ' + n + ' on storage\\.objects[\\s\\S]*?app_punya_admin\\(\\)', 'i'), n);
 });
+
+// ---- Uji isi 12-pkl-sandi-guru.sql ----
+test('12-pkl-sandi-guru: hanya admin, hanya guru tanpa akses admin, sesi dicabut, anon ditolak', () => {
+  const s = bersih(baca('12-pkl-sandi-guru.sql'));
+  assert.match(s, /function public\.app_ganti_sandi_semua_guru\(p_sandi text\)/);
+  assert.match(s, /security definer/);
+  assert.match(s, /app_peran\(\) is distinct from 'admin'/);
+  assert.match(s, /peran = 'guru'/);
+  assert.match(s, /not exists[\s\S]*?ki_akses_admin/);
+  assert.match(s, /delete from auth\.sessions/);
+  assert.match(s, /revoke all on function public\.app_ganti_sandi_semua_guru\(text\) from public, anon/);
+  for (const cek of [cekSecurityDefiner, cekGrant, cekRahasia, cekIdempoten]) assert.deepEqual(cek(s), []);
+});
