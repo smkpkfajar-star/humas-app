@@ -422,7 +422,7 @@
       return Object.assign({ k: k, label: label, tipe: 'sandi', wajib: true, min: 8, maks: 72, tanpaAcak: true }, tambahan);
     }
     return [
-      isian('sandi', 'Kata sandi baru', { bantuan: 'Minimal 8 karakter. Dipakai semua guru, termasuk untuk masuk KI.' }),
+      isian('sandi', 'Kata sandi baru', { bantuan: 'Minimal 8 karakter. Dipakai semua guru, termasuk untuk masuk KI. Admin, guru berakses admin, dan siswa tidak berubah.' }),
       isian('ulang', 'Ulangi kata sandi', { samaDengan: 'sandi' })
     ];
   }

@@ -372,6 +372,34 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
     const ikonMenu = [...d.querySelectorAll('#rel .rel__item svg path')].map((x) => x.getAttribute('d'));
     cek('menu samping tetap: sorotan kursor tidak mengubah lebarnya, tiap menu bernama, ikon berbeda', awal === 'rel' && disorot === awal && rel.className === awal && !d.querySelector('.rel__tepi') && [...d.querySelectorAll('#rel .rel__item .rel__label')].every((x) => x.textContent.trim()) && ikonMenu.length > 0 && new Set(ikonMenu).size === ikonMenu.length, awal + ' / ' + disorot);
   }
+  /* ---- ganti sandi semua guru ---- */
+  {
+    const panggilan = [];
+    const asli = klien.rpc;
+    klien.rpc = (f, a) => { if (f === 'app_ganti_sandi_semua_guru') { panggilan.push(a); return Promise.resolve({ data: 2, error: null }); } return asli(f, a); };
+    const tombolDi = (teks) => [...d.querySelectorAll('dialog.dlg[open] button')].find((b) => b.textContent === teks);
+    await buka('#siswa');
+    cek('Ganti sandi semua guru: tombol tersembunyi di luar menu Akun', d.getElementById('btn-sandi-guru').hidden === true);
+    await buka('#profil');
+    cek('Ganti sandi semua guru: tombol tampil di menu Akun', d.getElementById('btn-sandi-guru').hidden === false);
+    klik(w, d.getElementById('btn-sandi-guru'));
+    const form = d.querySelector('dialog.dlg[open]');
+    cek('Ganti sandi semua guru: dua isian kosong tanpa tombol Acak', form.querySelector('#fld-sandi').value === '' && form.querySelector('#fld-ulang').value === '' && !tombolDi('Acak'));
+    ketik(w, form.querySelector('#fld-sandi'), 'sandiuji1');
+    ketik(w, form.querySelector('#fld-ulang'), 'sandiuji2');
+    klik(w, tombolDi('Simpan'));
+    await tunda(60);
+    cek('Ganti sandi semua guru: isian berbeda tidak memanggil database', panggilan.length === 0 && !tombolDi('Ya, ganti semua'));
+    ketik(w, form.querySelector('#fld-ulang'), 'sandiuji1');
+    klik(w, tombolDi('Simpan'));
+    await tunda(60);
+    cek('Ganti sandi semua guru: minta konfirmasi dulu', panggilan.length === 0 && !!tombolDi('Ya, ganti semua') && d.querySelectorAll('dialog.dlg[open]').length === 1);
+    klik(w, tombolDi('Ya, ganti semua'));
+    await tunggu(() => /2 akun guru/.test(d.getElementById('kabar').textContent), 3000);
+    cek('Ganti sandi semua guru: memanggil database sekali dan melaporkan jumlahnya', panggilan.length === 1 && panggilan[0].p_sandi === 'sandiuji1' && d.getElementById('kabar').textContent === 'Kata sandi 2 akun guru diganti.' && !d.querySelector('dialog.dlg[open]'), d.getElementById('kabar').textContent);
+    klien.rpc = asli;
+  }
+
   cek('tidak ada galat JavaScript selama seluruh skenario admin', galat.length === 0, galat.join(' || '));
   console.log(hasil.join('\n'));
   console.log('Lolos: ' + hasil.filter((x) => x.startsWith('LOLOS')).length + ' / ' + hasil.length);

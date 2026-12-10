@@ -461,3 +461,7 @@ test('periksaForm: sandi semua guru harus sama, dipangkas, dan 8-72 karakter', (
 test('pesanGalat: batas panjang sandi dari database ditampilkan apa adanya', () => {
   assert.equal(A.pesanGalat({ code: '23514', message: 'Kata sandi maksimal 72 karakter' }), 'Kata sandi maksimal 72 karakter');
 });
+
+test('jendela sandi semua guru menyebut siapa yang tidak kena', () => {
+  assert.match(A.fieldsSandiGuru()[0].bantuan, /Admin, guru berakses admin, dan siswa tidak berubah/);
+});

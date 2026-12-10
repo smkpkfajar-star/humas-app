@@ -823,3 +823,9 @@ test('12-pkl-sandi-guru: hanya admin, hanya guru tanpa akses admin, sesi dicabut
   assert.match(s, /revoke all on function public\.app_ganti_sandi_semua_guru\(text\) from public, anon/);
   for (const cek of [cekSecurityDefiner, cekGrant, cekRahasia, cekIdempoten]) assert.deepEqual(cek(s), []);
 });
+
+test('uji-pkl-sandi-guru: sandi uji acak, agar jalan sebagian tidak memberi guru asli sandi yang diketahui', () => {
+  const s = bersih(fs.readFileSync(path.join(DIR, 'tests', 'uji-pkl-sandi-guru.sql'), 'utf8'));
+  assert.match(s, /set_config\('zz_sg\.sandi',\s*md5\(gen_random_uuid\(\)::text\),\s*true\)/);
+  assert.doesNotMatch(s, /repeat\('/);
+});

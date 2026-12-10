@@ -5,7 +5,9 @@
 --         SQL Editor lalu Run sekali.
 -- Hasil : pesan bergaya GALAT berjudul UJI-PKL-SANDI-GURU (disengaja; sekaligus
 --         membatalkan transaksi). Benar bila memuat '0 FAIL'.
--- Aman  : satu transaksi yang diakhiri rollback. Sandi guru asli TIDAK berubah.
+-- Aman  : satu transaksi yang diakhiri rollback, JADI jalankan seluruh berkas, jangan
+--         sebagian: di tengah uji, sandi guru asli ikut diganti lalu dibatalkan.
+--         Sandi ujinya acak tiap kali, sehingga tidak pernah menjadi sandi yang diketahui.
 -- =====================================================================
 
 begin;
@@ -21,12 +23,19 @@ begin
 end;
 $$;
 
+-- Sandi acak sekali pakai; hanya berlaku di dalam transaksi ini.
+select set_config('zz_sg.sandi', md5(gen_random_uuid()::text), true);
+
+create or replace function public.zz_sg_sandi(p_panjang int)
+returns text language sql
+as $$ select left(rpad('', p_panjang * 2, current_setting('zz_sg.sandi')), p_panjang) $$;
+
 -- 'OK <hasil>' atau 'GALAT <sqlstate>'; galat tidak membatalkan transaksi uji.
 create or replace function public.zz_sg_ganti(p_panjang int)
 returns text language plpgsql
 as $$
 begin
-  return 'OK ' || public.app_ganti_sandi_semua_guru(repeat('s', p_panjang));
+  return 'OK ' || public.app_ganti_sandi_semua_guru(public.zz_sg_sandi(p_panjang));
 exception when others then
   return 'GALAT ' || sqlstate;
 end;
@@ -62,6 +71,7 @@ end;
 $$;
 
 grant execute on function public.zz_sg_cek(text, boolean) to public;
+grant execute on function public.zz_sg_sandi(int) to public;
 grant execute on function public.zz_sg_ganti(int) to public;
 grant execute on function public.zz_sg_sebagai(uuid, text) to public;
 grant execute on function public.zz_sg_anon() to public;
@@ -120,7 +130,7 @@ select public.zz_sg_cek('sandi guru dan guru nonaktif menjadi sandi baru',
   (select count(*) from auth.users
     where id in ('9a000000-0000-4000-8000-000000000802', '9a000000-0000-4000-8000-000000000803')
       and encrypted_password <> ''
-      and extensions.crypt(repeat('s', 10), encrypted_password) = encrypted_password) = 2);
+      and extensions.crypt(public.zz_sg_sandi(10), encrypted_password) = encrypted_password) = 2);
 select public.zz_sg_cek('sandi admin, guru berakses admin, dan siswa tetap',
   (select count(*) from auth.users
     where id in ('9a000000-0000-4000-8000-000000000801', '9a000000-0000-4000-8000-000000000804', '9a000000-0000-4000-8000-000000000811')
