@@ -446,3 +446,18 @@ test('periodeBeda: true hanya bila antar kelas ada yang berbeda', () => {
   assert.equal(A.periodeBeda({ k1: p, k2: Object.assign({}, p) }), false);
   assert.equal(A.periodeBeda({ k1: p, k2: Object.assign({}, p, { maks_kunjungan: 6 }) }), true);
 });
+
+test('periksaForm: sandi semua guru harus sama, dipangkas, dan 8-72 karakter', () => {
+  const f = A.fieldsSandiGuru();
+  assert.match(A.periksaForm(f, { sandi: 'abcdefgh', ulang: 'abcdefgx' }, 'buat').galat.ulang, /tidak sama/);
+  assert.match(A.periksaForm(f, { sandi: 'pendek', ulang: 'pendek' }, 'buat').galat.sandi, /minimal 8/);
+  const panjang = 'a'.repeat(73);
+  assert.match(A.periksaForm(f, { sandi: panjang, ulang: panjang }, 'buat').galat.sandi, /maksimal 72/);
+  const baik = A.periksaForm(f, { sandi: ' abcdefgh ', ulang: 'abcdefgh' }, 'buat');
+  assert.deepEqual(baik.galat, {});
+  assert.equal(baik.data.sandi, 'abcdefgh');
+});
+
+test('pesanGalat: batas panjang sandi dari database ditampilkan apa adanya', () => {
+  assert.equal(A.pesanGalat({ code: '23514', message: 'Kata sandi maksimal 72 karakter' }), 'Kata sandi maksimal 72 karakter');
+});

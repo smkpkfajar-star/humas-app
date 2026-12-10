@@ -416,6 +416,17 @@
     return f[id] || null;
   }
 
+  /** Isian jendela "Ganti sandi semua guru": diketik dua kali. */
+  function fieldsSandiGuru() {
+    function isian(k, label, tambahan) {
+      return Object.assign({ k: k, label: label, tipe: 'sandi', wajib: true, min: 8, maks: 72, tanpaAcak: true }, tambahan);
+    }
+    return [
+      isian('sandi', 'Kata sandi baru', { bantuan: 'Minimal 8 karakter. Dipakai semua guru, termasuk untuk masuk KI.' }),
+      isian('ulang', 'Ulangi kata sandi', { samaDengan: 'sandi' })
+    ];
+  }
+
   function tanggalSah(t) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
     var d = new Date(t + 'T00:00:00Z');
@@ -440,6 +451,7 @@
       }
       if (f.maks && v.length > f.maks) { galat[f.k] = f.label + ' maksimal ' + f.maks + ' karakter.'; return; }
       if (f.tipe === 'sandi' && v.length < (f.min || 8)) { galat[f.k] = f.label + ' minimal ' + (f.min || 8) + ' karakter.'; return; }
+      if (f.samaDengan && v !== String(nilai[f.samaDengan] || '').trim()) { galat[f.k] = f.label + ' tidak sama.'; return; }
       if (f.k === 'nomor_induk' && !/^[a-z0-9][a-z0-9._-]{1,40}$/.test(v.toLowerCase())) {
         galat[f.k] = 'Nama pengguna hanya huruf kecil, angka, titik, garis bawah, dan strip (2-41 karakter).'; return;
       }
@@ -471,7 +483,7 @@
       return /masih menjadi|masih membimbing|tercatat pada|tidak ditemukan/i.test(m) ? m : 'Data ini masih dipakai data lain, jadi belum bisa dihapus.';
     }
     if (/masa depan/i.test(m)) return 'Tanggal tidak boleh di masa depan.';
-    if (kode === '23514' && /minimal|hanya huruf|wajib|Peran harus|Pembimbing|Kelas ini|Ada murid|Tanggal selesai|Maks\. kunjungan|[Jj]adwal|tidak bisa dihapus|kuota|masa PKL|penerjunan|penarikan|monitoring/.test(m) && !/violates/i.test(m)) return m;
+    if (kode === '23514' && /minimal|maksimal|hanya huruf|wajib|Peran harus|Pembimbing|Kelas ini|Ada murid|Tanggal selesai|Maks\. kunjungan|[Jj]adwal|tidak bisa dihapus|kuota|masa PKL|penerjunan|penarikan|monitoring/.test(m) && !/violates/i.test(m)) return m;
     if (kode === '23514') return 'Isian tidak memenuhi aturan. Periksa kembali isian Anda.';
     if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.';
     return 'Data belum bisa disimpan. Periksa isian dan koneksi, lalu coba lagi.';
@@ -710,7 +722,7 @@
     kelasLencana: kelasLencana, progresPembimbing: progresPembimbing, bandingkan: bandingkan, hitungTab: hitungTab, SARING: SARING,
     selCsv: selCsv, barisCsv: barisCsv, cocok: cocok, ringkasAdmin: ringkasAdmin,
     definisiTab: definisiTab, buatKonteks: buatKonteks, barisTab: barisTab,
-    definisiForm: definisiForm, periksaForm: periksaForm, pesanGalat: pesanGalat, sandiAcak: sandiAcak,
+    definisiForm: definisiForm, periksaForm: periksaForm, pesanGalat: pesanGalat, sandiAcak: sandiAcak, fieldsSandiGuru: fieldsSandiGuru,
     mulai: function () {}
   };
   if (typeof document === 'undefined') return api;
@@ -921,7 +933,7 @@
           input.value = nilai;
         }
         input.id = id;
-        if (f.tipe === 'sandi') {
+        if (f.tipe === 'sandi' && !f.tanpaAcak) {
           var grup = el('div', 'field__baris');
           grup.appendChild(input);
           grup.appendChild(tombol('Acak', 'tombol--kecil', function () { input.value = sandiAcak(12); input.focus(); }));
@@ -1097,6 +1109,26 @@
     });
   }
 
+  /** Satu sandi untuk semua akun guru; database menentukan siapa yang kena. */
+  function dialogSandiGuru() {
+    formulir({
+      judul: 'Ganti sandi semua guru', fields: fieldsSandiGuru(), nilai: {}, mode: 'buat',
+      onSimpan: function (v) {
+        konfirmasi({
+          judul: 'Ganti sandi semua guru?',
+          teks: 'Sandi lama semua guru tidak berlaku lagi, termasuk untuk masuk KI. Guru yang sedang masuk akan diminta masuk lagi. Admin dan siswa tidak berubah.',
+          tombol: 'Ya, ganti semua', bahaya: true,
+          onYa: function () {
+            return panggil('app_ganti_sandi_semua_guru', { p_sandi: v.sandi }).then(function (n) {
+              return selesai(n ? 'Kata sandi ' + n + ' akun guru diganti.' : 'Tidak ada akun guru.');
+            });
+          }
+        });
+        return Promise.resolve();
+      }
+    });
+  }
+
   /** Status aktif dan akses admin sebuah akun (bukan akun sendiri); database memeriksa ulang. */
   function aksiHak(baris) {
     function tanya(label, judul, teks, ya, bahaya, fungsi, argumen, kabarnya) {
@@ -1186,6 +1218,7 @@
     $('tabel-area').hidden = aktif === 'ringkasan' || !!AREA[aktif];
     Object.keys(AREA).forEach(function (k) { $(AREA[k]).hidden = aktif !== k; });
     $('btn-tambah').hidden = !BISA_TAMBAH[aktif];
+    $('btn-sandi-guru').hidden = aktif !== 'profil';
     $('pdf-halaman').hidden = aktif === 'pengaturan' || aktif === 'ekspor';
     if (aktif === 'ringkasan') { gambarRingkas(); return; }
     if (aktif === 'pengaturan') { gambarPengaturan(); return; }
@@ -2093,6 +2126,7 @@
     $('unduh').addEventListener('click', unduh);
     if (root.PKLLaporan) root.PKLLaporan.hubungkanTombol($('pdf-halaman'), ambilPdfAdmin, function (teks, galat) { kabar(teks, galat); });
     $('btn-tambah').addEventListener('click', function () { if (BISA_TAMBAH[aktif]) dialogTambah(aktif); });
+    $('btn-sandi-guru').addEventListener('click', dialogSandiGuru);
     $('plot-cari').addEventListener('input', function () { halP = 1; gambarPlot(); });
     $('plot-saring').addEventListener('change', function () { halP = 1; gambarPlot(); });
     $('plot-tujuan').addEventListener('change', gambarPlot);
