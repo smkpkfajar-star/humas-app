@@ -2867,3 +2867,11 @@ body.panel-aktif .lencana--blok::before { display: none; }
   main[data-bagian] .tabel-bungkus .tabel.tabel--hp tbody tr.tabel__baris--blok > td { background: transparent; box-shadow: none; }
   main[data-bagian] .tabel.tabel--hp .tanda-blok { margin: 6px 0 0; display: table; }
 }
+
+/* Bilah di atas tabel superadmin: tombol tidak patah baris; di layar sempit turun ke bawah kotak cari. */
+.saring--admin .saring__aksi { flex-wrap: wrap; }
+.saring--admin .saring__aksi > * { white-space: nowrap; }
+.panel__isi .saring--admin { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1180px) { .panel__isi .saring--admin { grid-template-columns: minmax(220px, 1fr) auto; } }
+@media (min-width: 641px) { .saring--admin .saring__aksi .tombol { min-width: 210px; justify-content: center; } }
+@media (max-width: 640px) { .saring--admin .saring__aksi .tombol { flex: 1 1 100%; min-height: 46px; } }
