@@ -34,6 +34,8 @@
     keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
     bantuan: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.9 4.9l4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3',
     dudi: 'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4',
+    cpatp: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+    observasi: 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.3-4.3M8 11l2 2 4-4',
     walas: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM16 11l2 2 4-4',
     rekap: 'M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3',
     ekspor: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
@@ -49,6 +51,9 @@
   /* Progres kelas (khusus wali kelas): tiga tahap kunjungan murid di kelas yang diwalasi. Murid bimbingan dan semua murid (admin) sudah ada di Tabel monitoring. */
   /* Wali kelas: fitur tersendiri (grup menu sendiri) yang hanya muncul bagi pembimbing yang ditetapkan superadmin. */
 
+  /* Fitur yang belum jadi: menunya sudah ada, bertanda "Segera". */
+  function segera(item) { item.segera = true; return item; }
+
   function menuAdmin() {
     var d = function (id, label, ikon) {
       return { id: id, label: label, ikon: ikon, href: '/PKL/admin/#' + id };
@@ -57,6 +62,7 @@
       { judul: 'Ikhtisar', item: [d('ringkasan', 'Ringkasan', 'ringkasan')] },
       { judul: 'Pantau', item: [d('bantuan', 'Antrean bantuan', 'bantuan'), d('pengingat', 'Pengingat kunjungan', 'lonceng'), d('dudi', 'Data DUDI', 'dudi')] },
       { judul: 'Kelola', item: [d('plot', 'Plot pembimbing', 'plot'), d('walas', 'Kelas', 'walas'), d('pengaturan', 'Pengaturan PKL', 'pengaturan')] },
+      { judul: 'Perangkat ajar', item: [segera(d('cp-atp', 'Analisis CP & ATP', 'cpatp')), segera(d('observasi', 'Lembar observasi', 'observasi'))] },
       { judul: 'Laporan', item: [d('rekap', 'Rekap & cetak', 'rekap'), d('ekspor', 'Ekspor PDF', 'ekspor'), d('riwayat', 'Riwayat perubahan', 'riwayat')] },
       { judul: 'Data layanan', item: [
         d('profil', 'Akun', 'akun'), d('siswa', 'Murid', 'siswa'), d('tempat', 'Tempat PKL', 'tempat'),
@@ -66,7 +72,7 @@
   }
 
   /* Halaman panel pembimbing: satu menu = satu halaman sendiri (bukan tab dalam satu halaman). */
-  var HALAMAN_PEMBIMBING = { bimbingan: '/PKL/pembimbing/', detail: '/PKL/pembimbing/detail/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/', berkas: '/PKL/pembimbing/berkas/' };
+  var HALAMAN_PEMBIMBING = { bimbingan: '/PKL/pembimbing/', detail: '/PKL/pembimbing/detail/', data: '/PKL/pembimbing/data/', kelas: '/PKL/pembimbing/kelas/', berkas: '/PKL/pembimbing/berkas/', 'cp-atp': '/PKL/pembimbing/cp-atp/', observasi: '/PKL/pembimbing/observasi/' };
 
   /**
    * Menu pembimbing:
@@ -81,7 +87,11 @@
         { id: 'bimbingan', label: 'Kunjungan', ikon: 'kunjungan', href: HALAMAN_PEMBIMBING.bimbingan },
         { id: 'detail', label: 'Detail kunjungan', ikon: 'rekap', href: HALAMAN_PEMBIMBING.detail }
       ] },
-      { judul: 'Data', item: [{ id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: HALAMAN_PEMBIMBING.data }] }
+      { judul: 'Data', item: [{ id: 'data', label: 'Lengkapi data', ikon: 'lengkapi', href: HALAMAN_PEMBIMBING.data }] },
+      { judul: 'Perangkat ajar', item: [
+        segera({ id: 'cp-atp', label: 'Analisis CP & ATP', ikon: 'cpatp', href: HALAMAN_PEMBIMBING['cp-atp'] }),
+        segera({ id: 'observasi', label: 'Lembar observasi', ikon: 'observasi', href: HALAMAN_PEMBIMBING.observasi })
+      ] }
     ];
     if (kelasWalas && kelasWalas.length) menu.push({ judul: 'Wali kelas', item: [
       { id: 'kelas', label: 'Pantau kelas', ikon: 'kelas', href: HALAMAN_PEMBIMBING.kelas },
@@ -97,6 +107,8 @@
     if (p.indexOf('/PKL/pembimbing/data') === 0) return 'data';
     if (p.indexOf('/PKL/pembimbing/kelas') === 0) return 'kelas';
     if (p.indexOf('/PKL/pembimbing/berkas') === 0) return 'berkas';
+    if (p.indexOf('/PKL/pembimbing/cp-atp') === 0) return 'cp-atp';
+    if (p.indexOf('/PKL/pembimbing/observasi') === 0) return 'observasi';
     return 'bimbingan';
   }
 
@@ -281,6 +293,7 @@
         a.title = it.label;
         a.appendChild(ikon(it.ikon));
         a.appendChild(el('span', 'rel__label', it.label));
+        if (it.segera) a.appendChild(el('span', 'rel__segera', 'Segera'));
         tautan[it.id] = a;
         nav.appendChild(a);
       });
@@ -366,7 +379,7 @@
   api.tandaiWalas = function (kelas) {
     if (peranSaya !== 'guru' || !kelas || !kelas.length || !ref.nav || ref.walas) return;
     ref.walas = true;
-    menuPembimbing(kelas).slice(2).forEach(function (grup) {
+    menuPembimbing(kelas).filter(function (g) { return g.judul === 'Wali kelas'; }).forEach(function (grup) {
       ref.nav.appendChild(el('p', 'rel__grup rel__grup--walas', grup.judul));
       grup.item.forEach(function (it) {
         var a = el('a', 'rel__item rel__item--walas');

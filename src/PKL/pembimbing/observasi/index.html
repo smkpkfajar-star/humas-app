@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Lembar Observasi — Panel Pembimbing PKL</title>
+    <meta name="description" content="Menyusun lembar observasi penilaian secara otomatis.">
+    <meta name="theme-color" content="#1E6B4B">
+    <meta name="color-scheme" content="only light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/assets/img/logo-sekolah.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/portal.css">
+    <link rel="stylesheet" href="/assets/css/animasi.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/assets/js/supabase-config.js"></script>
+    <script src="/assets/js/pkl/auth.js"></script>
+    <script src="/assets/js/pkl/cache.js"></script>
+    <script src="/assets/js/pkl/bentuk.js"></script>
+    <script src="/assets/js/pkl/data.js"></script>
+    <script>/* cegah kedipan: sembunyikan header lama + isi sampai kerangka panel dipasang (pkl/kepala.js); cadangan 4 dtk */document.documentElement.classList.add('panel-awal');setTimeout(function(){document.documentElement.classList.remove('panel-awal')},4000);</script>
+    <style>body:not(.panel-gagal)>header.top{display:none!important}</style>
+</head>
+
+<body>
+    <header class="top">
+        <div class="wrap top__inner">
+            <a class="top__brand" href="/" aria-label="Superapp Humas — beranda">
+                <img src="/assets/img/logo-sekolah.png" alt="" width="40" height="40">
+                <span class="top__text">
+                    <span class="top__title">Layanan PKL</span>
+                    <span class="top__sub">SMK Tamansiswa Jetis</span>
+                </span>
+            </a>
+            <a class="top__back" href="/PKL/" aria-label="Kembali ke Layanan PKL"><span>Layanan PKL</span></a>
+        </div>
+    </header>
+
+    <main class="wrap halaman-penuh" data-bagian="observasi">
+        <header class="banner">
+            <div class="banner__teks">
+                <h1 id="h-judul" class="section-title">Lembar observasi</h1>
+                <p class="admin-sub">Menyusun lembar observasi penilaian secara otomatis.</p>
+            </div>
+        </header>
+
+        <div class="notice" role="status">
+            <div>
+                <strong>Segera hadir</strong>
+                <p>Fitur lembar observasi penilaian sedang disiapkan.</p>
+                <p><button type="button" class="tombol tombol--utama" disabled>Generate lembar observasi</button></p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="foot">
+        <div class="wrap foot__inner">
+            <div class="credit">
+                <span class="credit__label">Dibuat oleh</span>
+                <ul class="credit__list">
+                    <li>Jurusan DKV</li>
+                    <li>Jurusan RPL</li>
+                    <li>Humas</li>
+                </ul>
+            </div>
+            <p>&copy; <span id="year"></span> SMK Tamansiswa Jetis</p>
+        </div>
+    </footer>
+
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+    <script src="/assets/js/animasi.js"></script>
+    <script src="/assets/js/pkl/kepala.js"></script>
+    <script src="/assets/js/pkl/segera.js"></script>
+</body>
+
+</html>

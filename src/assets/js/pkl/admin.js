@@ -229,6 +229,8 @@
       { id: 'pengingat', judul: 'Pengingat kunjungan' },
       { id: 'rekap', judul: 'Rekap & cetak' },
       { id: 'ekspor', judul: 'Ekspor PDF' },
+      { id: 'cp-atp', judul: 'Analisis CP & ATP' },
+      { id: 'observasi', judul: 'Lembar observasi' },
       { id: 'profil', judul: 'Akun', kolom: [
         ['Nama', function (r) { return r.nama; }],
         ['Peran', function (r) { return r.peran === 'guru' ? (r.rangkap ? 'pembimbing + admin' : 'pembimbing') : r.peran; }, 'peran'],
@@ -802,6 +804,8 @@
     bantuan: 'Kejadian yang meminta bantuan panitia. Tulis tanggapan lalu tandai selesai.',
     pengingat: 'Murid yang sudah lama tidak dikunjungi, per pembimbing, dengan pesan pengingat siap salin.',
     ekspor: 'Unduh laporan PDF siap bagikan (ringkasan, rekap, progres, wali kelas, tindak lanjut, kejadian, dan direktori DUDI). Dibuat di browser Anda.',
+    'cp-atp': 'Pantauan Analisis CP & ATP buatan guru. Fitur ini segera hadir.',
+    observasi: 'Pantauan lembar observasi penilaian buatan guru. Fitur ini segera hadir.',
     rekap: 'Rekap kunjungan dan kelengkapan kontrol untuk laporan. Bisa diunduh (CSV, terbuka di Excel) atau dicetak.',
     riwayat: 'Catatan siapa menambah, mengubah, atau menghapus data. Hanya admin yang bisa melihat.',
     plot: 'Pindahkan murid ke pembimbing lain. Centang murid, pilih pembimbing tujuan, lalu pindahkan.',
@@ -1214,12 +1218,12 @@
     $('h-admin').textContent = tab.judul;
     $('admin-sub').textContent = KETERANGAN[aktif] || '';
     $('ringkas').hidden = aktif !== 'ringkasan';
-    var AREA = { ekspor: 'ekspor-area', plot: 'plot-area', walas: 'walas-area', pengaturan: 'pengaturan-area', bantuan: 'bantuan-area', pengingat: 'pengingat-area', rekap: 'rekap-area' };
+    var AREA = { ekspor: 'ekspor-area', plot: 'plot-area', walas: 'walas-area', pengaturan: 'pengaturan-area', bantuan: 'bantuan-area', pengingat: 'pengingat-area', rekap: 'rekap-area', 'cp-atp': 'cp-area', observasi: 'observasi-area' };
     $('tabel-area').hidden = aktif === 'ringkasan' || !!AREA[aktif];
     Object.keys(AREA).forEach(function (k) { $(AREA[k]).hidden = aktif !== k; });
     $('btn-tambah').hidden = !BISA_TAMBAH[aktif];
     $('btn-sandi-guru').hidden = aktif !== 'profil';
-    $('pdf-halaman').hidden = aktif === 'pengaturan' || aktif === 'ekspor';
+    $('pdf-halaman').hidden = aktif === 'pengaturan' || aktif === 'ekspor' || aktif === 'cp-atp' || aktif === 'observasi';
     if (aktif === 'ringkasan') { gambarRingkas(); return; }
     if (aktif === 'pengaturan') { gambarPengaturan(); return; }
     if (aktif === 'plot') { gambarPlot(); return; }
@@ -1228,6 +1232,7 @@
     if (aktif === 'bantuan') { gambarBantuan(); return; }
     if (aktif === 'pengingat') { gambarPengingat(); return; }
     if (aktif === 'rekap') { gambarRekap(); return; }
+    if (aktif === 'cp-atp' || aktif === 'observasi') return; /* belum ada isinya */
     $('btn-tambah').textContent = '+ Tambah ' + NAMA_BARIS[aktif];
     $('riwayat-belum').hidden = aktif !== 'riwayat' || data.riwayatAda !== false;
 

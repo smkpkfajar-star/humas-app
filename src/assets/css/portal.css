@@ -2875,3 +2875,8 @@ body.panel-aktif .lencana--blok::before { display: none; }
 @media (min-width: 1180px) { .panel__isi .saring--admin { grid-template-columns: minmax(220px, 1fr) auto; } }
 @media (min-width: 641px) { .saring--admin .saring__aksi .tombol { min-width: 210px; justify-content: center; } }
 @media (max-width: 640px) { .saring--admin .saring__aksi .tombol { flex: 1 1 100%; min-height: 46px; } }
+
+/* Menu fitur yang belum jadi */
+.rel__segera { flex: none; margin-left: auto; padding: 1px 8px; border: 1px dashed var(--border); border-radius: 999px; font-size: .68rem; font-weight: 600; color: var(--text-2); }
+body.panel-aktif .rel__item:has(.rel__segera) { height: auto; padding-block: 6px; }
+body.panel-aktif .rel__item:has(.rel__segera) .rel__label { white-space: normal; overflow: visible; line-height: 1.25; }

@@ -11,7 +11,7 @@ const { cek, tunggu, tunda, buatDb, bukaHalaman, ketik, klik, hasil } = H;
   });
   const siap = await tunggu(() => d.getElementById('memuat').hidden === true && d.getElementById('panel').hidden === false, 4000);
   cek('panel admin selesai memuat', siap);
-  cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 15, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
+  cek('sidebar admin terisi semua menu', d.querySelectorAll('#rel .rel__item').length === 17, d.querySelectorAll('#rel .rel__item').length + ' menu: ' + [...d.querySelectorAll('#rel .rel__label')].map((x) => x.textContent).join(', '));
   cek('Ringkasan: tiga kartu pintasan dan panel grafik dengan tiga tampilan (Progres, Perlu perhatian, Per bulan)', d.querySelectorAll('#ringkas .baris-info .scard').length === 3 && d.querySelectorAll('#ringkas .wpanel .wsegmen__tombol').length === 3 && !!d.querySelector('#ringkas .wpanel .donat'), String(d.querySelectorAll('#ringkas .wpanel').length));
   klik(w, [...d.querySelectorAll('#ringkas .wsegmen__tombol')].find((x) => /Per bulan/.test(x.textContent)));
   cek('Ringkasan: tampilan Per bulan memuat grafik batang 6 bulan', d.querySelectorAll('#ringkas .grafik__batang').length === 6);
