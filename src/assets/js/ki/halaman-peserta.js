@@ -526,6 +526,19 @@
     batalYakin();
   }
 
+  /** Dari menu Peserta: buka formulir di menu Akun, jenis Siswa, kelas mengikuti saringan. */
+  function bukaTambahPeserta() {
+    var kelas = $('f-kelas').value;
+    $('tambah-peran').value = 'siswa';
+    aturPeran();
+    $('tambah-kelas').value = '';
+    Array.prototype.forEach.call($('tambah-kelas').options, function (o) { if (kelas && o.textContent === kelas) o.selected = true; });
+    $('form-akun').closest('details').open = true;
+    // Fokus menunggu bagian Akun tampil; pendengar ini berjalan setelah milik panel.
+    root.addEventListener('hashchange', function () { $('tambah-nama').focus(); }, { once: true });
+    root.location.hash = '#akun';
+  }
+
   function tambahAkun(ev) {
     ev.preventDefault();
     var isian = {};
@@ -734,6 +747,7 @@
     $('tambah-nama').addEventListener('input', function () { if (!penggunaDiketik) $('tambah-pengguna').value = K.saranPengguna($('tambah-nama').value); });
     $('tambah-pengguna').addEventListener('input', function () { penggunaDiketik = !!$('tambah-pengguna').value; });
   }
+  if ($('peserta-tambah')) $('peserta-tambah').addEventListener('click', bukaTambahPeserta);
   if ($('akun-jenis')) $('akun-jenis').addEventListener('change', function () {
     $('tambah-peran').value = $('akun-jenis').value;
     aturPeran();

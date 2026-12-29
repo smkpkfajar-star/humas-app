@@ -288,6 +288,27 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     cek('info admin: SQL 08 belum dipasang diberi tahu, tombol simpan mati', /08-ki-info/.test(r.d.getElementById('info-galat').textContent) && r.d.getElementById('info-simpan').disabled);
   }
 
+  /* ---- tambah peserta dari menu Peserta ---- */
+  {
+    r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin' });
+    const a = (id) => r.d.getElementById(id);
+    await tunggu(() => a('tambah-kelas').options.length > 1);
+    await menu(r, 'peserta');
+    isi(r.w, 'tambah-peran', 'admin');
+    isi(r.w, 'f-kelas', 'XI RPL 1');
+    a('peserta-tambah').click();
+    await tunda(60);
+    cek('tambah peserta: membuka formulir di menu Akun', !r.d.querySelector('[data-menu="akun"]').hidden && r.d.querySelector('.kp__tambah').open && r.d.activeElement === a('tambah-nama'));
+    cek('tambah peserta: jenis Siswa dan kelas yang disaring terpilih', a('tambah-peran').value === 'siswa' && a('tambah-kelas').value === 'k1' && !a('tambah-kelas').closest('.field').hidden && a('tambah-admin-ket').hidden);
+    await menu(r, 'peserta');
+    isi(r.w, 'f-kelas', '');
+    a('peserta-tambah').click();
+    await tunda(60);
+    cek('tambah peserta: tanpa saringan, kelas harus dipilih sendiri', a('tambah-kelas').value === '');
+    cek('tambah peserta: tanpa galat JavaScript', r.galatJs.length === 0, r.galatJs.join(' || '));
+    cek('tambah peserta: tidak ada di halaman guru', !/peserta-tambah/.test(baca('src/KI/guru/index.html')));
+  }
+
   /* ---- kelola akun ---- */
   {
     r = await buka('src/KI/admin/index.html', GURU, { peran: 'admin', nonaktif: ['s2'], wajib: ['s1', 's2'] });
