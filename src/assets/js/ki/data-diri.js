@@ -123,7 +123,7 @@
 
   /** Kelas tahun ajaran aktif yang menjalankan program KI (untuk admin menetapkan wali). */
   async function kelasKI(klien) {
-    var semua = hasil(await klien.from('kelas').select('id, nama, wali_id, tahun_ajaran!inner(aktif), program_kelas(aktif, program(kode))').eq('tahun_ajaran.aktif', true).order('nama')) || [];
+    var semua = hasil(await klien.from('kelas').select('id, nama, jurusan, wali_id, tahun_ajaran!inner(aktif), program_kelas(aktif, program(kode))').eq('tahun_ajaran.aktif', true).order('nama')) || [];
     return semua.filter(function (k) {
       return (k.program_kelas || []).some(function (p) { return p.aktif && p.program && p.program.kode === 'ki'; });
     });

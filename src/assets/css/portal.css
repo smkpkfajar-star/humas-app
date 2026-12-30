@@ -2880,3 +2880,25 @@ body.panel-aktif .lencana--blok::before { display: none; }
 .rel__segera { flex: none; margin-left: auto; padding: 1px 8px; border: 1px dashed var(--border); border-radius: 999px; font-size: .68rem; font-weight: 600; color: var(--text-2); }
 body.panel-aktif .rel__item:has(.rel__segera) { height: auto; padding-block: 6px; }
 body.panel-aktif .rel__item:has(.rel__segera) .rel__label { white-space: normal; overflow: visible; line-height: 1.25; }
+
+/* ---- Laporan KI dan tempat kunjungan ---- */
+.kp-lap__form { justify-self: stretch; display: grid; gap: 16px; min-width: 0; }
+.kp-lap__blok { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.kp-lap__blok > legend { padding: 0; margin-bottom: 10px; }
+.kp-lap__dua { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; }
+.kp-lap__foto { display: flex; flex-wrap: wrap; gap: 10px; }
+.kp-lap__foto:empty { display: none; }
+.kp-lap__satu { display: grid; gap: 6px; margin: 0; width: 150px; }
+.kp-lap__satu img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; }
+.kp-lap__teks { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.6; }
+.kp-lap__judul { margin: 0; font-size: .82rem; font-weight: 600; color: var(--text-2); }
+.kp-lap__isi { display: grid; gap: 10px; min-height: 0; padding: var(--sp-5); overflow-y: auto; }
+.dlg.kp-lap { width: min(720px, calc(100vw - 24px)); }
+.dlg.kp-lap > .form-error { margin: 0 var(--sp-5); }
+.kp-lap .kp-lap__satu { width: 200px; }
+.kp-lap .kp-lap__satu img { height: auto; }
+.kp-lap__form input[type="file"] { padding: 8px 14px; height: auto; }
+.kp-lap__isi:focus-visible { outline: none; }
+.kp-lap__form .kp__kartu-grafik > .tombol { justify-self: start; }
+/* keterangan di bawah judul berisi kelengkapan data diri, bukan laporan */
+body:has([data-menu="laporan"]:not([hidden]), [data-menu="tempat"]:not([hidden])) .kp .banner .admin-sub { display: none; }

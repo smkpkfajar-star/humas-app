@@ -146,6 +146,12 @@ Bila `01` atau `03` dijalankan ulang, jalankan `11` lagi.
 Jalankan `12-pkl-sandi-guru.sql` setelah `11`, lalu `tests/uji-pkl-sandi-guru.sql` (hasil benar: `UJI-PKL-SANDI-GURU SELESAI: 0 FAIL`).
 Dipakai tombol "Ganti sandi semua guru" di menu Akun superadmin PKL. Admin, guru berakses admin, dan siswa tidak berubah.
 
+### Laporan KI (`13-ki-laporan.sql`)
+
+Jalankan `13-ki-laporan.sql` setelah `12`, lalu `tests/uji-ki-laporan.sql` (hasil benar: `UJI-KI-LAPORAN SELESAI: 0 FAIL`).
+Admin mengatur 2 tempat kunjungan per jurusan; siswa menulis satu laporan; wali kelas menerima atau meminta perbaikan.
+Foto ada di bucket privat `ki-laporan` (maksimal 3 per tempat). Laporan terkirim terkunci sampai wali kelas meminta perbaikan.
+
 ### Mengimpor kelas XI (peserta KI)
 
     python supabase/skema/impor/buat_templat_ki.py "C:\lokasi\kelas-xi.xlsx"

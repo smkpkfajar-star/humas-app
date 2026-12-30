@@ -137,7 +137,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   cek('siswa: tombol menu membuka sidebar di layar kecil', r.d.body.classList.contains('rel-buka'));
   r.d.querySelector('.rel__latar').click();
   cek('siswa: judul mengikuti menu aktif', r.d.getElementById('judul').textContent === 'Beranda');
-  cek('siswa: panel dengan lima menu, awalnya Beranda', r.d.querySelectorAll('.rel__item').length === 5 && tampil(r.d) === 'beranda', tampil(r.d));
+  cek('siswa: panel dengan enam menu, awalnya Beranda', r.d.querySelectorAll('.rel__item').length === 6 && tampil(r.d) === 'beranda', tampil(r.d));
   cek('siswa: beranda memuat nama dan kelas', /Ani/.test(r.d.getElementById('info').textContent) && /XI RPL 1/.test(r.d.getElementById('info').textContent), r.d.getElementById('info').textContent);
   await menu(r, 'data');
   cek('siswa: menu Data Diri menampilkan formulir', tampil(r.d) === 'data' && r.d.querySelector('.rel__item[aria-current="page"]').getAttribute('href') === '#data');
@@ -201,7 +201,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
     await tunggu(() => !g('form-data').hidden);
     cek('wajib: siswa bersandi awal langsung diarahkan ke Ganti Sandi', tampil(r.d) === 'sandi' && !g('wajib-sandi').hidden && /sandi sendiri/i.test(g('wajib-sandi').textContent), tampil(r.d));
     await menu(r, 'data');
-    cek('wajib: menu lain tidak bisa dibuka', tampil(r.d) === 'sandi' && g('judul').textContent === 'Ganti Sandi' && r.d.querySelectorAll('.rel__item[aria-disabled="true"]').length === 4, tampil(r.d));
+    cek('wajib: menu lain tidak bisa dibuka', tampil(r.d) === 'sandi' && g('judul').textContent === 'Ganti Sandi' && r.d.querySelectorAll('.rel__item[aria-disabled="true"]').length === 5, tampil(r.d));
     const ganti = async (a, b) => { isi(r.w, 's-lama', a); isi(r.w, 's-baru', b); isi(r.w, 's-ulang', b); g('form-sandi').dispatchEvent(new r.w.Event('submit', { bubbles: true, cancelable: true })); await tunda(40); };
     await ganti('salah-1234', 'baru-5678');
     cek('wajib: sandi sekarang salah, tetap terkunci', /sekarang salah/.test(g('s-galat').textContent) && tampil(r.d) === 'sandi' && !g('wajib-sandi').hidden);
@@ -385,7 +385,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   r.d.querySelector('#tabel tbody button').click();
   const dlg = r.d.querySelector('dialog[open]');
   cek('wali: rincian siswa tampil tanpa tombol hapus', !!dlg && /asma/.test(dlg.textContent) && ![...dlg.querySelectorAll('button')].some((b) => /Hapus/.test(b.textContent)));
-  cek('wali: enam menu, awalnya Ringkasan dengan angka', r.d.querySelectorAll('.rel__item').length === 6 && tampil(r.d) === 'ringkasan' && /2/.test(r.d.getElementById('angka').textContent) && /XI RPL 2/.test(r.d.getElementById('grafik').textContent), r.d.getElementById('angka').textContent);
+  cek('wali: tujuh menu, awalnya Ringkasan dengan angka', r.d.querySelectorAll('.rel__item').length === 7 && tampil(r.d) === 'ringkasan' && /2/.test(r.d.getElementById('angka').textContent) && /XI RPL 2/.test(r.d.getElementById('grafik').textContent), r.d.getElementById('angka').textContent);
   await menu(r, 'belum');
   cek('wali: Belum Mengisi berisi nama dan pesan siap salin', tampil(r.d) === 'belum' && /Budi/.test(r.d.getElementById('belum-daftar').textContent) && /1\. Budi/.test(r.d.getElementById('pesan-teks').value), r.d.getElementById('pesan-teks').value);
   await menu(r, 'kesehatan');
@@ -412,7 +412,7 @@ const jawab = async (w, teks) => { await tunggu(() => !!persetujuan(w)); [...per
   cek('admin: menetapkan wali menyimpan ke kelas', await tunggu(() => r.catatan.wali.length >= 1) && r.catatan.wali[0][0] === 'k1' && r.catatan.wali[0][1] === 'g1', JSON.stringify(r.catatan.wali));
   const total = [...r.d.querySelectorAll('#rekap tbody tr')].pop();
   cek('admin: rekap ukuran kaos per kelas dengan total', !!total && total.cells[0].textContent === 'Total' && total.cells[3].textContent === '1' && total.cells[total.cells.length - 1].textContent === '1', total && total.textContent);
-  cek('admin: sembilan menu', r.d.querySelectorAll('.rel__item').length === 9);
+  cek('admin: sebelas menu', r.d.querySelectorAll('.rel__item').length === 11);
   {
     const g = (id) => r.d.getElementById(id);
     const batang = (id) => [...g(id).querySelectorAll('.kp__batang')].map((b) => b.firstElementChild.textContent + '=' + b.lastElementChild.textContent).join(',');

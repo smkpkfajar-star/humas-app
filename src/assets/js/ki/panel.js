@@ -11,12 +11,14 @@
   'use strict';
 
   var MENU = {
-    siswa: [['beranda', 'Beranda'], ['info', 'Info KI'], ['data', 'Data Diri'], ['kartu', 'Kartu Saya'], ['sandi', 'Ganti Sandi']],
-    guru: [['ringkasan', 'Ringkasan'], ['peserta', 'Siswa Saya'], ['belum', 'Belum Mengisi'], ['kesehatan', 'Catatan Kesehatan'], ['cetak', 'Cetak Daftar'], ['sandi', 'Ganti Sandi']],
-    admin: [['ringkasan', 'Ringkasan'], ['info', 'Info KI'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun'], ['unduh', 'Unduh Data'], ['sandi', 'Ganti Sandi']]
+    siswa: [['beranda', 'Beranda'], ['info', 'Info KI'], ['data', 'Data Diri'], ['laporan', 'Laporan KI'], ['kartu', 'Kartu Saya'], ['sandi', 'Ganti Sandi']],
+    guru: [['ringkasan', 'Ringkasan'], ['peserta', 'Siswa Saya'], ['belum', 'Belum Mengisi'], ['laporan', 'Laporan Siswa'], ['kesehatan', 'Catatan Kesehatan'], ['cetak', 'Cetak Daftar'], ['sandi', 'Ganti Sandi']],
+    admin: [['ringkasan', 'Ringkasan'], ['info', 'Info KI'], ['tempat', 'Tempat Kunjungan'], ['laporan', 'Laporan KI'], ['peserta', 'Peserta'], ['kaos', 'Ukuran Kaos'], ['kesehatan', 'Catatan Kesehatan'], ['wali', 'Wali Kelas'], ['akun', 'Akun'], ['unduh', 'Unduh Data'], ['sandi', 'Ganti Sandi']]
   };
   /* ikon garis, gaya sama dengan panel PKL */
   var IKON = {
+    laporan: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6',
+    tempat: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 8h.01',
     beranda: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
     data: 'M12 20h9M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z',

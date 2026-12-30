@@ -147,6 +147,24 @@
                         <button type="submit" class="tombol tombol--utama" id="simpan">Simpan</button>
                     </form>
                 </section>
+                <section class="kp__bagian" data-menu="laporan" aria-labelledby="h-laporan" hidden>
+                    <h2 class="sr-only" id="h-laporan">Laporan KI</h2>
+                    <p class="section-note" id="l-ket" role="status">Memuat laporan…</p>
+                    <form class="kp-lap__form" id="form-laporan" novalidate hidden>
+                        <p class="section-note"><span class="lencana" id="l-status"></span> <span id="l-batas"></span></p>
+                        <div class="notice" id="l-catatan" hidden><div><strong>Catatan wali kelas</strong><p class="kp-lap__teks" id="l-catatan-isi"></p></div></div>
+                        <p class="section-note" id="l-kunci" hidden></p>
+                        <p class="section-note" id="l-siap" hidden>Humas belum mengatur kedua tempat kunjungan jurusan Anda. Anda bisa menulis draf, tetapi belum bisa mengirim.</p>
+                        <div class="kp-lap__form" id="l-isian"></div>
+                        <p class="form-error" id="l-galat" role="alert" hidden></p>
+                        <p class="section-note" id="l-ok" role="status" hidden></p>
+                        <div class="kp__ekspor">
+                            <button type="button" class="tombol" id="l-simpan">Simpan draf</button>
+                            <button type="submit" class="tombol tombol--utama" id="l-kirim">Kirim laporan</button>
+                            <button type="button" class="tombol" id="l-pdf">Unduh PDF</button>
+                        </div>
+                    </form>
+                </section>
                 <section class="kp__bagian" data-menu="kartu" aria-labelledby="h-kartu" hidden>
                     <h2 class="sr-only" id="h-kartu">Kartu Saya</h2>
                     <p class="section-note">Periksa data Anda. Bila ada yang salah, <a href="#data">ubah di Data Diri</a>.</p>
@@ -181,6 +199,10 @@
     <script src="/assets/js/ki/info.js"></script>
     <script src="/assets/js/ki/sandi.js"></script>
     <script src="/assets/js/ki/halaman-data-diri.js"></script>
+    <script src="/assets/js/ki/pdf.js"></script>
+    <script src="/assets/js/ki/laporan.js"></script>
+    <script src="/assets/js/ki/laporan-pdf.js"></script>
+    <script src="/assets/js/ki/halaman-laporan-siswa.js"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
 

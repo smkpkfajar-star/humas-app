@@ -132,5 +132,5 @@
     });
   }
 
-  return { susun: susun, namaBerkas: namaBerkas, muat: muat, buat: buat, unduh: unduh };
+  return { aman: aman, susun: susun, namaBerkas: namaBerkas, muat: muat, buat: buat, unduh: unduh };
 });

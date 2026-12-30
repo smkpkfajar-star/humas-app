@@ -13,9 +13,9 @@ const daftar = [
 
 test('menu: tiap peran berbeda', () => {
   const id = (p) => P.menuUntuk(p).map((m) => m.id);
-  assert.deepEqual(id('siswa'), ['beranda', 'info', 'data', 'kartu', 'sandi']);
-  assert.deepEqual(id('guru'), ['ringkasan', 'peserta', 'belum', 'kesehatan', 'cetak', 'sandi']);
-  assert.deepEqual(id('admin'), ['ringkasan', 'info', 'peserta', 'kaos', 'kesehatan', 'wali', 'akun', 'unduh', 'sandi']);
+  assert.deepEqual(id('siswa'), ['beranda', 'info', 'data', 'laporan', 'kartu', 'sandi']);
+  assert.deepEqual(id('guru'), ['ringkasan', 'peserta', 'belum', 'laporan', 'kesehatan', 'cetak', 'sandi']);
+  assert.deepEqual(id('admin'), ['ringkasan', 'info', 'tempat', 'laporan', 'peserta', 'kaos', 'kesehatan', 'wali', 'akun', 'unduh', 'sandi']);
   assert.deepEqual(id('lain'), []);
 });
 

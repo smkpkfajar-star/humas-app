@@ -155,6 +155,40 @@
                         <button type="submit" class="tombol tombol--utama" id="info-simpan" disabled>Simpan info</button>
                     </form>
                 </section>
+                <section class="kp__bagian" data-menu="tempat" aria-labelledby="h-tempat" hidden>
+                    <h2 class="sr-only" id="h-tempat">Tempat Kunjungan</h2>
+                    <p class="section-note">Tiap jurusan punya dua tempat kunjungan. Isinya otomatis muncul di laporan siswa jurusan itu.</p>
+                    <p class="section-note" id="tempat-ket" role="status">Memuat…</p>
+                    <div class="kp-lap__form" id="tempat-isi"></div>
+                </section>
+                <section class="kp__bagian" data-menu="laporan" aria-labelledby="h-laporan" hidden>
+                    <h2 class="sr-only" id="h-laporan">Laporan KI</h2>
+                    <p class="section-note">Pantau laporan semua kelas. Pemeriksaan dilakukan wali kelas.</p>
+                    <p class="form-error" id="lap-galat" role="alert" hidden></p>
+                    <div class="kp-lap__form" id="lap-isi" hidden>
+                        <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Rekap laporan per kelas">
+                            <table class="tabel" id="lap-rekap"></table>
+                        </div>
+                        <div class="saring saring--tiga">
+                            <div class="field">
+                                <label class="field__label" for="lap-cari">Cari nama atau NIS</label>
+                                <input class="field__input field__input--polos" id="lap-cari" type="search" autocomplete="off">
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="lap-kelas">Kelas</label>
+                                <select class="field__input field__input--polos" id="lap-kelas"><option value="">Semua kelas</option></select>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="lap-status">Status laporan</label>
+                                <select class="field__input field__input--polos" id="lap-status"><option value="">Semua</option></select>
+                            </div>
+                        </div>
+                        <div class="tabel-bungkus" tabindex="0" role="region" aria-label="Tabel laporan siswa">
+                            <table class="tabel" id="lap-tabel"></table>
+                        </div>
+                        <p class="section-note" id="lap-kosong" role="status" hidden></p>
+                    </div>
+                </section>
                 <section class="kp__bagian" data-menu="peserta" aria-labelledby="h-peserta" hidden>
                     <h2 class="sr-only" id="h-peserta">Peserta</h2>
                     <div class="saring saring--tiga">
@@ -331,6 +365,8 @@
     <script src="/assets/js/ki/sandi.js"></script>
     <script src="/assets/js/ki/halaman-peserta.js"></script>
     <script src="/assets/js/ki/halaman-info.js"></script>
+    <script src="/assets/js/ki/laporan.js"></script>
+    <script src="/assets/js/ki/halaman-laporan.js"></script>
     <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
 
